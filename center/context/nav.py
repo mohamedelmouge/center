@@ -7,6 +7,8 @@ def manager_nav_items():
         {"name": "students", "url": reverse("students"), "label": "الطلاب"},
         {"name": "assistants", "url": reverse("assistants"), "label": "حضور المساعدين"},
         {"name": "accounts", "url": reverse("accounts"), "label": "حسابات الطلاب"},
+        {"name": "parents", "url": reverse("parents"), "label": "أولياء الأمور"},
+        {"name": "comments", "url": reverse("comments"), "label": "تعليقات أولياء الأمور"},
         {"name": "groups", "url": reverse("groups"), "label": "المجموعات"},
         {"name": "exams", "url": reverse("exams"), "label": "الامتحانات والدرجات"},
         {"name": "payments", "url": reverse("payments"), "label": "دفع الطلاب"},

@@ -19,4 +19,6 @@ urlpatterns = [
     path("", include("manager.students.urls")),
     path("", include("manager.teachers.urls")),
     path("", include("manager.videos.urls")),
+    path("", include("manager.parents.urls")),
+    path("", include("manager.comments.urls")),
 ]

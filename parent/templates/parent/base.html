@@ -1,0 +1,37 @@
+{% load static %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}ولي الأمر{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'center/base.css' %}">
+<link rel="stylesheet" href="{% static 'center/tables.css' %}">
+<link rel="stylesheet" href="{% static 'center/portal.css' %}">
+</head>
+<body>
+<div class="portal">
+  <header class="portal-head">
+    <div class="who">
+      <div class="who-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+      <div class="who-role">ولي أمر</div>
+    </div>
+    <nav class="portal-nav">
+      <a href="{% url 'parent_home' %}">نظرة عامة</a>
+      <a href="{% url 'parent_attendance' %}">الحضور</a>
+      <a href="{% url 'parent_payments' %}">المدفوعات</a>
+      <a href="{% url 'parent_grades' %}">الدرجات</a>
+      <a href="{% url 'parent_notices' %}">إشعارات السنتر</a>
+    </nav>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm">خروج</button></form>
+  </header>
+  {% if rows %}
+  <div class="portal-children">
+    {% for row in rows %}
+    <a class="chip {% if child and row.id == child.pk %}active{% endif %}" href="?child={{ row.id }}">{{ row.name }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <main class="portal-body">{% block content %}{% endblock %}</main>
+</div>
+</body>
+</html>

@@ -9,6 +9,9 @@ ROLE_ASSISTANT = "assistant"
 ROLE_STUDENT = "student"
 
 
+ROLE_PARENT = "parent"
+
+
 NO_ROLE_MESSAGE = "الحساب ده مش مربوط بإدارة ولا بطالب. كلّم إدارة السنتر."
 
 
@@ -32,6 +35,16 @@ def assistant_profile(user):
         return None
 
 
+def parent_profile(user):
+    """The ParentProfile row behind this account, or None."""
+    if not user or not user.is_authenticated:
+        return None
+    try:
+        return user.parent_profile
+    except Exception:
+        return None
+
+
 def role_of(user):
     if not user or not user.is_authenticated:
         return None
@@ -39,6 +52,8 @@ def role_of(user):
         return ROLE_MANAGER
     if assistant_profile(user) is not None:
         return ROLE_ASSISTANT
+    if parent_profile(user) is not None:
+        return ROLE_PARENT
     if student_profile(user) is not None:
         return ROLE_STUDENT
     return None

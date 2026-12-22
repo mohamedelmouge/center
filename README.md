@@ -40,6 +40,8 @@ manager/                 المدير — تطبيق بداخله تطبيقات
   assistants/ accounts/ reports/ cards/ videos/ settings/ devices/ apps/
   app/                   واجهة JSON لتطبيق المدير على الأندرويد
 assistant/               المساعد: shifts/ notices/ app/
+parent/                  ولي الأمر: home/ attendance/ payments/ grades/ notices/ app/
+comments/                تعليقات أولياء الأمور على السجلات ورد السنتر
 student/                 الطالب: home/ attendance/ grades/ payments/ card/ account/ app/
 teacher/                 المدرس: directory/ earnings/
 android/                 تطبيق الطالب (WebView): كل شاشة في ملف
@@ -63,6 +65,8 @@ manager-app/             تطبيق المدير (WebView): كل شاشة في �
 | money | Expense, Revenue |
 | exam | Exam, Grade |
 | video | Video |
+| parent | ParentProfile, ParentLink |
+| comments | Comment |
 
 الهجرات جديدة من الصفر: `0001_initial` في كل تطبيق، والاعتماديات بين التطبيقات مكتوبة صريحة
 (مثال: `student` يعتمد على `groupe`، و`payment` على `student`). الجداول المرجعية (أيام الأسبوع

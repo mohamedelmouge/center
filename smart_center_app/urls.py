@@ -11,6 +11,7 @@ urlpatterns = [
     path("", include("groupe.urls")),
     path("", include("manager.urls")),
     path("", include("money.urls")),
+    path("", include("parent.urls")),
     path("", include("payment.urls")),
     path("", include("report.urls")),
     path("", include("student.urls")),
