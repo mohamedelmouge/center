@@ -15,14 +15,14 @@ from .models import Video
 
 
 def _allowed(video, user):
-    """Re-check the entitlement at request time, not at list time."""
+    """Re-check the entitlement at request time: enrolled now, or granted before."""
+    from . import services as video_services
+
     if video.group_id is None:
         return True
     student = getattr(user, "student_profile", None)
     if student is not None:
-        if student.group_id == video.group_id:
-            return True
-        return Enrollment.objects.filter(student=student, group_id=video.group_id).exists()
+        return video_services.can_watch(student, video)
     parent = getattr(user, "parent_profile", None)
     if parent is not None:
         from student.models.student import Student
@@ -43,7 +43,7 @@ def play(request, pk, token):
         raise Http404("الرابط انتهت صلاحيته.")
     if not request.user.is_authenticated or request.user.pk != grant.get("u"):
         raise Http404("الرابط مش لحسابك.")
-    video = Video.objects.filter(pk=pk, active=True).first()
+    video = Video.objects.filter(pk=pk).first()
     if video is None or not _allowed(video, request.user):
         raise Http404("الفيديو مش متاح لحسابك.")
     return render(request, "video/play.html", {"video": video})
@@ -57,7 +57,7 @@ def thumb(request, pk, token):
         raise Http404("الرابط انتهت صلاحيته.")
     if not request.user.is_authenticated or request.user.pk != grant.get("u"):
         raise Http404("الرابط مش لحسابك.")
-    video = Video.objects.filter(pk=pk, active=True).first()
+    video = Video.objects.filter(pk=pk).first()
     if video is None or not _allowed(video, request.user) or not video.youtube_id:
         raise Http404("مفيش صورة.")
     import urllib.request

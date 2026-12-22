@@ -1,0 +1,85 @@
+{% extends "center/base.html" %}
+{% load center_extras %}
+{% block heading %}مدفوعاتي{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="stats">
+    <div class="stat primary">
+      {% if paid is None %}
+      <div class="label">طريقة الدفع</div>
+      <div class="value" style="font-size:17px"><span class="badge neutral">بالحصة</span></div>
+      <div class="hint">بتدفع {% money session_price %} مع كل حصة</div>
+      {% else %}
+      <div class="label">حالة اشتراك {{ month_label }}</div>
+      <div class="value" style="font-size:17px">
+        {% if paid %}<span class="badge ok">مدفوع</span>{% else %}<span class="badge bad">غير مدفوع</span>{% endif %}
+      </div>
+      <div class="hint">{% if paid_through %}مدفوع حتى {{ paid_through|mlabel }}{% else %}مفيش اشتراك مسجل{% endif %}</div>
+      {% endif %}
+    </div>
+    <div class="stat"><div class="label">دفعت في {{ month_label }}</div><div class="value" style="font-size:19px">{% money month_total %}</div></div>
+    <div class="stat"><div class="label">إجمالي المدفوع</div><div class="value" style="font-size:19px">{% money paid_total %}</div></div>
+    <div class="stat">
+      <div class="label">{% if student.pay_type == 'month' %}اشتراك الشهر{% else %}سعر الحصة{% endif %}</div>
+      <div class="value" style="font-size:19px">{% if student.pay_type == 'month' %}{% money monthly_fee %}{% else %}{% money session_price %}{% endif %}</div>
+    </div>
+  </div>
+
+  {% if subjects %}
+  <div class="card">
+    <div class="card-head"><h2>اشتراك {{ month_label }} لكل مادة</h2></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>المادة</th><th>الاشتراك</th><th>الحالة</th></tr></thead>
+        <tbody>
+        {% for row in subjects %}
+          <tr>
+            <td>{{ row.group.name }}</td>
+            <td class="num">{% money row.due %}</td>
+            <td>{% if row.paid %}<span class="badge ok">مدفوع</span>{% else %}<span class="badge bad">غير مدفوع</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-head"><h2>مدفوعات شهر بشهر</h2></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>الشهر</th><th>عدد الدفعات</th><th>الإجمالي</th></tr></thead>
+        <tbody>
+        {% for row in months %}
+          <tr><td>{{ row.key|mlabel }}</td><td class="num">{{ row.count }}</td><td class="num">{% money row.total %}</td></tr>
+        {% empty %}
+          <tr><td colspan="3"><div class="empty">مفيش مدفوعات مسجلة</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>كل الدفعات</h2><span class="sub">لو في دفعة ناقصة، كلّم الإدارة</span></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
+        <tbody>
+        {% for payment in payments %}
+          <tr>
+            <td class="num">{{ payment.date|adate }}</td>
+            <td>{{ payment.get_kind_display }}</td>
+            <td class="num">{% money payment.amount %}</td>
+            <td class="wrap small muted">{{ payment.note|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4"><div class="empty">مفيش مدفوعات مسجلة لسه</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -64,3 +64,28 @@ class Video(models.Model):
         if self.youtube_id:
             return f"https://www.youtube-nocookie.com/embed/{self.youtube_id}"
         return ""
+
+
+class VideoGrant(models.Model):
+    """A permanent right to watch one video.
+
+    Written the first time a student is entitled to it — while he is enrolled in
+    the subject — and never removed. Leaving the subject or letting the
+    subscription lapse does not take away what he already had; it only stops new
+    videos of that subject from being granted.
+    """
+
+    student = models.ForeignKey(
+        "student.Student", verbose_name="الطالب", on_delete=models.CASCADE, related_name="video_grants"
+    )
+    video = models.ForeignKey(
+        "video.Video", verbose_name="الفيديو", on_delete=models.PROTECT, related_name="grants"
+    )
+    granted_at = models.DateTimeField("وقت المنح", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "حق مشاهدة"
+        verbose_name_plural = "حقوق المشاهدة"
+        ordering = ("-granted_at",)
+        constraints = [models.UniqueConstraint(fields=["student", "video"], name="uniq_video_grant")]
+        indexes = [models.Index(fields=["student", "video"], name="idx_grant_student_video")]

@@ -78,7 +78,7 @@ def videos(request):
 
     children = list(parent_services.children_of(request.user))
     rows = []
-    for video in video_services.videos_for_children(children):
+    for video, archived in video_services.library_for_children(children):
         row = video_services.video_row(video)
         rows.append(
             {
@@ -86,6 +86,7 @@ def videos(request):
                 "title": row["title"],
                 "note": row["note"],
                 "group": row["group"],
+                "archived": archived,
                 "thumb": (
                     request.build_absolute_uri(
                         f"/thumb/{row['id']}/{video_grants.make_grant(row['id'], request.user.pk)}/"

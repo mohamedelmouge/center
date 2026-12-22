@@ -1,0 +1,55 @@
+{% extends "center/base.html" %}
+{% load center_extras %}
+{% block heading %}الامتحانات والدرجات{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="card">
+    <div class="card-head"><h2>الامتحانات</h2><a class="btn btn-primary btn-sm" href="{% url 'exam_new' %}">امتحان جديد</a></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>الامتحان</th><th>التاريخ</th><th>الدرجة من</th><th>عدد الطلاب</th><th>المتوسط</th><th></th></tr></thead>
+        <tbody>
+        {% for exam in exams %}
+          <tr>
+            <td>{{ exam.title }}<div class="small muted">{{ exam.group.name }}</div></td>
+            <td class="num">{{ exam.date|adate }}</td>
+            <td class="num">{{ exam.max_score|floatformat:"-2" }}</td>
+            <td class="num">{{ exam.graded }}</td>
+            <td class="num">{% if exam.graded %}{{ exam.average|floatformat:1 }} / {{ exam.max_score|floatformat:"-2" }}{% else %}—{% endif %}</td>
+            <td><div class="row" style="gap:6px">
+              <a class="btn btn-sm btn-primary" href="{% url 'exam_grades' exam.pk %}">تسجيل الدرجات</a>
+              <form class="inline" method="post" action="{% url 'exam_delete' exam.pk %}" onsubmit="return confirm('حذف الامتحان ودرجاته؟');">
+                {% csrf_token %}<button class="btn btn-sm btn-danger" type="submit">حذف</button>
+              </form>
+            </div></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty">لا توجد امتحانات مسجلة</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>آخر الدرجات</h2></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>الطالب</th><th>الامتحان</th><th>الدرجة</th><th>النسبة</th></tr></thead>
+        <tbody>
+        {% for grade in grades %}
+          <tr>
+            <td>{{ grade.student.name }}</td>
+            <td>{{ grade.exam.title }}</td>
+            <td class="num">{{ grade.score|floatformat:"-2" }} / {{ grade.exam.max_score|floatformat:"-2" }}</td>
+            <td><span class="badge {% if grade.score|pct:grade.exam.max_score >= 50 %}ok{% else %}bad{% endif %}">{{ grade.score|pct:grade.exam.max_score }}%</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4"><div class="empty">لا توجد درجات</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

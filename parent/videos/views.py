@@ -11,7 +11,11 @@ from video import services as video_services
 @parent_required
 def page(request):
     children = list(parent_services.children_of(request.user))
-    rows = [video_services.video_row(video) for video in video_services.videos_for_children(children)]
+    rows = []
+    for video, archived in video_services.library_for_children(children):
+        row = video_services.video_row(video)
+        row["archived"] = archived
+        rows.append(row)
     return render(
         request,
         "parent/videos/videos.html",

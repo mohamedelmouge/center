@@ -1,0 +1,12 @@
+{% extends "parent/base.html" %}
+{% block content %}
+<div class="card">
+  <div class="card-head"><h3>الدرجات{% if child %} — {{ child.name }}{% endif %}</h3></div>
+  <div class="card-body tight table-wrap">
+    <table class="t"><thead><tr><th>الامتحان</th><th>الدرجة</th><th>من</th><th>التاريخ</th></tr></thead><tbody>
+    {% for row in grades %}<tr><td>{{ row.title }}</td><td>{{ row.score }}</td><td>{{ row.out_of }}</td><td>{{ row.date }}</td></tr>
+    {% empty %}<tr><td colspan="4">مفيش درجات.</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+</div>
+{% endblock %}

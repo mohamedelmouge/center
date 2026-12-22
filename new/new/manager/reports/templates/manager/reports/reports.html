@@ -1,0 +1,112 @@
+{% extends "center/base.html" %}
+{% load center_extras %}
+{% block heading %}التقارير{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="row">
+    <form method="get" class="row" style="align-items:flex-end">
+      <div class="field" style="min-width:180px"><label for="month">الشهر</label>
+        <input id="month" type="month" name="month" value="{{ month_key }}" onchange="this.form.submit()">
+      </div>
+      <div class="field" style="min-width:140px"><label for="school_stage">المرحلة الدراسية</label>
+        <select id="school_stage" name="school_stage" onchange="this.form.submit()">
+          <option value="">كل المراحل</option>
+          {% for value, label in school_stage_choices %}
+          <option value="{{ value }}" {% if value == school_stage %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field" style="min-width:150px"><label for="school_grade">السنة الدراسية</label>
+        <select id="school_grade" name="school_grade" onchange="this.form.submit()">
+          <option value="">كل السنوات</option>
+          {% for value, label in school_grade_choices %}
+          <option value="{{ value }}" {% if value == school_grade %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-sm" type="submit">عرض</button>
+    </form>
+    <span class="spacer"></span>
+    <button class="btn btn-sm no-print" onclick="window.print()">طباعة التقرير</button>
+  </div>
+
+  <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+    <div class="stat"><div class="label">إيراد الشهر</div><div class="value">{% money revenue.total %}</div></div>
+    <div class="stat"><div class="label">المصروفات</div><div class="value">{% money expenses.total %}</div></div>
+    <div class="stat primary"><div class="label">الصافي</div><div class="value">{% money net %}</div><div class="hint">{% if net < 0 %}عجز{% else %}ربح{% endif %}</div></div>
+    <div class="stat"><div class="label">حضور الشهر</div><div class="value">{{ present_count }}</div><div class="hint">نسبة الحضور {{ rate }}% · {{ unpaid|length }} طالب لم يدفع</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>الطلاب حسب المرحلة والسنة</h2><span class="sub">النشطين</span></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>المرحلة</th><th>العدد</th><th>السنوات</th></tr></thead>
+        <tbody>
+        {% for row in by_school %}
+          <tr>
+            <td>{{ row.label }}</td>
+            <td class="num">{{ row.count }}</td>
+            <td class="small">{% for grade in row.grades %}{{ grade.label }}: {{ grade.count }}{% if not forloop.last %} · {% endif %}{% endfor %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>الحضور والغياب لكل مجموعة</h2><span class="sub">{{ month_label }}</span></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>المجموعة</th><th>حصص</th><th>حضور</th><th>غياب</th><th>نسبة الحضور</th></tr></thead>
+        <tbody>
+        {% for row in group_rows %}
+          <tr>
+            <td>{{ row.group.name }}</td>
+            <td class="num">{{ row.days }}</td>
+            <td class="num">{{ row.present }}</td>
+            <td class="num">{{ row.absent }}</td>
+            <td><div class="row" style="gap:8px"><div class="bar" style="width:110px"><i style="width:{{ row.rate }}%"></i></div><span class="num small">{{ row.rate }}%</span></div></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5"><div class="empty">لا توجد مجموعات</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>أكتر طلاب غياب</h2></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>الطالب</th><th>مرات الغياب</th></tr></thead>
+        <tbody>
+        {% for row in absent_rows %}
+          <tr><td>{{ row.student.name }}</td><td class="num">{{ row.absent }}</td></tr>
+        {% empty %}
+          <tr><td colspan="2"><div class="empty">لا يوجد غياب مسجل</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>متأخرات الدفع</h2><span class="badge {% if unpaid %}bad{% else %}ok{% endif %}">{{ unpaid|length }} اشتراك</span></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>الطالب</th><th>المادة</th><th>المطلوب</th></tr></thead>
+        <tbody>
+        {% for row in unpaid %}
+          <tr><td>{{ row.student.name }}</td><td>{{ row.group.name }}</td><td class="num">{% money row.due %}</td></tr>
+        {% empty %}
+          <tr><td colspan="3"><div class="empty">لا توجد متأخرات</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

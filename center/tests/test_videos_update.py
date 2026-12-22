@@ -73,19 +73,21 @@ class VideoTests(TestCase):
         self.add(url="ftp://example.com/x.mp4")
         self.assertEqual(Video.objects.count(), 0)
 
-    def test_a_hidden_video_is_not_in_the_list(self):
+    def test_a_hidden_video_leaves_the_main_list_but_stays_for_who_had_it(self):
         self.add()
         video = Video.objects.first()
         self.client.post("/manage/videos/%d/toggle/" % video.pk)
         body = self.get("/api/videos/", token=self.token).json()
-        self.assertEqual(body["count"], 0)
-        self.assertTrue(Video.objects.filter(pk=video.pk).exists())
+        # he was granted it before it was hidden, so it moves to the archive
+        self.assertEqual(body["count"], 1)
+        self.assertTrue(body["videos"][0]["archived"])
 
-    def test_deleting_removes_it(self):
+    def test_deleting_only_hides_it_and_keeps_the_row(self):
         self.add()
         video = Video.objects.first()
         self.client.post("/manage/videos/%d/delete/" % video.pk)
-        self.assertEqual(Video.objects.count(), 0)
+        self.assertEqual(Video.objects.count(), 1)
+        self.assertFalse(Video.objects.get(pk=video.pk).active)
 
     def test_the_list_needs_a_students_token(self):
         self.add()

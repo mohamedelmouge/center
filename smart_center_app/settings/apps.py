@@ -19,7 +19,7 @@ INSTALLED_APPS = [
     "report",
     "student",
     "teacher",
-    "video",
+    "video.apps.VideoConfig",
     "assistant.app",
     "manager.accounts",
     "manager.app",

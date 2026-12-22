@@ -1,0 +1,117 @@
+{% extends "center/base.html" %}
+{% load center_extras %}
+{% block heading %}نظرة عامة{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="stats">
+    <div class="stat primary">
+      <div class="label">حصصي المتبقية في {{ current_month_label }}</div>
+      <div class="value">{% if group %}{{ remaining }} من {{ per_month }}{% else %}—{% endif %}</div>
+      <div class="hint">حضرت {{ attended }} حصة الشهر ده</div>
+    </div>
+    <div class="stat">
+      {% if paid is None %}
+      <div class="label">طريقة الدفع</div>
+      <div class="value" style="font-size:17px"><span class="badge neutral">بالحصة</span></div>
+      <div class="hint">بتدفع {% money student.session_price %} مع كل حصة</div>
+      {% else %}
+      <div class="label">حالة اشتراك {{ current_month_label }}</div>
+      <div class="value" style="font-size:17px">
+        {% if paid %}<span class="badge ok">مدفوع</span>{% else %}<span class="badge bad">غير مدفوع</span>{% endif %}
+      </div>
+      <div class="hint">{% if paid_through %}مدفوع حتى {{ paid_through|mlabel }}{% else %}مفيش اشتراك مسجل{% endif %}</div>
+      {% endif %}
+    </div>
+    <div class="stat">
+      <div class="label">متوسط درجاتي</div>
+      <div class="value">{% if average is not None %}{{ average }}%{% else %}—{% endif %}</div>
+      <div class="hint">{{ grades|length }} من آخر الدرجات</div>
+    </div>
+    <div class="stat">
+      <div class="label">دفعت الشهر ده</div>
+      <div class="value" style="font-size:19px">{% money month_paid_total %}</div>
+      <div class="hint">إجمالي كل المدفوع {% money paid_total %}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>بياناتي</h2><a class="btn btn-sm" href="{% url 'student_card' %}">كارت الطالب</a></div>
+    <div class="card-body">
+      <div class="sc-grid">
+        <div class="sc-cell"><div class="k">الاسم</div><div class="v">{{ student.name }}</div></div>
+        <div class="sc-cell"><div class="k">الكود</div><div class="v num">{{ student.code }}</div></div>
+        <div class="sc-cell"><div class="k">المجموعة</div><div class="v">{% if group %}{{ group.name }}{% else %}مش متسجل{% endif %}</div></div>
+        <div class="sc-cell"><div class="k">المرحلة</div><div class="v">{% if stage %}{{ stage.name }}{% else %}—{% endif %}</div></div>
+        <div class="sc-cell"><div class="k">المدرس</div><div class="v">{% if teacher %}{{ teacher.name }}{% else %}—{% endif %}</div></div>
+        <div class="sc-cell"><div class="k">ميعاد الحصة</div><div class="v">{% if group.time %}{{ group.time|time:"H:i" }}{% else %}—{% endif %}</div></div>
+        <div class="sc-cell"><div class="k">أيام الحصة</div><div class="v" style="font-size:13px">{{ days_label|default:"—" }}</div></div>
+        <div class="sc-cell"><div class="k">الحصة الجاية</div><div class="v">{% if next_session %}{{ next_session|adate }}{% else %}—{% endif %}</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>آخر الدرجات</h2><a class="btn btn-sm" href="{% url 'student_grades' %}">كل الدرجات</a></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>الامتحان</th><th>التاريخ</th><th>الدرجة</th><th>من</th><th>النسبة</th></tr></thead>
+        <tbody>
+        {% for row in grades %}
+          <tr>
+            <td>{{ row.exam.title }}</td>
+            <td class="num">{{ row.exam.date|adate }}</td>
+            <td class="num">{{ row.grade.score|floatformat:"-2" }}</td>
+            <td class="num">{{ row.exam.max_score|floatformat:"-2" }}</td>
+            <td class="num">{{ row.percent }}%</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5"><div class="empty">مفيش درجات مسجلة لسه</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>آخر حضور</h2><a class="btn btn-sm" href="{% url 'student_attendance' %}">كل الحضور</a></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>التاريخ</th><th>المجموعة</th><th>الحالة</th><th>الوقت</th></tr></thead>
+        <tbody>
+        {% for record in attendance %}
+          <tr>
+            <td class="num">{{ record.date|adate }}</td>
+            <td>{% if record.group %}{{ record.group.name }}{% else %}—{% endif %}</td>
+            <td>{% if record.status == 'makeup' %}<span class="badge warn">تعويض</span>{% else %}<span class="badge ok">حضور</span>{% endif %}</td>
+            <td class="num">{% if record.time %}{{ record.time|time:"H:i" }}{% else %}—{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4"><div class="empty">مفيش حضور مسجل لسه</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>آخر المدفوعات</h2><a class="btn btn-sm" href="{% url 'student_payments' %}">كل المدفوعات</a></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
+        <tbody>
+        {% for payment in payments %}
+          <tr>
+            <td class="num">{{ payment.date|adate }}</td>
+            <td>{{ payment.get_kind_display }}</td>
+            <td class="num">{% money payment.amount %}</td>
+            <td class="wrap small muted">{{ payment.note|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4"><div class="empty">مفيش مدفوعات مسجلة لسه</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

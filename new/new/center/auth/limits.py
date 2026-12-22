@@ -1,0 +1,5 @@
+
+FAIL_LIMIT = 8
+
+
+FAIL_WINDOW = 15 * 60

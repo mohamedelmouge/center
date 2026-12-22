@@ -49,8 +49,8 @@ def home(request):
             # the newest videos, so a new one is the first thing he sees
             "videos": [
                 _video_payload(_video_row_for(student, video))
-                for video in video_services.videos_for(student)[:3]
+                for video, _archived in video_services.library_for(student)[:3]
             ],
-            "videos_count": len(video_services.videos_for(student)),
+            "videos_count": len(video_services.library_for(student)),
         }
     )

@@ -11,7 +11,11 @@ from video import services as video_services
 def videos(request):
     """Only the videos for the subjects this student is enrolled in."""
     student = request.api_student
-    rows = [video_services.video_row(video) for video in video_services.videos_for(student)]
+    rows = []
+    for video, archived in video_services.library_for(student):
+        row = video_services.video_row(video)
+        row["archived"] = archived
+        rows.append(row)
     return _json(
         {
             "center": _center_payload(),
@@ -22,6 +26,7 @@ def videos(request):
                     "title": row["title"],
                     "note": row["note"],
                     "group": row["group"],
+                    "archived": row["archived"],
                     "thumb": (
                         request.build_absolute_uri(
                             f"/thumb/{row['id']}/{video_grants.make_grant(row['id'], student.user_id)}/"

@@ -128,8 +128,13 @@ def video_toggle(request, pk):
 @require_POST
 @guarded
 def video_delete(request, pk):
+    """Rows are never deleted: a video that reached a student stays his.
+
+    Removing it here only takes it out of the list; the students who already had
+    it keep watching it, and their grants are untouched.
+    """
     video = get_object_or_404(Video, pk=pk)
-    title = video.title
-    video.delete()
-    messages.success(request, f"تم حذف الفيديو «{title}»")
+    video.active = False
+    video.save(update_fields=["active"])
+    messages.success(request, f"تم شيل الفيديو «{video.title}» من القايمة. الطلبة اللي كان عندهم بيفضل معاهم.")
     return redirect("videos")

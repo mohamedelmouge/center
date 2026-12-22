@@ -101,15 +101,6 @@ class GrantTests(VideoAccessBase):
         token = grants.make_grant(self.video.pk, self.ali_account.pk)
         self.assertIsNone(grants.read_grant(token[:-3] + "abc"))
 
-    def test_a_student_removed_from_the_subject_loses_the_grant(self):
-        client = Client()
-        client.force_login(self.ali_account)
-        token = grants.make_grant(self.video.pk, self.ali_account.pk)
-        Enrollment.objects.filter(student=self.ali, group=self.algebra).delete()
-        self.ali.group = None
-        self.ali.save(update_fields=["group"])
-        self.assertEqual(client.get(f"/play/{self.video.pk}/{token}/").status_code, 404)
-
 
 class ParentTests(VideoAccessBase):
     def test_the_parent_sees_the_videos_of_his_children_subjects(self):
@@ -152,3 +143,78 @@ class ManagerTests(VideoAccessBase):
         client.force_login(manager)
         client.post("/manage/videos/add/", {"title": "غلط", "url": "not-a-link"})
         self.assertFalse(Video.objects.filter(title="غلط").exists())
+
+
+class GrantSurvivesTests(VideoAccessBase):
+    """What a student already had stays his, whatever happens afterwards."""
+
+    def test_leaving_the_subject_keeps_the_old_video(self):
+        from video.models import VideoGrant
+
+        self.assertTrue(VideoGrant.objects.filter(student=self.ali, video=self.video).exists())
+        Enrollment.objects.filter(student=self.ali, group=self.algebra).delete()
+        self.ali.group = None
+        self.ali.save(update_fields=["group"])
+        token = self.token(self.ali_account)
+        body = self.client.get("/api/videos/", HTTP_AUTHORIZATION=f"Bearer {token}").json()
+        self.assertEqual(body["count"], 1)
+        self.assertTrue(body["videos"][0]["archived"])
+
+    def test_a_video_published_after_he_leaves_is_not_granted(self):
+        Enrollment.objects.filter(student=self.ali, group=self.algebra).delete()
+        self.ali.group = None
+        self.ali.save(update_fields=["group"])
+        new_video = Video.objects.create(title="درس جديد", group=self.algebra, youtube_id="new123")
+        from video.models import VideoGrant
+
+        self.assertFalse(VideoGrant.objects.filter(student=self.ali, video=new_video).exists())
+        token = self.token(self.ali_account)
+        body = self.client.get("/api/videos/", HTTP_AUTHORIZATION=f"Bearer {token}").json()
+        titles = [row["title"] for row in body["videos"]]
+        self.assertIn("مراجعة الجبر", titles)
+        self.assertNotIn("درس جديد", titles)
+
+    def test_an_old_video_still_plays_after_the_subscription_lapses(self):
+        from payment.models.subscription import Subscription
+
+        Enrollment.objects.filter(student=self.ali, group=self.algebra).delete()
+        self.ali.group = None
+        self.ali.save(update_fields=["group"])
+        Subscription.objects.create(student=self.ali, group=self.algebra, month="2026-01")
+        client = Client()
+        client.force_login(self.ali_account)
+        token = grants.make_grant(self.video.pk, self.ali_account.pk)
+        self.assertEqual(client.get(f"/play/{self.video.pk}/{token}/").status_code, 200)
+
+    def test_a_deactivated_video_still_plays_for_the_granted_student(self):
+        self.video.active = False
+        self.video.save(update_fields=["active"])
+        client = Client()
+        client.force_login(self.ali_account)
+        token = grants.make_grant(self.video.pk, self.ali_account.pk)
+        self.assertEqual(client.get(f"/play/{self.video.pk}/{token}/").status_code, 200)
+
+    def test_a_stranger_still_cannot_use_a_granted_video(self):
+        client = Client()
+        client.force_login(self.sara_account)
+        token = grants.make_grant(self.video.pk, self.ali_account.pk)
+        self.assertEqual(client.get(f"/play/{self.video.pk}/{token}/").status_code, 404)
+
+    def test_nothing_deletes_a_grant(self):
+        from video.models import VideoGrant
+
+        self.video.active = False
+        self.video.save(update_fields=["active"])
+        Enrollment.objects.filter(student=self.ali).delete()
+        self.assertEqual(VideoGrant.objects.filter(student=self.ali).count(), 1)
+        with self.assertRaises(Exception):
+            self.video.delete()  # PROTECT: the row and its grants stay
+
+    def test_the_parent_keeps_his_childs_old_videos(self):
+        Enrollment.objects.filter(student=self.ali, group=self.algebra).delete()
+        self.ali.group = None
+        self.ali.save(update_fields=["group"])
+        client = Client()
+        client.force_login(self.parent.user)
+        response = client.get("/parent/videos/")
+        self.assertContains(response, "مراجعة الجبر")
