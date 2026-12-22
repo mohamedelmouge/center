@@ -31,6 +31,9 @@ from student.models.student import Student
 from center.views import _form_errors
 from manager.apps.views import _release
 from manager.apps.views import _student_release
+from center.theme import logo as theme_logo
+from center.theme import palette as theme_palette
+from manager.settings.forms import AppearanceForm
 from manager.settings.forms import CenterForm
 from manager.settings.forms import StageForm
 
@@ -261,3 +264,41 @@ def _month_options(count=6):
         first, _last = services.month_bounds(key)
         key = (first - timedelta(days=1)).strftime("%Y-%m")
     return out
+
+
+def appearance_page(request):
+    """The center's colours and logo. Every screen and both apps follow this."""
+    center = Center.get()
+    if request.method == "POST":
+        form = AppearanceForm(request.POST, request.FILES, instance=center)
+        if form.is_valid():
+            center = form.save(commit=False)
+            center.palette = form.cleaned_data["palette"]
+            center.color_primary = form.cleaned_data["color_primary"]
+            center.color_accent = form.cleaned_data["color_accent"]
+            center.color_surface = form.cleaned_data["color_surface"]
+            center.color_background = form.cleaned_data["color_background"]
+            center.save()
+            upload = form.cleaned_data.get("logo")
+            if upload:
+                theme_logo.save(center, upload)
+                messages.success(request, "تم حفظ اللوجو والألوان")
+            elif form.cleaned_data.get("remove_logo"):
+                theme_logo.remove(center)
+                messages.success(request, "تم مسح اللوجو")
+            else:
+                messages.success(request, "تم حفظ الألوان")
+            return redirect("appearance")
+        messages.error(request, _form_errors(form))
+    else:
+        form = AppearanceForm(instance=center)
+    chosen = theme_palette.for_center(center)
+    context = {
+        "form": form,
+        "palette": chosen,
+        "palettes": theme_palette.PALETTES,
+        "theme_css": theme_palette.css_text(chosen),
+        "logo": theme_logo.urls(center),
+        "heading": "الشكل واللوجو",
+    }
+    return render(request, "manager/settings/appearance.html", context)

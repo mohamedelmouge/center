@@ -1,0 +1,142 @@
+/* The look, in one layer.
+ *
+ * Colours are not written here: every one of them comes from the tenant's
+ * palette, which the server writes into the page as custom properties (see
+ * center/theme/palette.py). This file only decides how those colours are used:
+ * softer surfaces, rounder corners, calmer type, fewer lines and more air. */
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.75;
+  letter-spacing: 0;
+}
+
+/* ---------- type: one clear ladder ---------- */
+h1, h2, h3, h4 { margin: 0; font-weight: 650; letter-spacing: -.01em; color: var(--text); }
+h1 { font-size: 21px; line-height: 1.35; }
+h2 { font-size: 17px; line-height: 1.4; }
+h3 { font-size: 15px; }
+.muted, .small, .field-hint { color: var(--muted); }
+.small { font-size: 12.5px; }
+.field-hint { font-size: 12.5px; line-height: 1.6; }
+.num, .stat-value, .value { font-variant-numeric: tabular-nums; }
+
+/* ---------- surfaces: shadow instead of lines ---------- */
+.card, .panel, .box, .stat, .table-wrap {
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.card-head, .panel-head { border-bottom: 1px solid var(--border); padding: 14px 18px; }
+.card-head h2, .panel-head h2 { font-size: 16px; }
+.card-body, .panel-body { padding: 16px 18px; }
+
+/* ---------- spacing: more air, same rhythm ---------- */
+.app { background: var(--bg); }
+.main { padding: 20px 18px 40px; }
+.sidebar { border-bottom: 1px solid var(--border); padding: 14px 18px 10px; }
+.topbar { align-items: center; gap: 12px; padding: 6px 0 18px; }
+.grid-2, .grid-3 { gap: 14px; }
+.stack > * + * { margin-top: 12px; }
+
+/* ---------- controls: comfortable for a thumb ---------- */
+.btn, .button, button.btn {
+  min-height: var(--tap);
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: none;
+  transition: background .15s ease, box-shadow .15s ease;
+}
+.btn:hover { background: var(--surface-2); }
+.btn.btn-primary, .btn-primary, .btn.primary, .btn[type="submit"].accent, button.btn.btn-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  box-shadow: var(--shadow);
+}
+.btn.btn-primary:hover, .btn-primary:hover, .btn.primary:hover { background: var(--accent); filter: brightness(1.06); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--accent); }
+.btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; }
+
+input[type="text"], input[type="number"], input[type="password"], input[type="tel"],
+input[type="date"], input[type="search"], select, textarea {
+  min-height: var(--tap);
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 1px 1px rgba(27, 36, 48, .03);
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-weak);
+}
+.field { margin-bottom: 14px; }
+.field-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--text-soft); }
+
+/* ---------- nav: quiet pills, room for the thumb ---------- */
+.nav a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; color: var(--text-soft); }
+.nav a.active { background: var(--accent-weak); color: var(--accent); font-weight: 650; }
+
+/* ---------- wide tables scroll inside their card, never push the page ---------- */
+.card, .panel, .table-wrap { overflow-x: auto; }
+table { min-width: 100%; }
+
+/* ---------- tables: separators, not a cage ---------- */
+table { border-collapse: separate; border-spacing: 0; }
+th { font-weight: 600; color: var(--muted); font-size: 12.5px; text-align: right; padding: 10px 12px; }
+td { padding: 12px; border-top: 1px solid var(--border); }
+tr:first-child td { border-top: 0; }
+
+/* ---------- the brand block ---------- */
+.brand-mark { border: 0; background: var(--accent-weak); color: var(--accent); border-radius: 12px; }
+.brand-mark.has-logo { background: transparent; padding: 0; overflow: hidden; }
+.brand-logo { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand-name { font-size: 16px; font-weight: 700; }
+
+/* ---------- badges: soft, no outline ---------- */
+.badge, .chip, .pill {
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: var(--surface-2);
+  color: var(--text-soft);
+}
+.chip.accent { background: var(--accent-weak); color: var(--accent); }
+.badge.success { background: var(--success-weak); color: var(--success); }
+.badge.danger { background: var(--danger-weak); color: var(--danger); }
+.badge.warning { background: var(--warning-weak); color: var(--warning); }
+
+/* ---------- print: the logo on paper ---------- */
+@media print {
+  body { background: #fff; }
+  .card, .panel { box-shadow: none; border: 1px solid var(--border); }
+  .brand-mark.has-logo .brand-logo { width: 42px; height: 42px; }
+}
+
+/* ---------- blocks that sit on the brand colour ---------- */
+.stat.primary { background: var(--accent-weak); border-color: transparent; }
+.stat.primary .value { color: var(--accent); }
+.stat.primary .label, .stat.primary .hint { color: var(--accent-2); }
+.alert { border: 0; background: var(--surface-2); color: var(--text-soft); }
+.alert.info { background: var(--accent-weak); color: var(--accent); }
+.alert.ok { background: var(--success-weak); color: var(--success); }
+.alert.err { background: var(--danger-weak); color: var(--danger); }
+
+/* the colour pickers are the control, not a bar inside a box */
+input[type="color"] { padding: 0; border: 1px solid var(--border); background: var(--surface); }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 4px; }
+input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 7px; }
+
+/* a checkbox is a target too */
+input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--accent); }

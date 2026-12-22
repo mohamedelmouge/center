@@ -12,14 +12,18 @@
 <link rel="stylesheet" href="{% static 'center/reports.css' %}">
 <link rel="stylesheet" href="{% static 'center/cards.css' %}">
 <link rel="stylesheet" href="{% static 'center/portal.css' %}">
+<link rel="stylesheet" href="{% static 'center/theme.css' %}">
 <link rel="stylesheet" href="{% static 'center/print.css' %}">
+<style>{{ theme_css|safe }}</style>
 </head>
 <body>
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-mark">
+      <div class="brand-mark{% if logo %} has-logo{% endif %}">
+        {% if logo %}<img src="{{ logo.small }}" alt="{{ center.name }}" class="brand-logo">{% else %}
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5-8 4.5-8-4.5L12 3Z"/><path d="m4 12 8 4.5 8-4.5"/><path d="m4 16.5 8 4.5 8-4.5"/></svg>
+        {% endif %}
       </div>
       <div>
         <div class="brand-name">{{ center.name|default:"إدارة السنتر" }}</div>

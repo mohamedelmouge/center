@@ -19,8 +19,8 @@
 #toast-root { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 90; display: grid; gap: 8px; width: min(92vw, 420px); }
 .toast {
   padding: 11px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
-  border: 1px solid var(--border-strong); background: #101828; color: #fff; box-shadow: 0 8px 20px rgba(16,24,40,.18);
+  border: 1px solid var(--border-strong); background: var(--text); color: var(--surface); box-shadow: 0 8px 20px rgba(16,24,40,.18);
 }
-.toast.ok { background: #054f31; border-color: #067647; }
-.toast.err { background: #7a271a; border-color: #b42318; }
-.toast.info { background: #102a56; border-color: #1d4ed8; }
+.toast.ok { background: #054f31; border-color: var(--success); }
+.toast.err { background: #7a271a; border-color: var(--danger); }
+.toast.info { background: #102a56; border-color: var(--accent); }

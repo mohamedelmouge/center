@@ -1,0 +1,108 @@
+{% extends "center/base.html" %}
+{% load static %}
+{% block heading %}الشكل واللوجو{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'center/appearance.css' %}">
+<div class="stack">
+  {% if form.non_field_errors %}
+  <div class="alert err">{{ form.non_field_errors|join:" · " }}</div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="card" id="appearance-form">
+    {% csrf_token %}
+    <div class="card-head"><h2>لوحة الألوان</h2></div>
+    <div class="card-body">
+      <div class="palette-grid" id="palette-grid">
+        {% for key, item in palettes.items %}
+        <label class="palette-option">
+          <input type="radio" name="palette" value="{{ key }}" {% if form.palette.value == key %}checked{% endif %}>
+          <span class="palette-swatch">
+            <i style="background: {{ item.primary }}"></i>
+            <i style="background: {{ item.accent }}"></i>
+            <i style="background: {{ item.background }}"></i>
+          </span>
+          <span class="palette-name">{{ item.label }}</span>
+        </label>
+        {% endfor %}
+        <label class="palette-option">
+          <input type="radio" name="palette" value="custom" {% if form.palette.value == 'custom' %}checked{% endif %}>
+          <span class="palette-swatch custom">
+            <i style="background: {{ palette.primary }}"></i>
+            <i style="background: {{ palette.accent }}"></i>
+            <i style="background: {{ palette.background }}"></i>
+          </span>
+          <span class="palette-name">ألواني أنا</span>
+        </label>
+      </div>
+
+      <div class="color-row" id="color-row">
+        <label class="field"><span class="field-label">اللون الأساسي</span>
+          <input type="color" name="color_primary" value="{{ palette.primary }}" data-role="primary"></label>
+        <label class="field"><span class="field-label">اللون التاني</span>
+          <input type="color" name="color_accent" value="{{ palette.accent }}" data-role="accent"></label>
+        <label class="field"><span class="field-label">لون الكروت</span>
+          <input type="color" name="color_surface" value="{{ palette.surface }}" data-role="surface"></label>
+        <label class="field"><span class="field-label">خلفية الصفحة</span>
+          <input type="color" name="color_background" value="{{ palette.background }}" data-role="background"></label>
+      </div>
+      <p class="field-hint" id="contrast-note">البرنامج بيرفض أي لونين مش مقروءين: النص لازم يبان على الخلفية بنسبة 4.5 على الأقل.</p>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-head"><h2>اللوجو</h2></div>
+    <div class="card-body">
+      <div class="logo-row">
+        <div class="logo-preview">
+          {% if logo %}<img src="{{ logo.small }}" alt="{{ center.name }}">{% else %}
+          <span class="logo-fallback">{{ center.name|slice:":1"|default:"س" }}</span>
+          {% endif %}
+        </div>
+        <div class="logo-actions">
+          <form method="post" enctype="multipart/form-data" id="logo-form">
+            {% csrf_token %}
+            <input type="hidden" name="palette" value="{{ form.palette.value }}">
+            <input type="hidden" name="color_primary" value="{{ palette.primary }}">
+            <input type="hidden" name="color_accent" value="{{ palette.accent }}">
+            <input type="hidden" name="color_surface" value="{{ palette.surface }}">
+            <input type="hidden" name="color_background" value="{{ palette.background }}">
+            <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" id="logo-input">
+            <button class="btn" type="submit">ارفع اللوجو</button>
+          </form>
+          {% if form.errors.logo %}<div class="alert err small">{{ form.errors.logo|join:" · " }}</div>{% endif %}
+          {% if logo %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="palette" value="{{ form.palette.value }}">
+            <input type="hidden" name="remove_logo" value="1">
+            <button class="btn btn-ghost" type="submit">امسح اللوجو</button>
+          </form>
+          {% endif %}
+          <p class="field-hint">PNG أو JPG أو WebP، أقصى 2 ميجا. البرنامج بيعمل نسختين: صغيرة للشريط وكبيرة للطباعة.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card preview-card">
+    <div class="card-head"><h2>معاينة</h2><span class="small muted">الشاشات بتتغير مع اختيارك</span></div>
+    <div class="card-body">
+      <div class="preview-frame" id="preview-frame">
+        <div class="preview-topbar"><span class="preview-brand"><i class="preview-dot"></i> {{ center.name|default:"إدارة السنتر" }}</span>
+          <span class="preview-pill">لوحة التحكم</span></div>
+        <div class="preview-stats">
+          <div class="preview-stat accent"><span>إيراد ديسمبر</span><strong>2,690 ج.م</strong></div>
+          <div class="preview-stat"><span>عدد الطلاب</span><strong>14</strong></div>
+        </div>
+        <div class="preview-actions">
+          <span class="preview-btn">تسجيل حضور</span>
+          <span class="preview-btn ghost">الطلاب</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" type="submit" form="appearance-form">حفظ الألوان</button>
+</div>
+<script src="{% static 'center/appearance.js' %}"></script>
+{% endblock %}

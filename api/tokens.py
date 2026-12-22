@@ -59,8 +59,24 @@ def money_payload(value):
 
 
 def center_payload():
+    """The tenant's own settings, for both phone apps.
+
+    The colours travel as ready-made CSS variables, so a phone paints itself
+    with the same palette as the panel without knowing how it was chosen.
+    """
+    from center.theme import logo as theme_logo
+    from center.theme import palette as theme_palette
+
     center = Center.get()
-    return {"name": center.name, "currency": center.currency, "demo": center.demo_data}
+    chosen = theme_palette.for_center(center)
+    return {
+        "name": center.name,
+        "currency": center.currency,
+        "demo": center.demo_data,
+        "palette": chosen.as_dict(),
+        "theme": theme_palette.css_variables(chosen),
+        "logo": theme_logo.urls(center) or {},
+    }
 
 
 def date_payload(value):

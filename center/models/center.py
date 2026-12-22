@@ -18,6 +18,22 @@ class Center(models.Model):
         help_text="العنوان اللي التطبيق بيكلم بيه السيرفر. التطبيق بياخده من هنا بس، ومفيش خانة لتغييره على الموبايل.",
     )
 
+    palette = models.CharField(
+        "لوحة الألوان",
+        max_length=40,
+        default="calm-blue",
+        blank=True,
+        help_text="اسم لوحة جاهزة، أو custom لو المدير اختار ألوانه بنفسه.",
+    )
+    color_primary = models.CharField("اللون الأساسي", max_length=7, blank=True)
+    color_accent = models.CharField("اللون التاني", max_length=7, blank=True)
+    color_surface = models.CharField("لون الكروت", max_length=7, blank=True)
+    color_background = models.CharField("لون خلفية الصفحة", max_length=7, blank=True)
+
+    logo_name = models.CharField("ملف اللوجو", max_length=120, blank=True)
+    logo_small_name = models.CharField("اللوجو الصغير", max_length=120, blank=True)
+    logo_large_name = models.CharField("اللوجو الكبير", max_length=120, blank=True)
+
     class Meta:
         verbose_name = "بيانات السنتر"
         verbose_name_plural = "بيانات السنتر"

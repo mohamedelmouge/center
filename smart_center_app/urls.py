@@ -1,4 +1,6 @@
 """Root URLs: every area is mounted here, one line per app."""
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import include, path
 
 urlpatterns = [
@@ -18,3 +20,6 @@ urlpatterns = [
     path("", include("teacher.urls")),
     path("", include("video.urls")),
 ]
+
+if settings.DEBUG:                      # the center's logo, served by the dev server
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

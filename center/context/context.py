@@ -6,6 +6,8 @@ from center.access.roles import student_profile
 from center.context.active import _mark_active
 from center.context.nav import manager_nav_items
 from center.context.nav import student_nav_items
+from center.theme import logo as theme_logo
+from center.theme import palette as theme_palette
 from center.models.center import Center
 
 def center_context(request):
@@ -35,8 +37,12 @@ def center_context(request):
         account_role_label = ""
         account_initial = ""
     day = services.today()
+    chosen = theme_palette.for_center(center) if center is not None else None
     return {
         "center": center,
+        "theme_css": theme_palette.css_text(chosen) if chosen is not None else "",
+        "palette": chosen.as_dict() if chosen is not None else {},
+        "logo": theme_logo.urls(center) if center is not None else None,
         "nav_items": items,
         "role": role,
         "account_name": account_name,

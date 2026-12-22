@@ -1,7 +1,7 @@
 /* ---------- barcode cards ---------- */
 .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .id-card {
-  border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px; background: #fff;
+  border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px; background: var(--surface);
   display: grid; gap: 8px; text-align: center;
 }
 .id-card .c-center { font-size: 11px; color: var(--muted); }
