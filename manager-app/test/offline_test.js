@@ -2,7 +2,7 @@
    Plain node, no phone needed:  node test/offline_test.js  */
 'use strict';
 
-var Offline = require('../assets/offline.js');
+var Offline = require('../app/src/main/assets/offline.js');
 
 var passed = 0;
 var failed = 0;
