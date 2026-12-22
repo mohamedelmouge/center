@@ -1,3 +1,4 @@
+from . import announcements as announcements_views
 from django.urls import path
 
 from student.app.attendance import attendance
@@ -21,4 +22,6 @@ urlpatterns = [
     path("api/payments/", payments, name="api_payments"),
     path("api/card/", card, name="api_card"),
     path("api/videos/", videos, name="api_videos"),
+    path("api/announcements/", announcements_views.announcements, name="api_announcements"),
+    path("api/announcements/read/", announcements_views.announcement_read, name="api_announcement_read"),
 ]

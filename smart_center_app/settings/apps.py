@@ -55,4 +55,6 @@ INSTALLED_APPS = [
     "parent.app",
     "manager.parents",
     "manager.comments",
+    "announcement",
+    "manager.announcements",
 ]

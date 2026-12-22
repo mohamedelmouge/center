@@ -1,5 +1,6 @@
 from django.urls import path
 
+from . import announcements as announcements_views
 from . import auth
 from . import children
 from . import comments
@@ -18,4 +19,6 @@ urlpatterns = [
     path("api/parent/comments/", comments.list_comments, name="api_parent_comments"),
     path("api/parent/comments/add/", comments.add_comment, name="api_parent_comment_add"),
     path("api/parent/sync/", sync.sync_snapshot, name="api_parent_sync"),
+    path("api/parent/announcements/", announcements_views.announcements, name="api_parent_announcements"),
+    path("api/parent/announcements/read/", announcements_views.announcement_read, name="api_parent_announcement_read"),
 ]

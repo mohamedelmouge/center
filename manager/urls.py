@@ -21,4 +21,5 @@ urlpatterns = [
     path("", include("manager.videos.urls")),
     path("", include("manager.parents.urls")),
     path("", include("manager.comments.urls")),
+    path("", include("manager.announcements.urls")),
 ]
