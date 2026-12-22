@@ -8,4 +8,5 @@ urlpatterns = [
     path("", include("parent.grades.urls")),
     path("", include("parent.notices.urls")),
     path("", include("parent.app.urls")),
+    path("", include("parent.videos.urls")),
 ]

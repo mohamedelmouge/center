@@ -1,0 +1,71 @@
+{% extends "center/base.html" %}
+{% load static %}
+{% load static %}
+{% block heading %}{% if group %}تعديل مجموعة{% else %}مجموعة جديدة{% endif %}{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="card">
+    <div class="card-head"><h2>{% if group %}{{ group.name }}{% else %}بيانات المجموعة{% endif %}</h2></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-grid cols-2">
+          {% for field in form %}{% include "center/_field.html" %}{% endfor %}
+        </div>
+
+        <div class="card" style="margin-top:14px;box-shadow:none">
+          <div class="card-head">
+            <h2 style="font-size:14px">حصص الأسبوع — اليوم والميعاد</h2>
+            <span class="sub" id="lesson-count">عدد الحصص: 0</span>
+          </div>
+          <div class="card-body tight table-wrap">
+            {{ formset.management_form }}
+            <table class="t">
+              <thead><tr><th>اليوم</th><th>الميعاد</th><th>امسح</th></tr></thead>
+              <tbody>
+              {% for row in formset %}
+                <tr class="lesson-row">
+                  <td>{{ row.weekday }}{% for e in row.weekday.errors %}<div class="small" style="color:#b42318">{{ e }}</div>{% endfor %}</td>
+                  <td>{{ row.time }}{% for e in row.time.errors %}<div class="small" style="color:#b42318">{{ e }}</div>{% endfor %}</td>
+                  <td>{% if row.instance.pk %}{{ row.DELETE }}{% endif %}{% for hidden in row.hidden_fields %}{{ hidden }}{% endfor %}</td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="small muted" style="margin-top:8px">
+          كل صف = حصة في الأسبوع. سيبه فاضي لو المجموعة مش بتاخده، وكل يوم مرة واحدة بس.
+        </div>
+        <script src="{% static 'manager/groups/group_form.js' %}"></script>
+        <div class="row" style="margin-top:14px">
+          <button class="btn btn-primary" type="submit">حفظ</button>
+          <a class="btn" href="{% url 'groups' %}">إلغاء</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var stage = document.getElementById('id_school_stage');
+  var grade = document.getElementById('id_school_grade');
+  if (!stage || !grade) { return; }
+  function sync() {
+    var wanted = stage.options[stage.selectedIndex] ? stage.options[stage.selectedIndex].text : '';
+    var groups = grade.getElementsByTagName('optgroup');
+    for (var i = 0; i < groups.length; i++) {
+      var on = !wanted || groups[i].label === wanted;
+      groups[i].style.display = on ? '' : 'none';
+      groups[i].disabled = !on;
+      if (!on) {
+        var options = groups[i].getElementsByTagName('option');
+        for (var j = 0; j < options.length; j++) { options[j].selected = false; }
+      }
+    }
+  }
+  stage.addEventListener('change', sync);
+  sync();
+})();
+</script>
+{% endblock %}

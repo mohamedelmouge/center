@@ -14,6 +14,16 @@ from student.app.payload import _month_summary
 from student.app.payload import _payment_rows
 from student.app.payload import _student_payload
 from student.app.payload import _video_payload
+from video import grants as video_grants
+from video import services as video_services
+
+def _video_row_for(student, video):
+    row = video_services.video_row(video)
+    grant = video_grants.make_grant(row["id"], student.user_id)
+    row["play"] = f"/play/{row['id']}/{grant}/"
+    row["thumb"] = f"/thumb/{row['id']}/{grant}/" if row["youtube_id"] else ""
+    return row
+
 
 @require_safe
 @api_student
@@ -38,8 +48,9 @@ def home(request):
             "payments": _payment_rows(student, 5),
             # the newest videos, so a new one is the first thing he sees
             "videos": [
-                _video_payload(services.video_row(video)) for video in services.student_videos(3)
+                _video_payload(_video_row_for(student, video))
+                for video in video_services.videos_for(student)[:3]
             ],
-            "videos_count": len(services.student_videos()),
+            "videos_count": len(video_services.videos_for(student)),
         }
     )

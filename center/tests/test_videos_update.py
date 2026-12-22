@@ -62,7 +62,10 @@ class VideoTests(TestCase):
         body = self.get("/api/videos/", token=self.token).json()
         self.assertEqual(body["count"], 1)
         self.assertEqual(body["videos"][0]["title"], "مراجعة الدرس الأول")
-        self.assertEqual(body["videos"][0]["url"], "https://youtu.be/abc123")
+        # the raw address is never handed to the app: an unlisted link is shareable
+        self.assertNotIn("url", body["videos"][0])
+        self.assertNotIn("youtube_id", body["videos"][0])
+        self.assertIn("/play/", body["videos"][0]["play"])
 
     def test_a_video_needs_a_title_and_a_web_link(self):
         self.add(title="")
@@ -88,10 +91,12 @@ class VideoTests(TestCase):
         self.add()
         self.assertEqual(self.get("/api/videos/").status_code, 401)
 
-    def test_a_youtube_link_gets_a_picture(self):
+    def test_a_youtube_link_gets_a_picture_through_the_server(self):
         self.add(url="https://www.youtube.com/watch?v=dQw4w9WgXcQ")
         body = self.get("/api/videos/", token=self.token).json()
-        self.assertEqual(body["videos"][0]["thumb"], "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
+        # the picture is served by us, so the video id never appears in the payload
+        self.assertIn("/thumb/", body["videos"][0]["thumb"])
+        self.assertNotIn("dQw4w9WgXcQ", body["videos"][0]["thumb"])
 
     def test_a_non_youtube_link_has_no_picture(self):
         self.add(url="https://drive.google.com/file/d/xyz/view")

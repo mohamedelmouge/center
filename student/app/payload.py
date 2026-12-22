@@ -134,13 +134,15 @@ def _payment_rows(student, limit=None):
 
 
 def _video_payload(row):
+    """A lesson video for the app: a play link, never the underlying address."""
     when = row["date"].date() if row["date"] else None
     return {
         "id": row["id"],
         "title": row["title"],
-        "url": row["url"],
         "note": row["note"],
+        "group": row.get("group", ""),
         "thumb": row["thumb"],
+        "play": row.get("play", ""),
         "date": _date_payload(when),
     }
 

@@ -1,0 +1,24 @@
+{% extends "center/base.html" %}
+{% load static %}
+{% load static %}
+{% block heading %}{% if student %}تعديل بيانات طالب{% else %}إضافة طالب جديد{% endif %}{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="card">
+    <div class="card-head"><h2>{% if student %}{{ student.name }}{% else %}بيانات الطالب{% endif %}</h2></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-grid cols-2">
+          {% for field in form %}{% include "center/_field.html" %}{% endfor %}
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn btn-primary" type="submit">حفظ</button>
+          <a class="btn" href="{% url 'students' %}">إلغاء</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script src="{% static 'manager/students/student_form.js' %}"></script>
+{% endblock %}

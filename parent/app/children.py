@@ -66,3 +66,36 @@ def grades(request):
 def notices(request):
     child = _child(request)
     return _json({"rows": parent_services.notice_rows(child)})
+
+
+@require_safe
+@api_parent
+def videos(request):
+    from parent import services as parent_services
+    from video import services as video_services
+
+    from video import grants as video_grants
+
+    children = list(parent_services.children_of(request.user))
+    rows = []
+    for video in video_services.videos_for_children(children):
+        row = video_services.video_row(video)
+        rows.append(
+            {
+                "id": row["id"],
+                "title": row["title"],
+                "note": row["note"],
+                "group": row["group"],
+                "thumb": (
+                    request.build_absolute_uri(
+                        f"/thumb/{row['id']}/{video_grants.make_grant(row['id'], request.user.pk)}/"
+                    )
+                    if row["youtube_id"]
+                    else ""
+                ),
+                "play": request.build_absolute_uri(
+                    f"/play/{row['id']}/{video_grants.make_grant(row['id'], request.user.pk)}/"
+                ),
+            }
+        )
+    return _json({"rows": rows})

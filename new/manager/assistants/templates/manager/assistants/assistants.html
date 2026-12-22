@@ -1,0 +1,111 @@
+{% extends "center/base.html" %}
+{% block heading %}حضور المساعدين{% endblock %}
+{% block content %}
+<div class="stack">
+
+  <div class="card">
+    <div class="card-head"><h2>النهاردة — {{ today_label }}</h2><span class="sub">{{ rows|length }} مساعد</span></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>المساعد</th><th>الفصول</th><th>النهاردة</th><th>أيام {{ month_label }}</th><th>ساعات</th><th>متوسط الحضور</th><th>تأخير</th><th>من غير انصراف</th><th></th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.name }}{% if not row.active %} <span class="badge bad">موقوف</span>{% endif %}</td>
+            <td>{% for group in row.groups %}{{ group.name }}{% if not forloop.last %}، {% endif %}{% empty %}كل الفصول{% endfor %}</td>
+            <td>
+              {% if row.today.state == 'in' %}<span class="badge ok">داخل من {{ row.today.open_since }}</span>
+              {% elif row.today.state == 'out' %}<span class="badge neutral">خرج {{ row.today.out }}</span>
+              {% else %}<span class="badge warn">لسه مسجلش</span>{% endif %}
+            </td>
+            <td class="num">{{ row.month.days }}</td>
+            <td class="num">{{ row.month.hours_text }}</td>
+            <td class="num">{{ row.month.avg_in|default:"—" }}</td>
+            <td class="num">{% if row.month.late_days %}{{ row.month.late_days }} يوم ({{ row.month.late_avg }} د){% else %}—{% endif %}</td>
+            <td class="num">{{ row.month.missing }}</td>
+            <td>
+              <a class="btn btn-sm" href="{% url 'assistants' %}?month={{ month_key }}&assistant={{ row.assistant.pk }}">السجل</a>
+              <form class="inline" method="post" action="{% url 'assistant_notice' %}">{% csrf_token %}
+                <input type="hidden" name="assistant_id" value="{{ row.assistant.pk }}">
+                <input type="hidden" name="month" value="{{ month_key }}">
+                <button class="btn btn-sm" type="submit">إشعار الشهر</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="9"><div class="empty">مفيش حسابات مساعدين. اعمل واحد من صفحة الحسابات.</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>شهر تاني</h2></div>
+    <div class="card-body">
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        {% for option in month_options %}
+        <a class="btn btn-sm{% if option.key == month_key %} btn-primary{% endif %}" href="{% url 'assistants' %}?month={{ option.key }}{% if selected %}&assistant={{ selected.assistant.pk }}{% endif %}">{{ option.label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% if selected %}
+  <div class="card">
+    <div class="card-head"><h2>{{ selected.name }} — {{ month_label }}</h2><span class="sub">إحصاء الشهر</span></div>
+    <div class="card-body">
+      <div class="stats">
+        <div class="stat primary"><div class="label">أيام الحضور</div><div class="value">{{ selected.month.days }}</div><div class="hint">{{ selected.month.shifts }} تسجيل حضور</div></div>
+        <div class="stat"><div class="label">إجمالي الساعات</div><div class="value">{{ selected.month.hours_text }}</div><div class="hint">متوسط {{ selected.month.avg_hours_text }} ساعة في اليوم</div></div>
+        <div class="stat"><div class="label">متوسط وقت الحضور</div><div class="value">{{ selected.month.avg_in|default:"—" }}</div><div class="hint">أول حضور {{ selected.month.first_in|default:"—" }}</div></div>
+        <div class="stat"><div class="label">التأخير</div><div class="value">{{ selected.month.late_days }}</div><div class="hint">{% if selected.month.shift_start %}بداية الشغل {{ selected.month.shift_start }} · متوسط {{ selected.month.late_avg }} دقيقة{% else %}مفيش بداية شغل محددة للحساب{% endif %}</div></div>
+      </div>
+      <form class="row" method="post" action="{% url 'assistant_shift_start' %}" style="margin-top:12px;align-items:flex-end;gap:10px;flex-wrap:wrap">
+        {% csrf_token %}
+        <input type="hidden" name="assistant_id" value="{{ selected.assistant.pk }}">
+        <input type="hidden" name="month" value="{{ month_key }}">
+        <label class="field" style="margin:0"><span class="field-label">بداية الشغل (لحساب التأخير)</span>
+          <input type="time" name="shift_start" value="{{ selected.month.shift_start }}"></label>
+        <button class="btn btn-sm" type="submit">حفظ</button>
+        <span class="help">فيه ١٠ دقايق سماح. سيبها فاضية = من غير حساب تأخير.</span>
+      </form>
+      {% if selected.month.missing %}
+      <div class="alert warn" style="margin-top:12px">{{ selected.month.missing }} يوم مسجل حضور من غير انصراف — اليوم ده بيتحسب صفر ساعات لحد ما يتقفل.</div>
+      {% endif %}
+    </div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>اليوم</th><th>حضور</th><th>انصراف</th><th>ساعات</th><th>تأخير</th><th>الحالة</th></tr></thead>
+        <tbody>
+        {% for row in log %}
+          <tr>
+            <td>{{ row.weekday }} {{ row.date_label }}</td>
+            <td class="num">{{ row.in }}</td>
+            <td class="num">{{ row.out|default:"—" }}</td>
+            <td class="num">{{ row.hours_text }}</td>
+            <td class="num">{% if row.late_minutes %}{{ row.late_minutes }} د{% else %}—{% endif %}</td>
+            <td>{% if row.open %}<span class="badge warn">مفتوح — من غير انصراف</span>{% else %}<span class="badge ok">مقفول</span>{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty">مفيش حضور مسجل في الشهر ده.</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-head"><h2>إزاي بيتسجل</h2></div>
+    <div class="card-body">
+      <div class="help">
+        المساعد بيدخل تطبيق إدارة السنتر بحسابه، وفي أول الشاشة زرارين: <b>تسجيل حضور</b> و<b>تسجيل انصراف</b>.
+        كل ضغطة بتتسجل بوقتها على السيرفر، ولو ضغط حضور وهو داخل بيتقاله إنه مسجل من الساعة كذا.
+        في آخر كل شهر البرنامج بيبعت للمدير إشعار فيه ملخص الشهر لكل مساعد (الأيام، الساعات، متوسط الحضور، والتأخير لو بداية الشغل محددة).
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

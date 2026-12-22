@@ -42,6 +42,7 @@ def api_student(view):
         ApiToken.objects.filter(pk=row.pk).update(last_used_at=timezone.now())
         request.api_token = row
         request.api_student = student
+        request.user = row.user
         return view(request, *args, **kwargs)
 
     return wrapper

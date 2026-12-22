@@ -1,6 +1,26 @@
 {% extends "center/base.html" %}
 {% load center_extras %}
-{% block heading %}فيديوهات الطلبة{% endblock %}
+{% block heading %}فيديوهات الطلبة  <div class="card">
+    <div class="card-head"><h3>أو ارفع ملف فيديو على السيرفر</h3></div>
+    <div class="card-body">
+      <form method="post" action="{% url 'video_upload' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-grid cols-3">
+          <div class="field"><label for="u-title">العنوان</label><input id="u-title" name="title" maxlength="160" required></div>
+          <div class="field"><label for="u-file">الملف</label><input id="u-file" type="file" name="file" accept="video/*" required></div>
+          <div class="field"><label for="u-group">المادة</label>
+            <select id="u-group" name="group"><option value="">لكل الطلبة</option>
+              {% for row in groups %}<option value="{{ row.pk }}">{{ row.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <button class="btn" type="submit">رفع على السيرفر</button>
+      </form>
+      <div class="small muted">الطريقة الافتراضية هي يوتيوب غير مدرج. الملف على السيرفر يفضل شغال، وتقدر تحوله ليوتيوب من القايمة تحت{% if not youtube_ready %} — بس محتاج يظبط حساب يوتيوب السنتر على السيرفر الأول{% endif %}.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
 {% block content %}
 <div class="stack">
   <div class="card">
@@ -22,6 +42,11 @@
           </div>
           <div class="field"><label for="v-url">لينك يوتيوب</label>
             <input id="v-url" type="url" name="url" dir="ltr" maxlength="500" required placeholder="https://youtu.be/…">
+          </div>
+          <div class="field"><label for="v-group">المادة / المجموعة</label>
+            <select id="v-group" name="group"><option value="">لكل الطلبة</option>
+              {% for row in groups %}<option value="{{ row.pk }}">{{ row.name }}</option>{% endfor %}
+            </select>
           </div>
           <div class="field span-2"><label for="v-note">وصف قصير (اختياري)</label>
             <input id="v-note" type="text" name="note" maxlength="200" placeholder="مثال: للصف الثالث الثانوي">
@@ -64,6 +89,26 @@
         {% endfor %}
         </tbody>
       </table>
+    </div>
+  </div>
+</div>
+  <div class="card">
+    <div class="card-head"><h3>أو ارفع ملف فيديو على السيرفر</h3></div>
+    <div class="card-body">
+      <form method="post" action="{% url 'video_upload' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-grid cols-3">
+          <div class="field"><label for="u-title">العنوان</label><input id="u-title" name="title" maxlength="160" required></div>
+          <div class="field"><label for="u-file">الملف</label><input id="u-file" type="file" name="file" accept="video/*" required></div>
+          <div class="field"><label for="u-group">المادة</label>
+            <select id="u-group" name="group"><option value="">لكل الطلبة</option>
+              {% for row in groups %}<option value="{{ row.pk }}">{{ row.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <button class="btn" type="submit">رفع على السيرفر</button>
+      </form>
+      <div class="small muted">الطريقة الافتراضية هي يوتيوب غير مدرج. الملف على السيرفر يفضل شغال، وتقدر تحوله ليوتيوب من القايمة تحت{% if not youtube_ready %} — بس محتاج يظبط حساب يوتيوب السنتر على السيرفر الأول{% endif %}.</div>
     </div>
   </div>
 </div>

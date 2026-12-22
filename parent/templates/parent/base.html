@@ -21,6 +21,7 @@
       <a href="{% url 'parent_payments' %}">المدفوعات</a>
       <a href="{% url 'parent_grades' %}">الدرجات</a>
       <a href="{% url 'parent_notices' %}">إشعارات السنتر</a>
+      <a href="{% url 'parent_videos' %}">الحصص المصورة</a>
     </nav>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm">خروج</button></form>
   </header>

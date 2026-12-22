@@ -1,0 +1,12 @@
+{% extends "parent/base.html" %}
+{% block content %}
+<div class="card">
+  <div class="card-head"><h3>الحضور{% if child %} — {{ child.name }}{% endif %}</h3></div>
+  <div class="card-body tight table-wrap">
+    <table class="t"><thead><tr><th>التاريخ</th><th>الوقت</th><th>الحالة</th><th>المجموعة</th></tr></thead><tbody>
+    {% for row in attendance %}<tr><td>{{ row.date }}</td><td>{{ row.time }}</td><td>{{ row.status_label }}</td><td>{{ row.group }}</td></tr>
+    {% empty %}<tr><td colspan="4">مفيش حضور مسجل.</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+</div>
+{% endblock %}

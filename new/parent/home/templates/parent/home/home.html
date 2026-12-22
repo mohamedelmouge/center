@@ -1,0 +1,43 @@
+{% extends "parent/base.html" %}
+{% block content %}
+{% if not child %}
+<div class="card"><div class="card-body">مفيش طالب مربوط بحسابك. كلّم إدارة السنتر تربط الطالب بيك.</div></div>
+{% else %}
+<div class="stack">
+  <div class="card">
+    <div class="card-head"><h3>{{ child.name }} — {{ home.student.code }}</h3></div>
+    <div class="card-body">
+      <div class="stats">
+        <div class="stat primary">
+          <div class="label">حصص متبقية</div>
+          <div class="value">{{ home.month.remaining }}</div>
+          <div class="hint">من {{ home.month.per_month }}</div>
+        </div>
+        <div class="stat">
+          <div class="label">اشتراك الشهر</div>
+          <div class="value" style="font-size:17px">
+            {% if home.month.paid %}<span class="badge ok">مدفوع</span>{% else %}<span class="badge bad">غير مدفوع</span>{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>آخر الحضور</h3></div>
+    <div class="card-body tight table-wrap">
+      <table class="t"><thead><tr><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>
+        {% for row in home.attendance %}<tr><td>{{ row.date }}</td><td>{{ row.status_label }}</td></tr>{% empty %}<tr><td colspan="2">مفيش حضور مسجل.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>آخر المدفوعات</h3></div>
+    <div class="card-body tight table-wrap">
+      <table class="t"><thead><tr><th>التاريخ</th><th>المبلغ</th></tr></thead><tbody>
+        {% for row in home.payments %}<tr><td>{{ row.date }}</td><td>{{ row.amount }}</td></tr>{% empty %}<tr><td colspan="2">مفيش مدفوعات.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

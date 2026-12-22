@@ -29,6 +29,7 @@ def student_nav_items():
         {"name": "student_grades", "url": reverse("student_grades"), "label": "درجاتي"},
         {"name": "student_payments", "url": reverse("student_payments"), "label": "مدفوعاتي"},
         {"name": "student_card", "url": reverse("student_card"), "label": "كارت الطالب"},
+        {"name": "student_videos", "url": reverse("student_videos"), "label": "الحصص المصورة"},
     ]
 
 

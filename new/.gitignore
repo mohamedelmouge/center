@@ -1,0 +1,17 @@
+.venv/
+db.sqlite3
+__pycache__/
+*.pyc
+staticfiles/
+android/build/
+android/student-app.apk
+*.keystore
+manager-app/build/
+manager-app/app/build/
+manager-app/.gradle/
+manager-app/local.properties
+manager-app/manager-app.apk
+manager-app/manager-app.apk.idsig
+build/
+*.idsig
+releases/

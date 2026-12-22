@@ -1,0 +1,27 @@
+{% load static %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{{ video.title }}</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #000; }
+  .frame { position: relative; width: 100%; padding-top: 56.25%; }
+  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .bar { color: #fff; font: 14px "Segoe UI", Tahoma, sans-serif; padding: 8px 12px; }
+</style>
+</head>
+<body>
+<div class="frame">
+  {% if video.youtube_id %}
+  <iframe src="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}?rel=0&modestbranding=1&playsinline=1&showinfo=0&iv_load_policy=3"
+          title="{{ video.title }}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen
+          referrerpolicy="no-referrer"></iframe>
+  {% else %}
+  <video controls preload="metadata" src="{{ video.file.url }}" style="width:100%;height:100%"></video>
+  {% endif %}
+</div>
+<div class="bar">{{ video.title }}</div>
+</body>
+</html>

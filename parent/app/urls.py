@@ -21,4 +21,5 @@ urlpatterns = [
     path("api/parent/sync/", sync.sync_snapshot, name="api_parent_sync"),
     path("api/parent/announcements/", announcements_views.announcements, name="api_parent_announcements"),
     path("api/parent/announcements/read/", announcements_views.announcement_read, name="api_parent_announcement_read"),
+    path("api/parent/videos/", children.videos, name="api_parent_videos"),
 ]

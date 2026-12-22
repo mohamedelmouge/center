@@ -1,25 +1,66 @@
+"""Videos: a lesson lives on YouTube as unlisted, and the server keeps only its id.
+
+An unlisted link plays for anyone who has it, so the link is never put in a
+payload a student is not entitled to: access is decided by the subject the video
+belongs to. A local file stays possible, so nothing that already exists breaks.
+"""
 from django.db import models
+
+SOURCE_YOUTUBE = "youtube"
+SOURCE_FILE = "file"
+SOURCE_LINK = "link"
+SOURCE_CHOICES = [
+    (SOURCE_YOUTUBE, "يوتيوب (غير مدرج)"),
+    (SOURCE_FILE, "ملف على السيرفر"),
+    (SOURCE_LINK, "لينك خارجي"),
+]
 
 
 class Video(models.Model):
-    """A video the center shares with its students.
-
-    The center pastes a link (YouTube, Drive, anything that plays in a browser)
-    and it shows up in the student app on every phone without touching a phone:
-    the list lives here, the app reads it, and the video itself is played by the
-    phone's own browser or player, never inside this app.
-    """
-
     title = models.CharField("العنوان", max_length=160)
-    url = models.URLField("اللينك", max_length=500)
     note = models.CharField("وصف قصير", max_length=200, blank=True)
-    active = models.BooleanField("ظاهر للطلبة", default=True)
+    group = models.ForeignKey(
+        "groupe.Group",
+        verbose_name="المادة / المجموعة",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="videos",
+        help_text="فاضي = لكل الطلبة. لو محدد، بيوصل لطلبة المادة دي وأولياء أمورهم بس.",
+    )
+    source = models.CharField("المصدر", max_length=10, choices=SOURCE_CHOICES, default=SOURCE_YOUTUBE, db_index=True)
+    youtube_id = models.CharField("معرّف يوتيوب", max_length=32, blank=True, db_index=True)
+    url = models.URLField("لينك خارجي", max_length=500, blank=True)
+    file = models.FileField("ملف", upload_to="videos/", blank=True)
+    active = models.BooleanField("ظاهر للطلبة", default=True, db_index=True)
     created_at = models.DateTimeField("تاريخ الإضافة", auto_now_add=True)
+    created_by = models.ForeignKey(
+        "auth.User", verbose_name="أضافه", on_delete=models.SET_NULL, null=True, blank=True, related_name="videos"
+    )
 
     class Meta:
         ordering = ("-created_at", "-id")
         verbose_name = "فيديو"
         verbose_name_plural = "فيديوهات الطلبة"
+        indexes = [models.Index(fields=["active", "group"], name="idx_video_active_group")]
 
     def __str__(self):
         return self.title
+
+    @property
+    def is_youtube(self):
+        return bool(self.youtube_id)
+
+    @property
+    def watch_url(self):
+        """The link the phone opens. Empty when the video is a local file."""
+        if self.youtube_id:
+            return f"https://www.youtube.com/watch?v={self.youtube_id}"
+        return self.url
+
+    @property
+    def embed_url(self):
+        """Privacy-friendly embed URL for the in-app player."""
+        if self.youtube_id:
+            return f"https://www.youtube-nocookie.com/embed/{self.youtube_id}"
+        return ""

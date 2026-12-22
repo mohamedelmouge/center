@@ -1,0 +1,51 @@
+{% extends "center/base.html" %}
+{% block heading %}أولياء الأمور{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="card">
+    <div class="card-head"><h3>ربط طالب بولي أمر</h3></div>
+    <div class="card-body">
+      <form method="post" action="{% url 'parent_link' %}" class="form-grid cols-4">
+        {% csrf_token %}
+        <div class="field"><label for="student">كود الطالب أو موبايله</label><input id="student" name="student" required></div>
+        <div class="field"><label for="phone">موبايل ولي الأمر</label><input id="phone" name="phone" required></div>
+        <div class="field"><label for="relation">القرابة</label><input id="relation" name="relation" placeholder="الأب / الأم"></div>
+        <div class="field"><label>&nbsp;</label><button class="btn btn-primary" type="submit">ربط</button></div>
+      </form>
+      <div class="small muted">الحساب لازم يكون موجود الأول من شاشة الحسابات (اسم المستخدم = الموبايل).</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>حساب ولي أمر جديد</h3></div>
+    <div class="card-body">
+      <form method="post" action="{% url 'parent_account_create' %}" class="form-grid cols-4">
+        {% csrf_token %}
+        <div class="field"><label for="pname">الاسم</label><input id="pname" name="name"></div>
+        <div class="field"><label for="pphone">الموبايل</label><input id="pphone" name="phone" required></div>
+        <div class="field"><label for="ppass">كلمة السر</label><input id="ppass" name="password" type="password" required></div>
+        <div class="field"><label>&nbsp;</label><button class="btn btn-primary" type="submit">إنشاء</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>الروابط</h3></div>
+    <div class="card-body tight table-wrap">
+      <table class="t"><thead><tr><th>الطالب</th><th>ولي الأمر</th><th>القرابة</th><th></th></tr></thead><tbody>
+      {% for row in links %}
+      <tr>
+        <td>{{ row.student.name }} — {{ row.student.code }}</td>
+        <td>{{ row.parent }} — {{ row.parent.phone }}</td>
+        <td>{{ row.relation|default:"—" }}</td>
+        <td>
+          <form method="post" action="{% url 'parent_unlink' %}">{% csrf_token %}
+            <input type="hidden" name="link" value="{{ row.pk }}">
+            <button class="btn btn-sm" type="submit">فصل</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="4">مفيش روابط.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+</div>
+{% endblock %}

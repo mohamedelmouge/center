@@ -1,0 +1,16 @@
+/* ---------- forms ---------- */
+.field { display: grid; gap: 5px; }
+.field > label { font-size: 12px; font-weight: 600; color: #344054; }
+input[type=text], input[type=password], input[type=tel], input[type=number], input[type=date], input[type=month], input[type=time], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 8px;
+  background: var(--surface); outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29, 78, 216, .12); }
+.form-grid { display: grid; gap: 12px; }
+@media (min-width: 640px) { .form-grid.cols-2 { grid-template-columns: 1fr 1fr; } .span-2 { grid-column: 1 / -1; } }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.checks label {
+  display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border-strong);
+  border-radius: 999px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; background: var(--surface);
+}
+.checks input { accent-color: var(--accent); }

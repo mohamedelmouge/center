@@ -1,16 +1,16 @@
+"""Which videos a student may see, and what the payload looks like."""
+import re
+from urllib.parse import parse_qs, urlparse
 
-YOUTUBE_HOSTS = ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be")
+from student.models.enrollment import Enrollment
+
+from .models import Video
+
+YOUTUBE_HOSTS = ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com")
 
 
 def youtube_id(url):
-    """The video id of a YouTube link, or "" for anything else.
-
-    Only used to show a picture next to the title; the link itself is what the
-    phone opens, whatever it points at.
-    """
-    import re as _re
-    from urllib.parse import parse_qs, urlparse
-
+    """The video id of a YouTube link, or "" for anything else."""
     try:
         parsed = urlparse(str(url or "").strip())
     except ValueError:
@@ -26,25 +26,52 @@ def youtube_id(url):
     return (parse_qs(parsed.query).get("v") or [""])[0]
 
 
-def video_thumb(url):
-    ident = youtube_id(url)
+def video_thumb(url_or_id):
+    ident = url_or_id if re.fullmatch(r"[\w-]{6,32}", str(url_or_id or "")) else youtube_id(url_or_id)
     return f"https://i.ytimg.com/vi/{ident}/hqdefault.jpg" if ident else ""
 
 
-def student_videos(limit=None):
-    """The videos the center has made visible, newest first."""
-    from video.models import Video
+def groups_of(student):
+    ids = set(Enrollment.objects.filter(student=student).values_list("group_id", flat=True))
+    if student.group_id:
+        ids.add(student.group_id)
+    return ids
 
-    rows = Video.objects.filter(active=True)
-    return list(rows[:limit] if limit else rows)
+
+def videos_for(student):
+    """Only the videos this student is entitled to: his subjects, or everyone's."""
+    allowed = groups_of(student)
+    rows = Video.objects.filter(active=True).select_related("group")
+    return [row for row in rows if row.group_id is None or row.group_id in allowed]
+
+
+def videos_for_children(children):
+    """The same rule for a parent: the union over the children linked to him."""
+    allowed = set()
+    for child in children:
+        allowed |= groups_of(child)
+    rows = Video.objects.filter(active=True).select_related("group")
+    return [row for row in rows if row.group_id is None or row.group_id in allowed]
 
 
 def video_row(video):
+    """The payload. The link only ever leaves the server for someone entitled to it."""
     return {
         "id": video.pk,
         "title": video.title,
-        "url": video.url,
         "note": video.note,
-        "thumb": video_thumb(video.url),
+        "group": video.group.name if video.group_id else "",
+        "youtube_id": video.youtube_id,
+        "embed": video.embed_url,
+        "watch": video.watch_url,
+        "thumb": video_thumb(video.youtube_id or video.url),
+        "local": bool(video.file),
+        "file_url": video.file.url if video.file else "",
         "date": video.created_at,
     }
+
+
+def student_videos(limit=None):
+    """Kept for older callers: every visible video, newest first."""
+    rows = Video.objects.filter(active=True)
+    return list(rows[:limit] if limit else rows)
