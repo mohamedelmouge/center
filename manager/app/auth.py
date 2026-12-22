@@ -5,6 +5,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_safe
 
+from api.devices_guard import guard as _device_guard
 from api.json import error as _error
 from api.json import json_response as _json
 from api.tokens import center_payload as _center_payload
@@ -38,6 +39,9 @@ def ping(request):
 @csrf_exempt
 @require_http_methods(["POST"])
 def login(request):
+    device, blocked = _device_guard(request)
+    if blocked is not None:
+        return blocked
     body = _body(request)
     if body is None:
         return _error("طلب غير صالح.", 400, "bad_json")

@@ -8,6 +8,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_safe
 
+from api.devices_guard import guard as _device_guard
 from api.json import error as _error
 from api.json import json_response as _json
 from api.tokens import center_payload as _center_payload
@@ -25,6 +26,9 @@ def api_parent(view):
 
     @wraps(view)
     def wrapper(request, *args, **kwargs):
+        device, blocked = _device_guard(request)
+        if blocked is not None:
+            return blocked
         key = _token_from(request)
         if not key:
             return _error("سجّل الدخول الأول.", 401, "no_token")
@@ -33,6 +37,8 @@ def api_parent(view):
         row = ApiToken.objects.select_related("user").filter(key=key).first()
         if row is None:
             return _error("الجلسة انتهت. سجّل الدخول تاني.", 401, "bad_token")
+        if row.device_id and row.device_id != device.pk:
+            return _error("المفتاح ده لجهاز تاني. سجّل الدخول من الجهاز ده.", 401, "wrong_device")
         if not row.user.is_active:
             return _error("الحساب موقوف. كلّم إدارة السنتر.", 403, "suspended")
         profile = getattr(row.user, "parent_profile", None)
@@ -57,6 +63,9 @@ def ping(request):
 @csrf_exempt
 @require_http_methods(["POST"])
 def login(request):
+    device, blocked = _device_guard(request)
+    if blocked is not None:
+        return blocked
     try:
         body = json.loads(request.body.decode("utf-8") or "{}")
     except (ValueError, UnicodeDecodeError):

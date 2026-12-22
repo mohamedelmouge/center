@@ -18,6 +18,7 @@ def manager_nav_items():
         {"name": "reports", "url": reverse("reports"), "label": "التقارير"},
         {"name": "cards", "url": reverse("cards"), "label": "طباعة الكروت"},
         {"name": "videos", "url": reverse("videos"), "label": "فيديوهات الطلبة"},
+        {"name": "devices", "url": reverse("devices"), "label": "الأجهزة"},
         {"name": "settings", "url": reverse("settings"), "label": "الإعدادات"},
     ]
 

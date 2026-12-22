@@ -19,6 +19,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "api.cors.ApiCorsMiddleware",
+    "api.localonly.LocalOnlyMiddleware",
 ]
 
 ROOT_URLCONF = "smart_center_app.urls"
@@ -40,6 +41,9 @@ TEMPLATES = [
         },
     },
 ]
+
+# The web panel is for the machine running the server. Phones use the API.
+ADMIN_ALLOWED_IPS = [ip.strip() for ip in os.environ.get("SM_ADMIN_IPS", "127.0.0.1,::1").split(",") if ip.strip()]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"

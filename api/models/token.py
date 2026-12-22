@@ -17,6 +17,14 @@ class ApiToken(models.Model):
         on_delete=models.CASCADE,
         related_name="api_tokens",
     )
+    device = models.ForeignKey(
+        "api.Device",
+        verbose_name="الجهاز",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="tokens",
+    )
     created_at = models.DateTimeField("تاريخ الإنشاء", auto_now_add=True)
     last_used_at = models.DateTimeField("آخر استخدام", null=True, blank=True)
 

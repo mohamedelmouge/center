@@ -26,10 +26,10 @@ def token_from(request):
     return (request.META.get("HTTP_X_API_TOKEN") or "").strip()
 
 
-def issue_token(user):
-    """A new device token for this account, pruning that account's older phones."""
+def issue_token(user, device=None):
+    """A new token for this account on this device, pruning that account's older phones."""
     token = secrets.token_hex(32)
-    ApiToken.objects.create(key=token, user=user)
+    ApiToken.objects.create(key=token, user=user, device=device)
     stale = (
         ApiToken.objects.filter(user=user)
         .order_by("-created_at")
