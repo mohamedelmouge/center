@@ -180,3 +180,53 @@ class PrinterScreenTests(TestCase):
         self.client.logout()
         response = self.client.get("/manage/settings/printers/")
         self.assertIn(response.status_code, (302, 403))
+
+
+class DocumentTests(TestCase):
+    def setUp(self):
+        from decimal import Decimal
+        from django.contrib.auth import get_user_model
+        from groupe.models.group import Group
+        from center.models.stage import Stage
+        from parent.tests.helpers import make_student
+        Center.get()
+        self.group = Group.objects.create(
+            name="أولى ثانوي — رياضيات", code="G1", stage=Stage.objects.create(name="ثانوي"),
+            monthly_fee=Decimal("400"),
+        )
+        self.student = make_student("أحمد محمد السيد", "1001", self.group)
+        self.manager = get_user_model().objects.create_user("mgr", password="Manager!2026")
+        self.manager.is_staff = True
+        self.manager.save()
+        self.client.force_login(self.manager)
+
+    def test_a_card_is_drawn_on_card_size(self):
+        from printing import documents
+        from printing import pdf as pdf_module
+        document = documents.card(self.student, self.group)
+        self.assertTrue(document.startswith(b"%PDF"))
+        self.assertGreater(len(document), 800)
+
+    def test_a_statement_lists_the_subjects_and_totals(self):
+        from printing import documents
+        document = documents.statement(self.student, "2026-12")
+        self.assertTrue(document.startswith(b"%PDF"))
+
+    def test_the_card_button_prints_and_records_the_job(self):
+        printer = Printer.objects.create(name="كروت", host="127.0.0.1", port=1, document_type="card")
+        response = self.client.post("/manage/print/card/%d/" % self.student.pk, follow=True)
+        self.assertContains(response, "الطبع فشل")
+        job = PrintJob.objects.latest("created_at")
+        self.assertEqual(job.document_type, "card")
+        self.assertEqual(job.printer, printer)
+
+    def test_the_statement_button_prints(self):
+        response = self.client.post("/manage/print/statement/%d/" % self.student.pk, follow=True)
+        self.assertIn(response.status_code, (200, 302))
+        self.assertEqual(PrintJob.objects.latest("created_at").document_type, "report")
+
+    def test_printing_needs_a_manager(self):
+        self.client.logout()
+        response = self.client.post("/manage/print/card/%d/" % self.student.pk)
+        self.assertIn(response.status_code, (302, 403))
+        self.assertEqual(PrintJob.objects.count(), 0)

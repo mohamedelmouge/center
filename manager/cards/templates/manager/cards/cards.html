@@ -22,6 +22,9 @@
     <div class="id-card">
       <div class="c-center">{{ center.name }}</div>
       <div class="c-name">{{ card.student.name }}</div>
+      <form method="post" action="{% url 'print_card' card.student.pk %}" class="no-print card-print">{% csrf_token %}
+        <button class="btn btn-sm" type="submit">طبع على الطابعة</button>
+      </form>
       <div class="c-meta">{% if group %}{{ group.name }}{% endif %}</div>
       {% for bar in card.barcodes %}
       <div class="c-subject">{{ bar.label }}</div>

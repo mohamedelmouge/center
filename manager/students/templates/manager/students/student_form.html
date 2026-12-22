@@ -13,6 +13,10 @@
           {% for field in form %}{% include "center/_field.html" %}{% endfor %}
         </div>
         <div class="row" style="margin-top:14px">
+      {% if form.instance.pk %}
+      <button class="btn" type="submit" formaction="{% url 'print_statement' form.instance.pk %}" formmethod="post">طبع كشف الحساب</button>
+      {% endif %}
+
           <button class="btn btn-primary" type="submit">حفظ</button>
           <a class="btn" href="{% url 'students' %}">إلغاء</a>
         </div>

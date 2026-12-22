@@ -65,3 +65,43 @@ def printer_test(request, pk):
     else:
         messages.error(request, "الطبع فشل: " + (job.error or "سبب غير معروف"))
     return redirect("printers")
+
+
+@management_required
+@require_POST
+def print_card(request, pk):
+    """Print one student's card on the card printer."""
+    from django.shortcuts import get_object_or_404 as _get
+    from printing import documents
+    from student.models.student import Student
+
+    student = _get(Student, pk=pk)
+    job = services.print_document(documents.card(student), "كارت %s" % student.name, document_type="card")
+    _report(request, job)
+    return redirect(request.META.get("HTTP_REFERER") or "printers")
+
+
+@management_required
+@require_POST
+def print_statement(request, pk):
+    """Print one student's statement on A4."""
+    from center import services as center_services
+    from django.shortcuts import get_object_or_404 as _get
+    from printing import documents
+    from student.models.student import Student
+
+    student = _get(Student, pk=pk)
+    job = services.print_document(
+        documents.statement(student, center_services.month_key()),
+        "كشف %s" % student.name,
+        document_type="report",
+    )
+    _report(request, job)
+    return redirect(request.META.get("HTTP_REFERER") or "printers")
+
+
+def _report(request, job):
+    if job.status == PrintJob.SENT:
+        messages.success(request, "اتبعتت للطابعة")
+    else:
+        messages.error(request, "الطبع فشل: " + (job.error or "سبب غير معروف"))
