@@ -33,4 +33,8 @@ def dashboard(request):
         services.ensure_assistant_month_notices()
     except Exception:  # a notice must never take the dashboard down
         logger.exception("assistant month notice failed")
+    try:
+        services.purge_notices()
+    except Exception:  # cleaning up must never take the dashboard down
+        logger.exception("notice purge failed")
     return render(request, "manager/dashboard/dashboard.html", context)

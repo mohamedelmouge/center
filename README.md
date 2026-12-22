@@ -81,7 +81,36 @@ manager-app/             تطبيق المدير (WebView): كل شاشة في �
 DJANGO_SETTINGS_MODULE=smart_center_app.settings.test python manage.py test
 ```
 
-369 اختباراً، نفس مجموعة نسخة 3.0.
+453 اختباراً: مجموعة نسخة 3.0 كلها زايدة اختبارات الانقسام والأجهزة والإعلانات والفيديو ومسح الإشعارات.
+
+## الإشعارات
+
+الإشعار تنبيه مش سجل. القاعدة:
+
+- إشعار قُرئ بيتشالش بعد مهلة يوم (`SM_NOTICE_GRACE_HOURS`، الافتراضي 24 ساعة) — يعني بيفضل
+  شوية بعد القراءة مش بيختفي في نفس اللحظة.
+- إشعار محدش قراه بيفضل لحد ما يتقرأ.
+- أي إشعار عدّى عليه 30 يوم بيتشال سواء اتقرأ أو لأ (`SM_NOTICE_MAX_DAYS`).
+- الإعلانات محتوى مش إشعار: مبتتشالش هنا، وبتفضل بحالة قراءتها.
+- تعليقات أولياء الأمور المكتوبة على إشعار بتفضل موجودة بعد مسح الإشعار.
+
+التنظيف بيحصل من غير ما حد يفتح حاجة (`center/services/notices.py`): المدير لما يفتح لوحة الويب
+أو التطبيق بيتنادى عليه تلقائي، فسنتر مش عامل مهام مجدولة بيفضل نضيف. وللسيرفر اللي بيشغّل مهام:
+
+```
+python manage.py purge_notices              # المسح الفعلي
+python manage.py purge_notices --dry-run    # يقول هيمسح إيه من غير ما يمسح
+```
+
+مثال جدولة على لينكس (كل يوم 3 الفجر) في `crontab -e`:
+
+```
+0 3 * * * cd /path/to/center && /path/to/python manage.py purge_notices
+```
+
+وعلى ويندوز: Task Scheduler ← Create Basic Task ← Daily ← Start a program ←
+Program: `C:\path\to\center\.venv\Scripts\python.exe`، Arguments: `manage.py purge_notices`،
+Start in: `C:\path\to\center`.
 
 ## الفيديوهات
 

@@ -45,5 +45,9 @@ TEMPLATES = [
 # The web panel is for the machine running the server. Phones use the API.
 ADMIN_ALLOWED_IPS = [ip.strip() for ip in os.environ.get("SM_ADMIN_IPS", "127.0.0.1,::1").split(",") if ip.strip()]
 
+# Notifications: kept a day after they are read, and never longer than a month.
+NOTICE_READ_GRACE_HOURS = int(os.environ.get("SM_NOTICE_GRACE_HOURS", "24"))
+NOTICE_MAX_AGE_DAYS = int(os.environ.get("SM_NOTICE_MAX_DAYS", "30"))
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"

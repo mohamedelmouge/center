@@ -30,6 +30,10 @@ def home(request):
             services.ensure_assistant_month_notices()
         except Exception:  # a notice must never take the dashboard down
             logger.exception("assistant month notice failed")
+        try:
+            services.purge_notices()
+        except Exception:  # cleaning up must never take the dashboard down
+            logger.exception("notice purge failed")
     revenue = services.revenue_of(key)
     expenses = services.expenses_of(key)
     payload = {

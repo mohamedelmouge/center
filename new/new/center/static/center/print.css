@@ -1,9 +1,0 @@
-/* ---------- print ---------- */
-@media print {
-  .sidebar, .topbar, .no-print { display: none !important; }
-  .view { padding: 0; max-width: none; }
-  body { background: #fff; }
-  .cards-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .id-card { break-inside: avoid; page-break-inside: avoid; }
-  .card { border: 0; box-shadow: none; }
-}

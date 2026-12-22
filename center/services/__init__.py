@@ -28,6 +28,8 @@ from center.services.codes import next_student_code
 from center.services.codes import split_card
 from center.services.counts import counts
 from center.services.counts import recent_activity
+from center.services.notices import purge_notices
+from center.services.notices import read_cursor
 from center.services.dates import date_label
 from center.services.dates import js_weekday
 from center.services.dates import month_after
