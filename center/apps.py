@@ -2,5 +2,6 @@ from django.apps import AppConfig
 
 
 class CenterConfig(AppConfig):
-    default_auto_field = 'django.db.models.BigAutoField'
-    name = 'center'
+    name = "center"
+    label = "center"
+    verbose_name = "center"

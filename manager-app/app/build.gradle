@@ -1,0 +1,85 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The version the app reports about itself, in one place: the APK header and
+// assets/app.js both come from these two numbers.
+def appVersionCode = 21
+def appVersionName = "3.0"
+
+// The center's signing key is never in the repo. Put manager-app.keystore in
+// manager-app/keystore/ (or point CENTER_KEYSTORE at it) and every build —
+// debug included — is signed with it, so the APK installs straight over the one
+// already on the phones. With no key file the debug build falls back to the
+// machine's own debug key, which installs only after an uninstall.
+def centerKeystore = file(System.getenv("CENTER_KEYSTORE") ?: "$rootDir/keystore/manager-app.keystore")
+
+android {
+    namespace 'eg.smartmanager.manager'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "eg.smartmanager.manager"
+        minSdk 21
+        targetSdk 34
+        versionCode appVersionCode
+        versionName appVersionName
+    }
+
+    signingConfigs {
+        if (centerKeystore.exists()) {
+            center {
+                storeFile centerKeystore
+                storePassword System.getenv("CENTER_STORE_PASSWORD") ?: "managerapp"
+                keyAlias System.getenv("CENTER_KEY_ALIAS") ?: "managerapp"
+                keyPassword System.getenv("CENTER_KEY_PASSWORD") ?: "managerapp"
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (centerKeystore.exists()) {
+                signingConfig signingConfigs.center
+            }
+        }
+        release {
+            minifyEnabled false
+            if (centerKeystore.exists()) {
+                signingConfig signingConfigs.center
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    // The card scanner's decoder. Same version the hand build pins.
+    implementation 'com.google.zxing:core:3.5.3'
+}
+
+// The app tells the server which version it is; keep assets/app.js in step with
+// the two numbers above, exactly as build_apk.sh does for the hand build.
+tasks.register("stampVersion") {
+    def jsFile = file("src/main/assets/app.js")
+    def code = appVersionCode
+    def name = appVersionName
+    inputs.file(jsFile)
+    outputs.file(jsFile)
+    doLast {
+        def text = jsFile.getText("UTF-8")
+        text = text.replaceAll(/var APP_VERSION_CODE = \d+;/, "var APP_VERSION_CODE = ${code};")
+        text = text.replaceAll(/var APP_VERSION_NAME = '[^']*';/, "var APP_VERSION_NAME = '${name}';")
+        jsFile.setText(text, "UTF-8")
+    }
+}
+
+tasks.named("preBuild") { dependsOn("stampVersion") }

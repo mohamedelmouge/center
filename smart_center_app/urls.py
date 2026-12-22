@@ -1,24 +1,19 @@
-"""
-URL configuration for smart_center_app project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.2/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
-from django.contrib import admin
-from django.urls import path,include
+"""Root URLs: every area is mounted here, one line per app."""
+from django.urls import include, path
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path("", include("api.urls")),
+    path("", include("assistant.urls")),
+    path("", include("attendance.urls")),
+    path("", include("barcode.urls")),
     path("", include("center.urls")),
-
+    path("", include("exam.urls")),
+    path("", include("groupe.urls")),
+    path("", include("manager.urls")),
+    path("", include("money.urls")),
+    path("", include("payment.urls")),
+    path("", include("report.urls")),
+    path("", include("student.urls")),
+    path("", include("teacher.urls")),
+    path("", include("video.urls")),
 ]

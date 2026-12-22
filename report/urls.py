@@ -1,6 +1,5 @@
+"""URLs of report."""
+from django.urls import include, path
 
-
-
-urlpatterns=[
-    path("manage/cards/", management_required(views.cards_page), name="cards"),
+urlpatterns = [
 ]

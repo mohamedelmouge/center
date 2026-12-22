@@ -1,0 +1,24 @@
+from django.urls import path
+
+from student.app.attendance import attendance
+from student.app.auth import login, logout, ping
+from student.app.card import card
+from student.app.grades import grades
+from student.app.home import home
+from student.app.payments import payments
+from student.app.sync import sync_snapshot
+from student.app.videos import videos
+
+
+urlpatterns = [
+    path("api/ping/", ping, name="api_ping"),
+    path("api/login/", login, name="api_login"),
+    path("api/logout/", logout, name="api_logout"),
+    path("api/home/", home, name="api_home"),
+    path("api/sync/", sync_snapshot, name="api_sync_snapshot"),
+    path("api/attendance/", attendance, name="api_attendance"),
+    path("api/grades/", grades, name="api_grades"),
+    path("api/payments/", payments, name="api_payments"),
+    path("api/card/", card, name="api_card"),
+    path("api/videos/", videos, name="api_videos"),
+]

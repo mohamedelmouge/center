@@ -1,0 +1,53 @@
+{% extends "center/base.html" %}
+{% load center_extras %}
+{% block heading %}حضوري{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="stats">
+    <div class="stat primary"><div class="label">حضرت في {{ month_label }}</div><div class="value">{{ attended_month }}</div><div class="hint">من {{ per_month }} حصة</div></div>
+    <div class="stat"><div class="label">المتبقي</div><div class="value">{{ remaining }}</div><div class="hint">حصة</div></div>
+    <div class="stat"><div class="label">إجمالي سجلات الحضور</div><div class="value">{{ records|length }}</div><div class="hint">آخر 200 سجل</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>حضور شهر بشهر</h2></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>الشهر</th><th>عدد الحصص</th><th>منها تعويض</th></tr></thead>
+        <tbody>
+        {% for row in months %}
+          <tr>
+            <td>{{ row.key|mlabel }}</td>
+            <td class="num">{{ row.count }}</td>
+            <td class="num">{{ row.makeup }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="3"><div class="empty">مفيش حضور مسجل</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>كل سجلات الحضور</h2></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>التاريخ</th><th>المجموعة</th><th>الحالة</th><th>الوقت</th></tr></thead>
+        <tbody>
+        {% for record in records %}
+          <tr>
+            <td class="num">{{ record.date|adate }}</td>
+            <td>{% if record.group %}{{ record.group.name }}{% else %}—{% endif %}</td>
+            <td>{% if record.status == 'makeup' %}<span class="badge warn">تعويض</span>{% else %}<span class="badge ok">حضور</span>{% endif %}</td>
+            <td class="num">{% if record.time %}{{ record.time|time:"H:i" }}{% else %}—{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4"><div class="empty">مفيش حضور مسجل لسه</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

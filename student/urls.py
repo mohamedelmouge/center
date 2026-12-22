@@ -1,12 +1,11 @@
-from django.urls import path
-from .access import student_required
-from . import portal
+"""URLs of student."""
+from django.urls import include, path
 
-urlpatterns=[
-    path("student/", student_required(portal.home), name="student_home"),
-    path("student/attendance/", student_required(portal.attendance_page), name="student_attendance"),
-    path("student/grades/", student_required(portal.grades_page), name="student_grades"),
-    path("student/payments/", student_required(portal.payments_page), name="student_payments"),
-    path("student/card/", student_required(portal.card_page), name="student_card"),
-        
+urlpatterns = [
+    path("", include("student.app.urls")),
+    path("", include("student.attendance.urls")),
+    path("", include("student.card.urls")),
+    path("", include("student.grades.urls")),
+    path("", include("student.home.urls")),
+    path("", include("student.payments.urls")),
 ]

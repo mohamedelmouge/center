@@ -1,0 +1,47 @@
+{% load static %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسجيل الدخول — {{ center.name|default:"إدارة السنتر" }}</title>
+<link rel="stylesheet" href="{% static 'center/base.css' %}">
+<link rel="stylesheet" href="{% static 'center/forms.css' %}">
+<link rel="stylesheet" href="{% static 'center/portal.css' %}">
+</head>
+<body class="auth-body">
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5-8 4.5-8-4.5L12 3Z"/><path d="m4 12 8 4.5 8-4.5"/><path d="m4 16.5 8 4.5 8-4.5"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">{{ center.name|default:"إدارة السنتر" }}</div>
+        <div class="brand-sub">دخول الإدارة أو الطالب</div>
+      </div>
+    </div>
+
+    {% if error %}<div class="alert err" style="margin-bottom:12px">{{ error }}</div>{% endif %}
+
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label for="id_username">اسم المستخدم</label>
+        <input type="text" name="username" id="id_username" value="{{ username }}" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus>
+        <div class="help">الطالب بيدخل بكود الطالب أو باسم المستخدم اللي الإدارة عملتهوله.</div>
+      </div>
+      <div class="field">
+        <label for="id_password">كلمة المرور</label>
+        <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary" type="submit" style="margin-top:4px">دخول</button>
+    </form>
+
+    <div class="auth-foot">
+      <span class="small muted">نسيت كلمة المرور؟ الإدارة هي اللي بتغيّرها من شاشة «حسابات الطلاب».</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

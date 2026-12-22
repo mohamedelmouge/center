@@ -2,5 +2,6 @@ from django.apps import AppConfig
 
 
 class GroupeConfig(AppConfig):
-    default_auto_field = 'django.db.models.BigAutoField'
-    name = 'groupe'
+    name = "groupe"
+    label = "groupe"
+    verbose_name = "groupe"
