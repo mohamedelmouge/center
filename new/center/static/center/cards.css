@@ -1,0 +1,11 @@
+/* ---------- barcode cards ---------- */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.id-card {
+  border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px; background: #fff;
+  display: grid; gap: 8px; text-align: center;
+}
+.id-card .c-center { font-size: 11px; color: var(--muted); }
+.id-card .c-name { font-weight: 700; font-size: 14px; }
+.id-card .c-meta { font-size: 11.5px; color: var(--muted); }
+.id-card svg { width: 100%; height: 62px; }
+.id-card .c-code { font-size: 13px; letter-spacing: 2px; font-variant-numeric: tabular-nums; font-weight: 700; }

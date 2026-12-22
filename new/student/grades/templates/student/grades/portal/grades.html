@@ -1,0 +1,34 @@
+{% extends "center/base.html" %}
+{% load center_extras %}
+{% block heading %}درجاتي{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="stats">
+    <div class="stat primary"><div class="label">المتوسط العام</div><div class="value">{% if average is not None %}{{ average }}%{% else %}—{% endif %}</div><div class="hint">محسوب من كل الامتحانات المسجلة</div></div>
+    <div class="stat"><div class="label">عدد الامتحانات</div><div class="value">{{ rows|length }}</div><div class="hint">{% if group %}{{ group.name }}{% endif %}</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>الدرجات</h2><span class="sub">{% if group %}{{ group.name }}{% endif %}</span></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>الامتحان</th><th>التاريخ</th><th>درجتي</th><th>من</th><th>النسبة</th><th style="width:160px">المستوى</th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.exam.title }}</td>
+            <td class="num">{{ row.exam.date|adate }}</td>
+            <td class="num">{{ row.grade.score|floatformat:"-2" }}</td>
+            <td class="num">{{ row.exam.max_score|floatformat:"-2" }}</td>
+            <td class="num">{{ row.percent }}%</td>
+            <td><div class="bar"><i style="width: {{ row.percent }}%"></i></div></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty">مفيش درجات مسجلة لسه. لما المدرس يسجل درجاتك هتظهر هنا.</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

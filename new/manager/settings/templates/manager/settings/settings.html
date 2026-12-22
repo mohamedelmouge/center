@@ -1,0 +1,120 @@
+{% extends "center/base.html" %}
+{% load center_extras %}
+{% block heading %}الإعدادات{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="card">
+    <div class="card-head"><h2>بيانات السنتر</h2><span class="sub">محفوظة في قاعدة البيانات</span></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-grid cols-2">{% for field in form %}{% include "center/_field.html" %}{% endfor %}</div>
+      <form method="post" action="{% url 'app_publish' %}" enctype="multipart/form-data" class="card-body">
+        <h3 style="font-size:14px">نشر نسخة جديدة من التطبيق</h3>
+        <p class="small muted">اختار ملف الـAPK، والسيرفر هيقرأ رقم النسخة من الملف نفسه وينشرها للموبايلات. النسخة الأقدم من المنشورة بتترفض.</p>
+        {% csrf_token %}
+        <input type="file" name="apk" accept=".apk,application/vnd.android.package-archive" required>
+        <input type="text" name="notes" placeholder="ملاحظات (اختياري)" maxlength="200">
+        <button class="btn btn-primary btn-sm" type="submit">انشر النسخة</button>
+      </form>
+      <div class="card-body">
+        <h3 style="font-size:14px">تحميل التطبيق على جهاز جديد</h3>
+        {% if install_url %}
+        <p class="small muted">افتح اللينك ده على الموبايل الجديد وهو على نفس الواي فاي، وهيبدأ ينزّل النسخة {{ install_version }} ({{ install_size }} ميجا) على طول. الجهاز الجديد مش محتاج تسجيل دخول عشان ينزّل.</p>
+        <div dir="ltr" style="font-size:18px; font-weight:700; word-break:break-all; padding:10px; background:#f6f6f6; border-radius:10px">{{ install_url }}</div>
+        <p class="small muted">اكتبه في المتصفح على الموبايل الجديد، أو ابعته لنفسك على واتساب وافتحه من هناك.</p>
+        {% else %}
+        <p class="small muted">مفيش نسخة منشورة لسه. انشر نسخة من فوق الأول.</p>
+        {% endif %}
+      </div>
+      <form method="post" action="{% url 'student_app_publish' %}" enctype="multipart/form-data" class="card-body">
+        <h3 style="font-size:14px">نشر نسخة جديدة من تطبيق الطالب</h3>
+        <p class="small muted">نفس الفكرة لتطبيق الطالب: اختار ملف الـAPK والسيرفر هيقرأ رقم النسخة من جواه وينشرها. كل موبايل عليه التطبيق هيعرف إن فيه تحديث أول ما يفتحه، والتثبيت بدوسة واحدة من صاحب الموبايل. الملف لازم يكون تطبيق الطالب فعلًا، وغير كده بيترفض.</p>
+        {% csrf_token %}
+        <input type="file" name="apk" accept=".apk,application/vnd.android.package-archive" required>
+        <input type="text" name="notes" placeholder="ملاحظات (اختياري)" maxlength="200">
+        <button class="btn btn-primary btn-sm" type="submit">انشر نسخة الطالب</button>
+        {% if student_release %}
+        <p class="small muted" style="margin-top:10px">المنشور دلوقتي: نسخة {{ student_install_version }} ({{ student_install_size }} ميجا).</p>
+        {% else %}
+        <p class="small muted" style="margin-top:10px">مفيش نسخة طالب منشورة لسه.</p>
+        {% endif %}
+      </form>
+      <div class="card-body">
+        <h3 style="font-size:14px">الأجهزة اللي اتصلت بالسيرفر</h3>
+        <p class="small muted">الجهاز بيظهر هنا أول ما يفتح التطبيق ويتصل. «ابعتله التحديث» معناها إن الجهاز لما يتصل هيقوله فورًا إن فيه نسخة مستنية، وبعدها التثبيت محتاج دوسة من اللي ماسك الموبايل.</p>
+        <table class="table small">
+          <thead><tr><th>الجهاز</th><th>النسخة</th><th>آخر ظهور</th><th>بانتظار المزامنة</th><th></th></tr></thead>
+          <tbody>
+          {% for device in devices %}
+            <tr>
+              <td>{{ device.name|default:device.key }}<div class="muted" dir="ltr" style="font-size:10.5px">{{ device.address }}</div></td>
+              <td>{{ device.version_name|default:"—" }}</td>
+              <td>{{ device.last_seen|date:"m/d H:i" }}</td>
+              <td>{{ device.pending }}</td>
+              <td>
+                <form method="post" action="{% url 'device_target' device.pk %}">{% csrf_token %}
+                  <button class="btn btn-sm" type="submit">ابعتله التحديث</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="muted">مفيش أجهزة اتصالت لسه.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if server_svg %}
+      <div class="card-body small muted">كود السيرفر ده هو اللي التطبيق بياخده. لو نقلت السيرفر لعنوان جديد، امسح الكود ده من شاشة الدخول في التطبيق وهو هيستخدم العنوان الجديد. مفيش خانة في التطبيق تغيّر العنوان بإيدك.</div>
+      <div style="max-width:280px">{{ server_svg }}<div class="small muted" dir="ltr">{{ server_code }}</div></div>
+      {% endif %}
+        <div class="row" style="margin-top:14px"><button class="btn btn-primary" type="submit">حفظ</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>المراحل الدراسية</h2><span class="sub">{{ stages|length }} مرحلة</span></div>
+    <div class="card-body">
+      <div class="row" style="margin-bottom:12px">
+        {% for stage in stages %}
+        <span class="badge neutral" style="gap:8px">{{ stage.name }}
+          <form class="inline" method="post" action="{% url 'stage_delete' stage.pk %}">{% csrf_token %}<button class="btn-link" type="submit" aria-label="حذف">×</button></form>
+        </span>
+        {% empty %}
+        <span class="small muted">لا توجد مراحل</span>
+        {% endfor %}
+      </div>
+      <form method="post" action="{% url 'stage_add' %}" class="row" style="align-items:flex-end">
+        {% csrf_token %}
+        <div class="field" style="min-width:200px"><label for="id_name">مرحلة جديدة</label><input type="text" name="name" id="id_name" placeholder="مثال: ثانوي" required></div>
+        <div class="field" style="width:110px"><label for="id_sort">الترتيب</label><input type="number" name="sort" id="id_sort" value="0" min="0"></div>
+        <button class="btn btn-primary" type="submit">إضافة</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>النسخ الاحتياطي والبيانات</h2></div>
+    <div class="card-body">
+      <p class="small muted" style="margin-top:0">البيانات محفوظة في قاعدة بيانات البرنامج (SQLite) على السيرفر، مش في المتصفح. نزّل نسخة JSON للاحتفاظ بها أو لنقلها لجهاز تاني.</p>
+      <div class="row">
+        <a class="btn" href="{% url 'backup' %}">تنزيل نسخة احتياطية (JSON)</a>
+        <form class="inline" method="post" action="{% url 'load_demo' %}" onsubmit="return confirm('تحميل بيانات تجريبية؟');">
+          {% csrf_token %}<button class="btn" type="submit">تحميل بيانات تجريبية</button>
+        </form>
+        <form class="inline" method="post" action="{% url 'wipe' %}" onsubmit="return confirm('مسح كل البيانات نهائيًا؟');">
+          {% csrf_token %}<button class="btn btn-danger" type="submit">مسح كل البيانات</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>إحصائيات قاعدة البيانات</h2></div>
+    <div class="card-body small muted">
+      {{ counts.students }} طالب · {{ counts.groups }} مجموعة · {{ counts.attendance }} سجل حضور · {{ counts.payments }} دفعة · {{ counts.exams }} امتحان · {{ counts.teachers }} مدرس
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "center/base.html" %}
+{% block heading %}{% if teacher %}تعديل مدرس{% else %}مدرس جديد{% endif %}{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="card">
+    <div class="card-head"><h2>{% if teacher %}{{ teacher.name }}{% else %}بيانات المدرس{% endif %}</h2></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-grid cols-2">{% for field in form %}{% include "center/_field.html" %}{% endfor %}</div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn btn-primary" type="submit">حفظ</button>
+          <a class="btn" href="{% url 'teachers' %}">إلغاء</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

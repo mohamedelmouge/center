@@ -1,0 +1,22 @@
+/* ---------- two portals: account chip, sign-in screens ---------- */
+.topbar-user { flex-wrap: nowrap; }
+.who { display: grid; line-height: 1.25; text-align: right; }
+.who-name { font-size: 12.5px; font-weight: 700; color: var(--text); }
+.who-role { font-size: 11px; color: var(--muted); }
+@media (max-width: 640px) { .hide-sm { display: none; } .who-role { display: none; } }
+
+.auth-body { display: grid; place-items: center; min-height: 100vh; padding: 20px; background: var(--bg); }
+.auth-wrap { width: 100%; max-width: 420px; }
+.auth-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, .06); padding: 22px;
+}
+.auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.auth-foot { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+details.inline-details { display: inline-block; }
+details.inline-details > summary { list-style: none; cursor: pointer; }
+details.inline-details > summary::-webkit-details-marker { display: none; }
+.stat .value .badge { font-size: 13px; padding: 3px 10px; }
+
+.id-card .c-subject { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
