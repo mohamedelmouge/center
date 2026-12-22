@@ -6,9 +6,9 @@ from django.views.decorators.http import require_POST
 
 from center import services
 from center.access.guards import guarded
-from center.models.groups import Group
-from center.models.money import Payment
-from center.models.students import Student
+from groupe.models.group import Group
+from payment.models.payment import Payment
+from student.models.student import Student
 from center.views import _form_errors
 from payment.forms import PaymentForm
 

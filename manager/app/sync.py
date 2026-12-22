@@ -7,8 +7,8 @@ from api.json import error as _error
 from api.json import json_response as _json
 from assistant.app.payload import _touch_device
 from center import services
-from center.models.groups import Group
-from center.models.notices import Notice
+from groupe.models.group import Group
+from center.models.notice import Notice
 from manager.app.base import _body
 from manager.app.base import _invalid
 from manager.app.base import _scoped_group_ids

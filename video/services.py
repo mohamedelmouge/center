@@ -33,7 +33,7 @@ def video_thumb(url):
 
 def student_videos(limit=None):
     """The videos the center has made visible, newest first."""
-    from center.models import Video
+    from video.models import Video
 
     rows = Video.objects.filter(active=True)
     return list(rows[:limit] if limit else rows)

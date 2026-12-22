@@ -12,21 +12,19 @@ from django.core.cache import cache
 from django.test import Client, TestCase
 
 from center import services
-from center.models import (
-    ApiToken,
-    Attendance,
-    Center,
-    Exam,
-    Grade,
-    Group,
-    Payment,
-    Reference,
-    Stage,
-    Student,
-    Teacher,
-    Schedule,
-    Subscription,
-)
+from api.models.token import ApiToken
+from attendance.models.attendance import Attendance
+from center.models.center import Center
+from exam.models.exam import Exam
+from exam.models.grade import Grade
+from groupe.models.group import Group
+from payment.models.payment import Payment
+from center.models.reference import Reference
+from center.models.stage import Stage
+from student.models.student import Student
+from teacher.models import Teacher
+from groupe.models.schedule import Schedule
+from payment.models.subscription import Subscription
 
 User = get_user_model()
 

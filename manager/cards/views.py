@@ -2,8 +2,8 @@ from django.shortcuts import render
 
 from barcode.qr.render import qr_svg
 from center import services
-from center.models.groups import Group
-from center.models.students import Enrollment
+from groupe.models.group import Group
+from student.models.enrollment import Enrollment
 
 def cards_page(request):
     groups = list(Group.objects.all())

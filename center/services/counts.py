@@ -1,9 +1,9 @@
-from center.models.attendance import Attendance
-from center.models.exams import Exam
-from center.models.groups import Group
-from center.models.money import Payment
-from center.models.people import Teacher
-from center.models.students import Student
+from attendance.models.attendance import Attendance
+from exam.models.exam import Exam
+from groupe.models.group import Group
+from payment.models.payment import Payment
+from teacher.models import Teacher
+from student.models.student import Student
 from center.services.format import format_money
 
 def recent_activity(limit=6):

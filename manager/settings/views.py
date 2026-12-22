@@ -15,19 +15,19 @@ from django.views.decorators.http import require_POST
 from barcode.code128 import barcode_svg
 from center import services
 from center.access.guards import guarded
-from center.models.attendance import Attendance
+from attendance.models.attendance import Attendance
 from center.models.center import Center
-from center.models.center import Stage
-from center.models.exams import Exam
-from center.models.exams import Grade
-from center.models.groups import Group
-from center.models.money import Expense
-from center.models.money import Payment
-from center.models.money import Revenue
-from center.models.money import Subscription
-from center.models.people import Teacher
-from center.models.students import Enrollment
-from center.models.students import Student
+from center.models.stage import Stage
+from exam.models.exam import Exam
+from exam.models.grade import Grade
+from groupe.models.group import Group
+from money.models.expense import Expense
+from payment.models.payment import Payment
+from money.models.revenue import Revenue
+from payment.models.subscription import Subscription
+from teacher.models import Teacher
+from student.models.enrollment import Enrollment
+from student.models.student import Student
 from center.views import _form_errors
 from manager.apps.views import _release
 from manager.apps.views import _student_release
@@ -47,7 +47,7 @@ def settings_page(request):
         form = CenterForm(instance=center)
     base = (center.api_base or "").strip().rstrip("/")
     code = "SRV:" + base.replace("http://", "").replace("https://", "") if base else ""
-    from center.models import Device
+    from api.models.device import Device
 
     release = _release()
     install_url = request.build_absolute_uri(reverse("app_download")) if release else ""

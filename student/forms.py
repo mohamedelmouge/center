@@ -2,9 +2,9 @@ from django import forms
 from django.core.validators import RegexValidator
 
 from center import services
-from center.models.choices import SCHOOL_GRADES
-from center.models.groups import Group
-from center.models.students import Student
+from center.choices import SCHOOL_GRADES
+from groupe.models.group import Group
+from student.models.student import Student
 
 MONTH_RE = RegexValidator(r"^(\d{4}-\d{2})?$", "اكتب الشهر بالشكل 2026-12 أو اتركه فاضي")
 
@@ -125,7 +125,7 @@ class StudentForm(forms.ModelForm):
         )
         month = (self.cleaned_data.get("paid_through") or "").strip()
         if month and student.pay_type == Student.PAY_MONTH and student.group_id:
-            from center.models import Subscription
+            from payment.models.subscription import Subscription
 
             Subscription.objects.get_or_create(
                 student=student,

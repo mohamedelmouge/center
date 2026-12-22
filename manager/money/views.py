@@ -6,8 +6,8 @@ from django.views.decorators.http import require_POST
 
 from center import services
 from center.access.guards import guarded
-from center.models.money import Expense
-from center.models.money import Revenue
+from money.models.expense import Expense
+from money.models.revenue import Revenue
 from center.views import _form_errors
 from money.forms import ExpenseForm
 from money.forms import RevenueForm

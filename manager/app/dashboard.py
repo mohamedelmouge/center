@@ -7,9 +7,9 @@ from api.tokens import center_payload as _center_payload
 from api.tokens import date_payload as _date_payload
 from api.tokens import money_payload as _money
 from center import services
-from center.models.attendance import Attendance
-from center.models.groups import Group
-from center.models.students import Student
+from attendance.models.attendance import Attendance
+from groupe.models.group import Group
+from student.models.student import Student
 from manager.app.base import _assistant
 from manager.app.base import _group_in_scope
 from manager.app.base import api_manager

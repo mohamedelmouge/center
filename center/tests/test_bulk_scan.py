@@ -9,7 +9,12 @@ from decimal import Decimal
 from django.test import TestCase
 
 from center import services
-from center.models import Attendance, Center, Group, Reference, Schedule, Student
+from attendance.models.attendance import Attendance
+from center.models.center import Center
+from groupe.models.group import Group
+from center.models.reference import Reference
+from groupe.models.schedule import Schedule
+from student.models.student import Student
 from center.tests.helpers import MANAGER_PASSWORD, make_manager
 
 

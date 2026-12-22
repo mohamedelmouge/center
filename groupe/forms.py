@@ -2,10 +2,10 @@ from django import forms
 from django.forms import inlineformset_factory
 
 from center import services
-from center.models.center import Reference
-from center.models.choices import SCHOOL_STAGE_CHOICES
-from center.models.groups import Group
-from center.models.groups import Schedule
+from center.models.reference import Reference
+from center.choices import SCHOOL_STAGE_CHOICES
+from groupe.models.group import Group
+from groupe.models.schedule import Schedule
 
 class GroupForm(forms.ModelForm):
     """A subject for one stage. The weekly lessons are a formset of Schedule rows.

@@ -1,11 +1,11 @@
 from django.db.models import Q
 from django.db.models import Sum
 
-from center.models.attendance import Attendance
-from center.models.money import Payment
-from center.models.money import Subscription
-from center.models.students import Enrollment
-from center.models.students import Student
+from attendance.models.attendance import Attendance
+from payment.models.payment import Payment
+from payment.models.subscription import Subscription
+from student.models.enrollment import Enrollment
+from student.models.student import Student
 from center.services.dates import month_after
 from center.services.dates import month_bounds
 from center.services.dates import month_key

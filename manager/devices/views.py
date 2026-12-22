@@ -8,7 +8,7 @@ def device_target(request, device_id):
     """Mark one phone: tell it an update is waiting the next time it calls."""
     from django.utils import timezone as _tz
 
-    from center.models import Device
+    from api.models.device import Device
 
     row = get_object_or_404(Device, pk=device_id)
     row.update_asked_at = _tz.now()

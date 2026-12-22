@@ -15,8 +15,8 @@ from center import access
 from center import services
 from center.auth.limits import FAIL_LIMIT
 from center.models.center import Center
-from center.models.money import Payment
-from center.models.students import Student
+from payment.models.payment import Payment
+from student.models.student import Student
 from manager.app.base import _body
 from manager.app.base import api_manager
 from manager.app.payload import _manager_payload

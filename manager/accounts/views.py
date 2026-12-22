@@ -9,8 +9,8 @@ from django.views.decorators.http import require_POST
 from assistant.forms import AssistantForm
 from center.access.guards import management_required
 from center.models.center import Center
-from center.models.people import Assistant
-from center.models.students import Student
+from assistant.models.assistant import Assistant
+from student.models.student import Student
 from student.account.forms import StudentAccountForm
 from student.account.forms import StudentPasswordForm
 

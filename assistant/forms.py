@@ -1,6 +1,6 @@
 from django import forms
 
-from center.models.groups import Group
+from groupe.models.group import Group
 
 class AssistantForm(forms.Form):
     """Create the login a counter assistant uses in the phone app."""

@@ -5,7 +5,7 @@ from api.json import error as _error
 from api.json import json_response as _json
 from api.tokens import money_payload as _money
 from center import services
-from center.models.attendance import Attendance
+from attendance.models.attendance import Attendance
 from manager.app.base import _assistant
 from manager.app.base import _body
 from manager.app.base import _group_in_scope

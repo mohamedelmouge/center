@@ -5,7 +5,7 @@ from api.tokens import center_payload as _center_payload
 from api.tokens import date_payload as _date_payload
 from api.tokens import money_payload as _money
 from center import services
-from center.models.people import Teacher
+from teacher.models import Teacher
 from manager.app.base import MAX_LIST
 from manager.app.base import api_manager
 from manager.app.payload import _month_payload

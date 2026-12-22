@@ -1,7 +1,7 @@
 from django import forms
 
 from center.models.center import Center
-from center.models.center import Stage
+from center.models.stage import Stage
 
 class CenterForm(forms.ModelForm):
     class Meta:

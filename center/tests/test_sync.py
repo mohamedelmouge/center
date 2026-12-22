@@ -20,18 +20,16 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from center import services
-from center.models import (
-    ApiToken,
-    Attendance,
-    Center,
-    Enrollment,
-    Group,
-    Session,
-    Stage,
-    Student,
-    SyncMark,
-    Teacher,
-)
+from api.models.token import ApiToken
+from attendance.models.attendance import Attendance
+from center.models.center import Center
+from student.models.enrollment import Enrollment
+from groupe.models.group import Group
+from api.models.session import Session
+from center.models.stage import Stage
+from student.models.student import Student
+from attendance.models.syncmark import SyncMark
+from teacher.models import Teacher
 
 User = get_user_model()
 

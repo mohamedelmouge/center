@@ -7,8 +7,8 @@ from django.views.decorators.http import require_safe
 from api.json import json_response as _json
 from assistant.app.payload import _touch_device
 from center import services
-from center.models.notices import Notice
-from center.models.notices import NoticeRead
+from center.models.notice import Notice
+from center.models.notice import NoticeRead
 from manager.app.base import _assistant
 from manager.app.base import _body
 from manager.app.base import _invalid

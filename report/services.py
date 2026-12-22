@@ -1,9 +1,9 @@
 from django.utils import timezone
 
-from center.models.attendance import Attendance
-from center.models.groups import Group
-from center.models.students import Enrollment
-from center.models.students import Student
+from attendance.models.attendance import Attendance
+from groupe.models.group import Group
+from student.models.enrollment import Enrollment
+from student.models.student import Student
 from center.services.dates import js_weekday
 from center.services.dates import month_bounds
 from center.services.dates import month_key
@@ -114,7 +114,7 @@ def manager_snapshot(day=None):
     """
     day = today() if day is None else day
     first, last = month_bounds(month_key(day))
-    from center.models import Center as _Center
+    from center.models.center import Center as _Center
 
     server_base = _Center.get().api_base
 
@@ -146,7 +146,7 @@ def manager_snapshot(day=None):
             }
         )
 
-    from center.models import Center
+    from center.models.center import Center
 
     attendance = [
         {

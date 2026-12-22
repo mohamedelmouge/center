@@ -1,7 +1,7 @@
 from django import forms
 
-from center.models.money import Expense
-from center.models.money import Revenue
+from money.models.expense import Expense
+from money.models.revenue import Revenue
 from exam.forms import _TodayForm
 
 class ExpenseForm(_TodayForm):

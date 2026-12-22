@@ -5,8 +5,8 @@ from django.views.decorators.http import require_safe
 
 from center import services
 from center.access.guards import student_required
-from center.models.attendance import Attendance
-from center.models.money import Payment
+from attendance.models.attendance import Attendance
+from payment.models.payment import Payment
 
 def _me(request):
     return request.user.student_profile

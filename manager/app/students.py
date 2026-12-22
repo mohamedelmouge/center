@@ -7,11 +7,11 @@ from api.json import json_response as _json
 from api.tokens import center_payload as _center_payload
 from api.tokens import money_payload as _money
 from center import services
-from center.models.attendance import Attendance
-from center.models.choices import SCHOOL_GRADES
-from center.models.groups import Group
-from center.models.money import Payment
-from center.models.students import Student
+from attendance.models.attendance import Attendance
+from center.choices import SCHOOL_GRADES
+from groupe.models.group import Group
+from payment.models.payment import Payment
+from student.models.student import Student
 from manager.app.base import MAX_LIST
 from manager.app.base import MONTH_RE
 from manager.app.base import _assistant

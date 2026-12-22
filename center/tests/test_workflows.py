@@ -12,20 +12,18 @@ from django.urls import reverse
 
 from center import services
 from center.tests.helpers import MANAGER_PASSWORD, make_manager
-from center.models import (
-    Attendance,
-    Center,
-    Exam,
-    Expense,
-    Grade,
-    Group,
-    Payment,
-    Reference,
-    Revenue,
-    Stage,
-    Student,
-    Teacher,
-)
+from attendance.models.attendance import Attendance
+from center.models.center import Center
+from exam.models.exam import Exam
+from money.models.expense import Expense
+from exam.models.grade import Grade
+from groupe.models.group import Group
+from payment.models.payment import Payment
+from center.models.reference import Reference
+from money.models.revenue import Revenue
+from center.models.stage import Stage
+from student.models.student import Student
+from teacher.models import Teacher
 
 
 class WorkflowBase(TestCase):

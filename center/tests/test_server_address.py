@@ -2,7 +2,8 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from center.models import ApiToken, Center
+from api.models.token import ApiToken
+from center.models.center import Center
 
 User = get_user_model()
 

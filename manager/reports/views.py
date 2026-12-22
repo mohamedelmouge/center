@@ -1,8 +1,8 @@
 from django.shortcuts import render
 
 from center import services
-from center.models.attendance import Attendance
-from center.models.students import Student
+from attendance.models.attendance import Attendance
+from student.models.student import Student
 from manager.teachers.views import _by_school
 from manager.teachers.views import _filter_school
 

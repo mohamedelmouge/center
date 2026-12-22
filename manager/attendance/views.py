@@ -11,10 +11,10 @@ from django.views.decorators.http import require_POST
 
 from center import services
 from center.access.guards import guarded
-from center.models.attendance import Attendance
+from attendance.models.attendance import Attendance
 from center.models.center import Center
-from center.models.groups import Group
-from center.models.students import Student
+from groupe.models.group import Group
+from student.models.student import Student
 
 def attendance_page(request):
     day = services.today()

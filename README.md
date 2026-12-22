@@ -48,9 +48,25 @@ manager-app/             تطبيق المدير (WebView): كل شاشة في �
 
 ## قاعدة البيانات
 
-كل الجداول في تطبيق `center`، واسم كل جدول `center_*` كما كان في نسخة 3.0، لذلك قاعدة
-بيانات سنتر شغّال تُكمِل مع `migrate` عادي بدون فقدان بيانات. الملفات مقسّمة بالمجال داخل
-`center/models/` لكن تاريخ الهجرات واحد.
+كل تطبيق يملك جداول مجاله، وكل جدول اسمه `app_model`:
+
+| التطبيق | الجداول |
+| --- | --- |
+| center | Center, Stage, Reference, Notice, NoticeRead |
+| api | ApiToken, Session, Device |
+| groupe | Group, Schedule |
+| student | Student, Enrollment |
+| teacher | Teacher |
+| assistant | Assistant, AssistantShift, AssistantMonthNotice |
+| attendance | Attendance, SyncMark |
+| payment | Subscription, Payment |
+| money | Expense, Revenue |
+| exam | Exam, Grade |
+| video | Video |
+
+الهجرات جديدة من الصفر: `0001_initial` في كل تطبيق، والاعتماديات بين التطبيقات مكتوبة صريحة
+(مثال: `student` يعتمد على `groupe`، و`payment` على `student`). الجداول المرجعية (أيام الأسبوع
+والشهور) تُزرع في `center/migrations/0002_reference_calendar.py`.
 
 ## الاختبارات
 

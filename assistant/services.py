@@ -4,10 +4,10 @@ from django.db import IntegrityError
 from django.db import transaction
 from django.utils import timezone
 
-from center.models.notices import Notice
-from center.models.people import Assistant
-from center.models.people import AssistantMonthNotice
-from center.models.people import AssistantShift
+from center.models.notice import Notice
+from assistant.models.assistant import Assistant
+from assistant.models.notice import AssistantMonthNotice
+from assistant.models.shift import AssistantShift
 from center.services.dates import date_label
 from center.services.dates import js_weekday
 from center.services.dates import month_bounds

@@ -16,7 +16,14 @@ from django.urls import reverse
 
 from barcode import qr
 from center import services
-from center.models import Center, Expense, Group, Payment, Revenue, Stage, Student, Teacher
+from center.models.center import Center
+from money.models.expense import Expense
+from groupe.models.group import Group
+from payment.models.payment import Payment
+from money.models.revenue import Revenue
+from center.models.stage import Stage
+from student.models.student import Student
+from teacher.models import Teacher
 from center.tests.helpers import MANAGER_PASSWORD, make_manager
 from center.tests.test_manager_api import ManagerApiBase
 

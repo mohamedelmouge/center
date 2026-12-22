@@ -19,7 +19,11 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
 from center import services
-from center.models import ApiToken, Center, Group, Student, Video
+from api.models.token import ApiToken
+from center.models.center import Center
+from groupe.models.group import Group
+from student.models.student import Student
+from video.models import Video
 from center.tests.helpers import make_manager, make_student_account
 
 

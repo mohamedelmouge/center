@@ -1,8 +1,8 @@
 from django import forms
 
 from center import services
-from center.models.exams import Exam
-from center.models.groups import Group
+from exam.models.exam import Exam
+from groupe.models.group import Group
 
 class _TodayForm(forms.ModelForm):
     """A money or exam row dated by the center's own today, never typed.

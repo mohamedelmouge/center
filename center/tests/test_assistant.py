@@ -18,7 +18,14 @@ from django.test import TestCase
 from django.urls import reverse
 
 from center import services
-from center.models import ApiToken, Assistant, Center, Group, Payment, Stage, Student, Teacher
+from api.models.token import ApiToken
+from assistant.models.assistant import Assistant
+from center.models.center import Center
+from groupe.models.group import Group
+from payment.models.payment import Payment
+from center.models.stage import Stage
+from student.models.student import Student
+from teacher.models import Teacher
 from center.tests.helpers import MANAGER_PASSWORD, make_manager
 from center.tests.test_manager_api import ManagerApiBase
 
@@ -292,7 +299,8 @@ class AddToGroupTests(ManagerApiBase):
 
     def test_an_assistant_cannot_add_students(self):
         from django.contrib.auth import get_user_model
-        from center.models import ApiToken, Assistant
+        from api.models.token import ApiToken
+        from assistant.models.assistant import Assistant
 
         user = get_user_model().objects.create_user(username="a2", password="a2-pass")
         Assistant.objects.create(user=user)

@@ -1,7 +1,12 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from center.models import Center, Enrollment, Group, Stage, Student, Teacher
+from center.models.center import Center
+from student.models.enrollment import Enrollment
+from groupe.models.group import Group
+from center.models.stage import Stage
+from student.models.student import Student
+from teacher.models import Teacher
 
 User = get_user_model()
 

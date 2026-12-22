@@ -4,7 +4,7 @@ from django.core.cache import cache
 
 from center import services
 from center.models.center import Center
-from center.models.tokens import ApiToken
+from api.models.token import ApiToken
 
 TOKENS_PER_USER = 5
 

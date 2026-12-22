@@ -6,7 +6,7 @@ from api.json import json_response as _json
 from api.tokens import center_payload as _center_payload
 from api.tokens import date_payload as _date_payload
 from center import services
-from center.models.attendance import Attendance
+from attendance.models.attendance import Attendance
 from student.app.auth import api_student
 from student.app.payload import _attendance_rows
 from student.app.payload import _grade_rows

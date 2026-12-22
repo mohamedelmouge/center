@@ -12,8 +12,8 @@ from django.views.decorators.http import require_POST
 
 from center import services
 from center.access.guards import guarded
-from center.models.exams import Exam
-from center.models.exams import Grade
+from exam.models.exam import Exam
+from exam.models.grade import Grade
 from center.views import _form_errors
 from exam.forms import ExamForm
 

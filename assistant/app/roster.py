@@ -5,7 +5,7 @@ from api.json import json_response as _json
 from api.tokens import date_payload as _date_payload
 from assistant.app.payload import _assistant_public
 from center import services
-from center.models.people import Assistant
+from assistant.models.assistant import Assistant
 from manager.app.base import _manager_only
 from manager.app.base import api_manager
 from manager.app.payload import _month_payload

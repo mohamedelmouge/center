@@ -1,6 +1,6 @@
 from django import forms
 
-from center.models.people import Teacher
+from teacher.models import Teacher
 
 class TeacherForm(forms.ModelForm):
     class Meta:

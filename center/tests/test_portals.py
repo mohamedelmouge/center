@@ -15,19 +15,17 @@ from django.urls import reverse
 from center import services
 from center.auth.views import FAIL_LIMIT
 from center.demo import DEMO_PASSWORD
-from center.models import (
-    Attendance,
-    Center,
-    Exam,
-    Grade,
-    Group,
-    Payment,
-    Reference,
-    Stage,
-    Student,
-    Teacher,
-    Schedule,
-)
+from attendance.models.attendance import Attendance
+from center.models.center import Center
+from exam.models.exam import Exam
+from exam.models.grade import Grade
+from groupe.models.group import Group
+from payment.models.payment import Payment
+from center.models.reference import Reference
+from center.models.stage import Stage
+from student.models.student import Student
+from teacher.models import Teacher
+from groupe.models.schedule import Schedule
 from center.tests.helpers import (
     MANAGER_PASSWORD,
     STUDENT_PASSWORD,

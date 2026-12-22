@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from center.models.center import Reference
+from center.models.reference import Reference
 
 def js_weekday(value):
     """Weekday index with Sunday = 0, matching how the days are stored."""

@@ -3,9 +3,9 @@ import logging
 from django.shortcuts import render
 
 from center import services
-from center.models.attendance import Attendance
-from center.models.groups import Group
-from center.models.students import Student
+from attendance.models.attendance import Attendance
+from groupe.models.group import Group
+from student.models.student import Student
 
 logger = logging.getLogger(__name__)
 

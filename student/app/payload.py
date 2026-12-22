@@ -1,8 +1,8 @@
 from api.tokens import date_payload as _date_payload
 from api.tokens import money_payload as _money
 from center import services
-from center.models.attendance import Attendance
-from center.models.money import Payment
+from attendance.models.attendance import Attendance
+from payment.models.payment import Payment
 
 def _student_payload(student):
     group = student.group

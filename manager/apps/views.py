@@ -163,7 +163,7 @@ def _release():
 
 @require_safe
 def app_latest(request):
-    from center.models import Device
+    from api.models.device import Device
 
     data = _release()
     if not data:

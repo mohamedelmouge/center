@@ -2,7 +2,10 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from center.models import Attendance, Group, Payment, Student
+from attendance.models.attendance import Attendance
+from groupe.models.group import Group
+from payment.models.payment import Payment
+from student.models.student import Student
 from center.tests.helpers import MANAGER_PASSWORD, make_manager
 
 

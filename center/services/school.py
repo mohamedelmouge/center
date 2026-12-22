@@ -1,4 +1,4 @@
-from center.models.choices import SCHOOL_GRADES
+from center.choices import SCHOOL_GRADES
 
 def school_grade_options(stage):
     """The grades inside a stage: 1-6 for primary, 1-3 for prep and secondary."""

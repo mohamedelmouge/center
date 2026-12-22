@@ -7,7 +7,8 @@ from pathlib import Path
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
-from center.models import ApiToken, Device
+from api.models.token import ApiToken
+from api.models.device import Device
 
 User = get_user_model()
 

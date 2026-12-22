@@ -1,8 +1,8 @@
 from django.db.models import Sum
 
-from center.models.money import Expense
-from center.models.money import Payment
-from center.models.money import Revenue
+from money.models.expense import Expense
+from payment.models.payment import Payment
+from money.models.revenue import Revenue
 from center.services.dates import date_label
 from center.services.dates import month_bounds
 from center.services.dates import today

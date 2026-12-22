@@ -4,7 +4,9 @@ import json
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from center.models import ApiToken, Notice, NoticeRead
+from api.models.token import ApiToken
+from center.models.notice import Notice
+from center.models.notice import NoticeRead
 
 User = get_user_model()
 
@@ -77,7 +79,12 @@ class NoticeTests(TestCase):
         self.assertEqual(after["unread"], 1)
 
     def test_a_sync_writes_a_notice(self):
-        from center.models import Center, Group, Stage, Student, Teacher, Enrollment
+        from center.models.center import Center
+        from groupe.models.group import Group
+        from center.models.stage import Stage
+        from student.models.student import Student
+        from teacher.models import Teacher
+        from student.models.enrollment import Enrollment
         stage = Stage.objects.create(name="ثالثة")
         teacher = Teacher.objects.create(name="أ. سامي", subject="رياضيات")
         group = Group.objects.create(name="رياضيات أ", stage=stage, teacher=teacher)
@@ -94,7 +101,7 @@ class NoticeTests(TestCase):
 
     def test_a_student_cannot_read_the_manager_notices(self):
         student_user = User.objects.create_user(username="s1", password="x")
-        from center.models import Student
+        from student.models.student import Student
         Student.objects.create(code="2001", name="منى", user=student_user)
         token = ApiToken.objects.create(key="student-token", user=student_user).key
         self.assertEqual(self.get("/api/manage/notices/", token).status_code, 403)

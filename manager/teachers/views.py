@@ -6,8 +6,8 @@ from django.views.decorators.http import require_POST
 
 from center import services
 from center.access.guards import guarded
-from center.models.people import Teacher
-from center.models.students import Student
+from teacher.models import Teacher
+from student.models.student import Student
 from center.views import _form_errors
 from teacher.forms import TeacherForm
 

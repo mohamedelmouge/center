@@ -1,11 +1,11 @@
 from django.db.models import Min
 
-from center.models.attendance import Attendance
-from center.models.center import Reference
-from center.models.groups import Group
-from center.models.students import Enrollment
-from center.models.students import Student
-from center.models.tokens import Session
+from attendance.models.attendance import Attendance
+from center.models.reference import Reference
+from groupe.models.group import Group
+from student.models.enrollment import Enrollment
+from student.models.student import Student
+from api.models.session import Session
 from center.services.dates import js_weekday
 from center.services.dates import today
 from center.services.school import SchoolMismatch

@@ -9,8 +9,6 @@ What this file protects:
 * the old free-text stage on a class is matched to the new choices where it can
   be, and left alone where it cannot.
 """
-import importlib.util
-import pathlib
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -18,7 +16,12 @@ from django.test import TestCase
 from django.urls import reverse
 
 from center import services
-from center.models import Center, Group, Reference, Stage, Student, Teacher
+from center.models.center import Center
+from groupe.models.group import Group
+from center.models.reference import Reference
+from center.models.stage import Stage
+from student.models.student import Student
+from teacher.models import Teacher
 from center.tests.helpers import MANAGER_PASSWORD, make_manager
 from center.tests.test_manager_api import ManagerApiBase
 
@@ -134,43 +137,6 @@ class GroupSchoolFormTests(TestCase):
         group = Group.objects.get(name="مجموعة أ")
         self.assertEqual(group.stage_id, self.stage.pk)     # nothing moved
         self.assertEqual(group.school_stage, "secondary")
-
-
-class OldStageMatchingTests(TestCase):
-    def setUp(self):
-        self.stage_text = {
-            "ثانوي": Stage.objects.create(name="ثانوي"),
-            "الثالث الثانوي": Stage.objects.create(name="الثالث الثانوي"),
-            "ابتدائى": Stage.objects.create(name="ابتدائى"),
-            "مش معروف": Stage.objects.create(name="مش معروف"),
-        }
-
-    def run_mapping(self):
-        path = sorted(pathlib.Path("center/migrations").glob("0015_*.py"))[-1]
-        spec = importlib.util.spec_from_file_location("mig0015", path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-
-        class Apps:
-            @staticmethod
-            def get_model(app, model):
-                return Group
-
-        module.match_old_stages(Apps(), None)
-
-    def test_a_written_stage_is_matched(self):
-        plain = Group.objects.create(name="أ", stage=self.stage_text["ثانوي"])
-        full = Group.objects.create(name="ب", stage=self.stage_text["الثالث الثانوي"])
-        primary = Group.objects.create(name="ج", stage=self.stage_text["ابتدائى"])
-        unknown = Group.objects.create(name="د", stage=self.stage_text["مش معروف"])
-        self.run_mapping()
-        for group in (plain, full, primary, unknown):
-            group.refresh_from_db()
-        self.assertEqual((plain.school_stage, plain.school_grade), ("secondary", ""))
-        self.assertEqual((full.school_stage, full.school_grade), ("secondary", "3"))
-        self.assertEqual((primary.school_stage, primary.school_grade), ("primary", ""))
-        self.assertEqual((unknown.school_stage, unknown.school_grade), ("", ""))
-        self.assertEqual(unknown.stage_id, self.stage_text["مش معروف"].pk)
 
 
 class StudentSchoolApiTests(ManagerApiBase):

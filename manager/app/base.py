@@ -13,7 +13,7 @@ from api.json import json_response as _json
 from api.tokens import token_from as _token_from
 from center import access
 from center import services
-from center.models.tokens import ApiToken
+from api.models.token import ApiToken
 
 MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 

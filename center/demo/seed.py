@@ -7,17 +7,17 @@ from django.db import transaction
 
 from center import services
 from center.models.center import Center
-from center.models.center import Reference
-from center.models.center import Stage
-from center.models.exams import Exam
-from center.models.exams import Grade
-from center.models.groups import Group
-from center.models.groups import Schedule
-from center.models.money import Expense
-from center.models.money import Payment
-from center.models.money import Revenue
-from center.models.people import Teacher
-from center.models.students import Student
+from center.models.reference import Reference
+from center.models.stage import Stage
+from exam.models.exam import Exam
+from exam.models.grade import Grade
+from groupe.models.group import Group
+from groupe.models.schedule import Schedule
+from money.models.expense import Expense
+from payment.models.payment import Payment
+from money.models.revenue import Revenue
+from teacher.models import Teacher
+from student.models.student import Student
 
 DEMO_PASSWORD = "demo1234"
 

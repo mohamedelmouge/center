@@ -23,7 +23,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from center import services
-from center.models import Assistant, AssistantMonthNotice, AssistantShift, Notice
+from assistant.models.assistant import Assistant
+from assistant.models.notice import AssistantMonthNotice
+from assistant.models.shift import AssistantShift
+from center.models.notice import Notice
 from center.tests.test_manager_api import ManagerApiBase
 
 User = get_user_model()

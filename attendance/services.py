@@ -4,12 +4,12 @@ import logging
 from django.db import IntegrityError
 from django.db import transaction
 
-from center.models.attendance import Attendance
-from center.models.attendance import SyncMark
-from center.models.groups import Group
-from center.models.money import Payment
-from center.models.students import Enrollment
-from center.models.students import Student
+from attendance.models.attendance import Attendance
+from attendance.models.syncmark import SyncMark
+from groupe.models.group import Group
+from payment.models.payment import Payment
+from student.models.enrollment import Enrollment
+from student.models.student import Student
 from center.services.codes import split_card
 from center.services.dates import now_time
 from center.services.dates import today

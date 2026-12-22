@@ -6,7 +6,7 @@ from api.tokens import date_payload as _date_payload
 from api.tokens import money_payload as _money
 from center import access
 from center import services
-from center.models.attendance import Attendance
+from attendance.models.attendance import Attendance
 
 def _strip_money(payload):
     """Drop every money figure from a payload, at any depth."""

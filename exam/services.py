@@ -1,4 +1,4 @@
-from center.models.exams import Grade
+from exam.models.grade import Grade
 from center.services.format import ZERO
 
 def student_grade_rows(student):

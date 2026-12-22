@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from center import services
-from center.models.people import Assistant
+from assistant.models.assistant import Assistant
 from manager.settings.views import _month_options
 
 def assistants_page(request):

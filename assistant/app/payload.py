@@ -1,5 +1,5 @@
 from center import services
-from center.models.devices import Device
+from api.models.device import Device
 from manager.app.base import _assistant
 
 def _assistant_public(assistant):

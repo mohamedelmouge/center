@@ -19,8 +19,8 @@ from api.tokens import token_from as _token_from
 from center.access.roles import student_profile
 from center.auth.limits import FAIL_LIMIT
 from center.models.center import Center
-from center.models.students import Student
-from center.models.tokens import ApiToken
+from student.models.student import Student
+from api.models.token import ApiToken
 from student.app.payload import _student_payload
 
 def api_student(view):

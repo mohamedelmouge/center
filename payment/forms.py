@@ -1,7 +1,7 @@
 from django import forms
 
-from center.models.money import Payment
-from center.models.students import Student
+from payment.models.payment import Payment
+from student.models.student import Student
 from exam.forms import _TodayForm
 
 class PaymentForm(_TodayForm):

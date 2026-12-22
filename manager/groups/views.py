@@ -6,9 +6,9 @@ from django.views.decorators.http import require_POST
 
 from center import services
 from center.access.guards import guarded
-from center.models.center import Stage
-from center.models.groups import Group
-from center.models.students import Student
+from center.models.stage import Stage
+from groupe.models.group import Group
+from student.models.student import Student
 from center.views import _form_errors
 from groupe.forms import GroupForm
 from groupe.forms import ScheduleFormSet

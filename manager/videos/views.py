@@ -5,7 +5,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
 from center.access.guards import guarded
-from center.models.videos import Video
+from video.models import Video
 
 def videos_page(request):
     """The list the students see, and the one field that adds to it."""
