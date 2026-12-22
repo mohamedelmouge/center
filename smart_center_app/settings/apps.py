@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "manager.parents",
     "manager.comments",
     "announcement",
+    "printing",
     "manager.announcements",
     "student.videos",
     "parent.videos",

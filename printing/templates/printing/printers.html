@@ -1,0 +1,74 @@
+{% extends "center/base.html" %}
+{% load static %}
+{% block heading %}الطابعات{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'center/printers.css' %}">
+<div class="stack">
+  <div class="card">
+    <div class="card-head"><h2>الطابعات المتاحة</h2><span class="sub">{{ printers|length }} طابعة</span></div>
+    <div class="card-body">
+      {% if printers %}
+      <div class="printer-list">
+        {% for printer in printers %}
+        <div class="printer-row">
+          <div class="printer-main">
+            <b>{{ printer.name }}</b>
+            {% if printer.is_default %}<span class="badge success">الافتراضية</span>{% endif %}
+            {% if printer.document_type %}<span class="chip accent">{{ printer.get_document_type_display }}</span>{% endif %}
+            <span class="small muted" dir="ltr">{{ printer.host }}:{{ printer.port }} · {{ printer.get_protocol_display }}</span>
+            {% if printer.last_error %}<div class="alert err small">{{ printer.last_error }}</div>{% endif %}
+          </div>
+          <div class="printer-actions">
+            <form method="post" action="{% url 'printer_test' printer.pk %}">{% csrf_token %}
+              <button class="btn btn-sm" type="submit">تجربة طبع</button>
+            </form>
+            <a class="btn btn-sm" href="{% url 'printer_edit' printer.pk %}">تعديل</a>
+            <form method="post" action="{% url 'printer_delete' printer.pk %}">{% csrf_token %}
+              <button class="btn btn-sm btn-ghost" type="submit">مسح</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="small muted">مفيش طابعات لسه. ضيف طابعة من الفورم تحت، وبعدين جرّبها بزرار «تجربة طبع».</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="post" class="card">
+    {% csrf_token %}
+    <div class="card-head"><h2>إضافة طابعة</h2></div>
+    <div class="card-body">
+      <div class="grid-2">
+        {% for field in form %}
+        <label class="field">
+          <span class="field-label">{{ field.label }}</span>
+          {{ field }}
+          {% if field.help_text %}<span class="field-hint">{{ field.help_text }}</span>{% endif %}
+          {% if field.errors %}<span class="field-hint err">{{ field.errors|join:" · " }}</span>{% endif %}
+        </label>
+        {% endfor %}
+      </div>
+      <button class="btn btn-primary" type="submit">حفظ الطابعة</button>
+    </div>
+  </form>
+
+  {% if jobs %}
+  <div class="card">
+    <div class="card-head"><h2>آخر عمليات الطبع</h2></div>
+    <table class="table">
+      <tr><th>المستند</th><th>الطابعة</th><th>الحالة</th><th>الوقت</th></tr>
+      {% for job in jobs %}
+      <tr>
+        <td>{{ job.title|default:job.document_type }}</td>
+        <td>{{ job.printer_name|default:"—" }}</td>
+        <td>{% if job.status == 'sent' %}<span class="badge success">اتبعتت</span>{% else %}<span class="badge danger">{{ job.error|truncatechars:40 }}</span>{% endif %}</td>
+        <td class="small muted">{{ job.created_at|date:"m-d H:i" }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

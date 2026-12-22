@@ -1,0 +1,10 @@
+/* The printers screen: one row per printer, actions beside it. */
+.printer-list { display: flex; flex-direction: column; gap: 10px; }
+.printer-row {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); flex-wrap: wrap;
+}
+.printer-main { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 200px; }
+.printer-main .badge, .printer-main .chip { align-self: flex-start; }
+.printer-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.printer-actions form { margin: 0; }

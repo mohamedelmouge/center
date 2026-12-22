@@ -1,0 +1,23 @@
+{% extends "center/base.html" %}
+{% block heading %}تعديل طابعة{% endblock %}
+{% block content %}
+<form method="post" class="card">
+  {% csrf_token %}
+  <div class="card-head"><h2>{{ printer.name }}</h2></div>
+  <div class="card-body">
+    <div class="grid-2">
+      {% for field in form %}
+      <label class="field">
+        <span class="field-label">{{ field.label }}</span>
+        {{ field }}
+        {% if field.help_text %}<span class="field-hint">{{ field.help_text }}</span>{% endif %}
+      </label>
+      {% endfor %}
+    </div>
+    <div class="row">
+      <button class="btn btn-primary" type="submit">حفظ</button>
+      <a class="btn" href="{% url 'printers' %}">رجوع</a>
+    </div>
+  </div>
+</form>
+{% endblock %}
