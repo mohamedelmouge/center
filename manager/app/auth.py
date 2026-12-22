@@ -8,6 +8,9 @@ from django.views.decorators.http import require_safe
 from api.devices_guard import guard as _device_guard
 from api.json import error as _error
 from api.json import json_response as _json
+from api.session import login_form
+from api.session import sign_in
+from api.session import sign_in_failed
 from api.tokens import center_payload as _center_payload
 from api.tokens import fail_key as _fail_key
 from api.tokens import issue_token
@@ -39,42 +42,22 @@ def ping(request):
 @csrf_exempt
 @require_http_methods(["POST"])
 def login(request):
-    device, blocked = _device_guard(request)
-    if blocked is not None:
-        return blocked
-    body = _body(request)
-    if body is None:
-        return _error("طلب غير صالح.", 400, "bad_json")
-
-    username = str(body.get("username") or "").strip()
-    password = str(body.get("password") or "")
-    if not username or not password:
-        return _error("اكتب اسم المستخدم وكلمة السر.", 400, "missing")
-
-    key = _fail_key(request, username)
-    if cache.get(key, 0) >= FAIL_LIMIT:
-        return _error("محاولات دخول كتير. استنى ربع ساعة وجرب تاني.", 429, "too_many")
-
+    username, password, key, error = login_form(
+        request, ("username",), "اكتب اسم المستخدم وكلمة السر."
+    )
+    if error is not None:
+        return error
     user = authenticate(request, username=username, password=password)
     if user is None:
         if get_user_model().objects.filter(username=username, is_active=False).exists():
             return _error("الحساب موقوف. كلّم مدير السنتر.", 403, "suspended")
-        _record_failure(key)
-        return _error("اسم المستخدم أو كلمة السر غلط.", 401, "bad_credentials")
+        return sign_in_failed(key, "اسم المستخدم أو كلمة السر غلط.")
     if not user.is_active:
         return _error("الحساب موقوف. كلّم مدير السنتر.", 403, "suspended")
     if access.role_of(user) not in (access.ROLE_MANAGER, access.ROLE_ASSISTANT):
         # Right password, wrong app: this is the student's account.
         return _error("الحساب ده حساب طالب. التطبيق ده لإدارة السنتر.", 403, "not_manager")
-
-    cache.delete(key)
-    return _json(
-        {
-            "token": issue_token(user),
-            "manager": _manager_payload(user),
-            "center": _center_payload(),
-        }
-    )
+    return sign_in(user, key, {"manager": _manager_payload(user)})
 
 
 @csrf_exempt

@@ -20,6 +20,11 @@ VERSION_NAME="${VERSION_NAME:-1.0}"
 # compare itself with what the server publishes
 sed -i "s/var APP_VERSION_CODE = [0-9]*;/var APP_VERSION_CODE = ${VERSION_CODE};/; s/var APP_VERSION_NAME = .*/var APP_VERSION_NAME = '${VERSION_NAME}';/" assets/app.js
 
+# shared web code lives once, at the repo root, and is copied in for the build
+SHARED="$(cd .. && pwd)/shared/web"
+mkdir -p assets/shared
+cp "$SHARED"/*.js assets/shared/
+
 for tool in aapt2 d8 zipalign apksigner; do
   [ -x "$BUILD_TOOLS/$tool" ] || { echo "missing $BUILD_TOOLS/$tool (set ANDROID_SDK / BUILD_TOOLS_DIR)" >&2; exit 1; }
 done
@@ -44,10 +49,10 @@ echo "1/6 aapt2 compile + link"
   build/res.zip
 
 echo "2/6 javac"
-javac -source 8 -target 8 -Xlint:-options \
+javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options \
   -bootclasspath "$PLATFORM" -classpath "$PLATFORM" \
   -d build/classes \
-  $(find src -name '*.java')
+  $(find src -name '*.java') $(find ../shared/android -name '*.java')
 
 echo "3/6 d8"
 "$BUILD_TOOLS/d8" --lib "$PLATFORM" --min-api 21 --output build/dex \

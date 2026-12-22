@@ -11,11 +11,14 @@ from django.views.decorators.http import require_safe
 from api.devices_guard import guard as _device_guard
 from api.json import error as _error
 from api.json import json_response as _json
+from api.session import login_form
+from api.session import open_session
+from api.session import sign_in
+from api.session import sign_in_failed
 from api.tokens import center_payload as _center_payload
 from api.tokens import fail_key as _fail_key
 from api.tokens import issue_token
 from api.tokens import record_failure as _record_failure
-from api.tokens import token_from as _token_from
 from center.auth.limits import FAIL_LIMIT
 from center.models.center import Center
 from parent import services as parent_services
@@ -26,27 +29,13 @@ def api_parent(view):
 
     @wraps(view)
     def wrapper(request, *args, **kwargs):
-        device, blocked = _device_guard(request)
+        row, blocked = open_session(request)
         if blocked is not None:
             return blocked
-        key = _token_from(request)
-        if not key:
-            return _error("سجّل الدخول الأول.", 401, "no_token")
-        from api.models.token import ApiToken
-
-        row = ApiToken.objects.select_related("user").filter(key=key).first()
-        if row is None:
-            return _error("الجلسة انتهت. سجّل الدخول تاني.", 401, "bad_token")
-        if row.device_id and row.device_id != device.pk:
-            return _error("المفتاح ده لجهاز تاني. سجّل الدخول من الجهاز ده.", 401, "wrong_device")
-        if not row.user.is_active:
-            return _error("الحساب موقوف. كلّم إدارة السنتر.", 403, "suspended")
         profile = getattr(row.user, "parent_profile", None)
         if profile is None:
             return _error("الحساب ده مش حساب ولي أمر.", 403, "not_parent")
-        request.api_token = row
         request.parent_profile = profile
-        request.user = row.user
         return view(request, *args, **kwargs)
 
     return wrapper
@@ -63,35 +52,15 @@ def ping(request):
 @csrf_exempt
 @require_http_methods(["POST"])
 def login(request):
-    device, blocked = _device_guard(request)
-    if blocked is not None:
-        return blocked
-    try:
-        body = json.loads(request.body.decode("utf-8") or "{}")
-    except (ValueError, UnicodeDecodeError):
-        return _error("طلب غير صالح.", 400, "bad_json")
-    if not isinstance(body, dict):
-        return _error("طلب غير صالح.", 400, "bad_json")
-    phone = str(body.get("phone") or body.get("username") or "").strip()
-    password = str(body.get("password") or "")
-    if not phone or not password:
-        return _error("اكتب رقم الموبايل وكلمة السر.", 400, "missing")
-    key = _fail_key(request, phone)
-    if cache.get(key, 0) >= FAIL_LIMIT:
-        return _error("محاولات دخول كتير. استنى ربع ساعة وجرب تاني.", 429, "too_many")
+    phone, password, key, error = login_form(
+        request, ("phone", "username"), "اكتب رقم الموبايل وكلمة السر."
+    )
+    if error is not None:
+        return error
     user = authenticate(request, username=phone, password=password)
     if user is None or getattr(user, "parent_profile", None) is None:
-        _record_failure(key)
-        return _error("الرقم أو كلمة السر غلط.", 401, "bad_credentials")
-    cache.delete(key)
-    token = issue_token(user)
-    return _json(
-        {
-            "token": token,
-            "children": parent_services.child_rows(user),
-            "center": _center_payload(),
-        }
-    )
+        return sign_in_failed(key, "الرقم أو كلمة السر غلط.")
+    return sign_in(user, key, {"children": parent_services.child_rows(user)})
 
 
 @csrf_exempt

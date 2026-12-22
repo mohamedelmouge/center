@@ -6,15 +6,12 @@ import json
 import re
 
 from django.http import JsonResponse
-from django.utils import timezone
 
-from api.devices_guard import guard as _device_guard
 from api.json import error as _error
 from api.json import json_response as _json
-from api.tokens import token_from as _token_from
+from api.session import open_session
 from center import access
 from center import services
-from api.models.token import ApiToken
 
 MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
@@ -113,20 +110,10 @@ def api_manager(view):
 
     @wraps(view)
     def wrapper(request, *args, **kwargs):
-        device, blocked = _device_guard(request)
+        row, blocked = open_session(request, suspended="الحساب موقوف. كلّم مدير السنتر.")
         if blocked is not None:
             return blocked
-        key = _token_from(request)
-        if not key:
-            return _error("سجّل الدخول الأول.", 401, "no_token")
-        row = ApiToken.objects.select_related("user").filter(key=key).first()
-        if row is None:
-            return _error("الجلسة انتهت. سجّل الدخول تاني.", 401, "bad_token")
-        if row.device_id and row.device_id != device.pk:
-            return _error("المفتاح ده لجهاز تاني. سجّل الدخول من الجهاز ده.", 401, "wrong_device")
         user = row.user
-        if not user.is_active:
-            return _error("الحساب موقوف. كلّم مدير السنتر.", 403, "suspended")
         role = access.role_of(user)
         if role not in (access.ROLE_MANAGER, access.ROLE_ASSISTANT):
             return _error("الحساب ده مش حساب إدارة. التطبيق ده لإدارة السنتر.", 403, "not_manager")
@@ -136,8 +123,6 @@ def api_manager(view):
                 403,
                 "assistant_forbidden",
             )
-        ApiToken.objects.filter(pk=row.pk).update(last_used_at=timezone.now())
-        request.api_token = row
         request.api_user = user
         request.api_role = role
         request.api_assistant = access.assistant_profile(user) if role == access.ROLE_ASSISTANT else None

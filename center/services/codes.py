@@ -41,26 +41,26 @@ def card_code(student, group):
     return f"{student.code}{CARD_SEPARATOR}{group.code}"
 
 
-def card_lookup(raw_code, key=None):
-    """Read a card without recording anything.
+def resolve_card(raw_code):
+    """Who a scanned card belongs to: ``(student, group, problem)``.
 
-    The payment screen scans a student's card and needs to know who he is, what
-    subject the card names and which month he still owes; attendance has its own
-    path (``scan_student``) that writes.
+    One place decides what a card means, so the attendance scanner and the
+    payment screen can never disagree about it. ``problem`` is a dict with a
+    ``status`` the screens already know how to show, or None when the card is
+    good.
     """
     student_code, group_code = split_card(raw_code)
     if not student_code:
-        return {"status": "empty"}
+        return None, None, {"status": "empty"}
     student = Student.objects.select_related("group").filter(code__iexact=student_code).first()
     if student is None:
-        return {"status": "unknown", "code": student_code}
-
+        return None, None, {"status": "unknown", "code": student_code}
     if group_code:
         group = Group.objects.filter(code__iexact=group_code).first()
         if group is None:
-            return {"status": "unknown_group", "code": group_code, "student": student}
+            return student, None, {"status": "unknown_group", "code": group_code, "student": student}
         if not is_enrolled(student, group):
-            return {
+            return student, group, {
                 "status": "not_enrolled",
                 "student": student,
                 "group": group,
@@ -69,10 +69,23 @@ def card_lookup(raw_code, key=None):
                     for row in Enrollment.objects.filter(student=student, active=True).select_related("group")
                 ],
             }
-    else:
-        group = student.group
-        if group is None:
-            return {"status": "no_group", "student": student}
+        return student, group, None
+    group = student.group
+    if group is None:
+        return student, None, {"status": "no_group", "student": student}
+    return student, group, None
+
+
+def card_lookup(raw_code, key=None):
+    """Read a card without recording anything.
+
+    The payment screen scans a student's card and needs to know who he is, what
+    subject the card names and which month he still owes; attendance has its own
+    path (``scan_student``) that writes.
+    """
+    student, group, problem = resolve_card(raw_code)
+    if problem is not None:
+        return problem
 
     current = month_key(key)
     owed = owed_month(student, current)

@@ -10,6 +10,7 @@ from groupe.models.group import Group
 from payment.models.payment import Payment
 from student.models.enrollment import Enrollment
 from student.models.student import Student
+from center.services.codes import resolve_card
 from center.services.codes import split_card
 from center.services.dates import now_time
 from center.services.dates import today
@@ -51,31 +52,9 @@ def scan_student(raw_code, day=None, slot=1):
     not_enrolled, no_group, empty, error.
     """
     day = today() if day is None else day
-    student_code, group_code = split_card(raw_code)
-    if not student_code:
-        return {"status": "empty"}
-    student = Student.objects.select_related("group").filter(code__iexact=student_code).first()
-    if student is None:
-        return {"status": "unknown", "code": student_code}
-
-    if group_code:
-        group = Group.objects.filter(code__iexact=group_code).first()
-        if group is None:
-            return {"status": "unknown_group", "code": group_code, "student": student}
-        if not is_enrolled(student, group):
-            return {
-                "status": "not_enrolled",
-                "student": student,
-                "group": group,
-                "enrolled": [
-                    row.group
-                    for row in Enrollment.objects.filter(student=student, active=True).select_related("group")
-                ],
-            }
-    else:
-        group = student.group
-        if group is None:
-            return {"status": "no_group", "student": student}
+    student, group, problem = resolve_card(raw_code)
+    if problem is not None:
+        return problem
 
     session = session_for(group, day, slot)
     existing = Attendance.objects.filter(student=student, session=session).first()

@@ -4,7 +4,6 @@ import json
 from django.contrib.auth import authenticate
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_safe
@@ -12,11 +11,13 @@ from django.views.decorators.http import require_safe
 from api.devices_guard import guard as _device_guard
 from api.json import error as _error
 from api.json import json_response as _json
+from api.session import login_form
+from api.session import open_session
+from api.session import sign_in
 from api.tokens import center_payload as _center_payload
 from api.tokens import fail_key as _fail_key
 from api.tokens import issue_token
 from api.tokens import record_failure as _record_failure
-from api.tokens import token_from as _token_from
 from center.access.roles import student_profile
 from center.auth.limits import FAIL_LIMIT
 from center.models.center import Center
@@ -29,26 +30,13 @@ def api_student(view):
 
     @wraps(view)
     def wrapper(request, *args, **kwargs):
-        device, blocked = _device_guard(request)
+        row, blocked = open_session(request)
         if blocked is not None:
             return blocked
-        key = _token_from(request)
-        if not key:
-            return _error("سجّل الدخول الأول.", 401, "no_token")
-        row = ApiToken.objects.select_related("user").filter(key=key).first()
-        if row is None:
-            return _error("الجلسة انتهت. سجّل الدخول تاني.", 401, "bad_token")
-        if row.device_id and row.device_id != device.pk:
-            return _error("المفتاح ده لجهاز تاني. سجّل الدخول من الجهاز ده.", 401, "wrong_device")
-        if not row.user.is_active:
-            return _error("الحساب موقوف. كلّم إدارة السنتر.", 403, "suspended")
         student = student_profile(row.user)
         if row.user.is_staff or student is None:
             return _error("الحساب ده مش حساب طالب.", 403, "not_student")
-        ApiToken.objects.filter(pk=row.pk).update(last_used_at=timezone.now())
-        request.api_token = row
         request.api_student = student
-        request.user = row.user
         return view(request, *args, **kwargs)
 
     return wrapper
@@ -110,43 +98,17 @@ def _account_for_number(request, number, password):
 @csrf_exempt
 @require_http_methods(["POST"])
 def login(request):
-    device, blocked = _device_guard(request)
-    if blocked is not None:
-        return blocked
-    try:
-        body = json.loads(request.body.decode("utf-8") or "{}")
-    except (ValueError, UnicodeDecodeError):
-        return _error("طلب غير صالح.", 400, "bad_json")
-    if not isinstance(body, dict):
-        return _error("طلب غير صالح.", 400, "bad_json")
-
-    # "code" is what the app sends; "username" is accepted from an app version
-    # installed before the number-only sign-in, and carries the same number.
-    number = str(body.get("code") or body.get("username") or "").strip()
-    password = str(body.get("password") or "")
-    if not number or not password:
-        return _error("اكتب رقم الطالب وكلمة السر.", 400, "missing")
-
-    key = _fail_key(request, number)
-    if cache.get(key, 0) >= FAIL_LIMIT:
-        return _error("محاولات دخول كتير. استنى ربع ساعة وجرب تاني.", 429, "too_many")
-
+    number, password, key, error = login_form(
+        request, ("code", "username"), "اكتب رقم الطالب وكلمة السر."
+    )
+    if error is not None:
+        return error
     user, student, error = _account_for_number(request, number, password)
     if error is not None:
         if error.status_code == 401:
             _record_failure(key)
         return error
-
-    cache.delete(key)
-    token = issue_token(user)
-
-    return _json(
-        {
-            "token": token,
-            "student": _student_payload(student),
-            "center": _center_payload(),
-        }
-    )
+    return sign_in(user, key, {"student": _student_payload(student)})
 
 
 @csrf_exempt

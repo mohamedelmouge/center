@@ -25,6 +25,11 @@ ZXING_VERSION="${ZXING_VERSION:-3.5.3}"
 ZXING_SHA256="8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82"
 ZXING_JAR="build/libs/core-${ZXING_VERSION}.jar"
 
+# shared web code lives once, at the repo root, and is copied in for the build
+SHARED="$(cd .. && pwd)/shared/web"
+mkdir -p app/src/main/assets/shared
+cp "$SHARED"/*.js app/src/main/assets/shared/
+
 for tool in aapt2 d8 zipalign apksigner; do
   [ -x "$BUILD_TOOLS/$tool" ] || { echo "missing $BUILD_TOOLS/$tool (set ANDROID_SDK / BUILD_TOOLS_DIR)" >&2; exit 1; }
 done
@@ -65,7 +70,7 @@ echo "2/6 javac"
 javac -source 8 -target 8 -encoding UTF-8 -Xlint:-options \
   -bootclasspath "$PLATFORM" -classpath "$PLATFORM:$ZXING_JAR" \
   -d build/classes \
-  $(find app/src/main/java -name '*.java')
+  $(find app/src/main/java -name '*.java') $(find ../shared/android -name '*.java')
 
 echo "3/6 d8"
 "$BUILD_TOOLS/d8" --lib "$PLATFORM" --min-api 21 --output build/dex \
