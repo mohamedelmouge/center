@@ -18,7 +18,6 @@ from pathlib import Path
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
-from center import services
 from api.models.token import ApiToken
 from center.models.center import Center
 from groupe.models.group import Group

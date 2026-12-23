@@ -1,5 +1,4 @@
 """Sign-in for the parent app: the phone the center registered, one token per device."""
-import json
 from functools import wraps
 
 from django.contrib.auth import authenticate
@@ -8,18 +7,12 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_safe
 
-from api.devices_guard import guard as _device_guard
 from api.json import error as _error
 from api.json import json_response as _json
 from api.session import login_form
 from api.session import open_session
 from api.session import sign_in
 from api.session import sign_in_failed
-from api.tokens import center_payload as _center_payload
-from api.tokens import fail_key as _fail_key
-from api.tokens import issue_token
-from api.tokens import record_failure as _record_failure
-from center.auth.limits import FAIL_LIMIT
 from center.models.center import Center
 from parent import services as parent_services
 

@@ -16,9 +16,8 @@ from comments.models import ROLE_CENTER
 from comments.models import ROLE_PARENT
 from groupe.models.group import Group
 from payment.models.payment import Payment
-from parent.models import ParentLink, ParentProfile
+from parent.models import ParentLink
 from parent.tests.helpers import make_parent, make_student
-from student.models.student import Student
 
 
 class ParentBase(TestCase):

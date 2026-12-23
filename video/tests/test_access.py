@@ -13,7 +13,6 @@ from parent.models import ParentLink
 from parent.tests.helpers import make_parent, make_student
 from student.models.enrollment import Enrollment
 from video import grants
-from video import services as video_services
 from video.models import SOURCE_YOUTUBE, Video
 
 

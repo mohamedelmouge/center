@@ -9,9 +9,7 @@ What this file protects:
 * the old free-text stage on a class is matched to the new choices where it can
   be, and left alone where it cannot.
 """
-from decimal import Decimal
 
-from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
@@ -22,7 +20,7 @@ from center.models.reference import Reference
 from center.models.stage import Stage
 from student.models.student import Student
 from teacher.models import Teacher
-from center.tests.helpers import MANAGER_PASSWORD, make_manager
+from center.tests.helpers import  make_manager
 from center.tests.test_manager_api import ManagerApiBase
 
 

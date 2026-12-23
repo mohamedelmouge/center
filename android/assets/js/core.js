@@ -13,6 +13,4 @@
     server: '', token: '', code: '', student: null, center: null, tab: 'home'
   };
 
-  SM.history = [];
-  SM.groupsCache = null;
 })(window.SM = window.SM || {});

@@ -7,7 +7,6 @@ implementation that could drift.
 """
 from __future__ import annotations
 
-import io
 
 from PIL import Image
 
@@ -34,9 +33,3 @@ def qr_image(text, module_px=8, quiet=QUIET, dark=(17, 17, 17), light=(255, 255,
                     pixels[left + dx, top + dy] = dark
     return image
 
-
-def qr_png(text, module_px=8):
-    """The same image as PNG bytes."""
-    buffer = io.BytesIO()
-    qr_image(text, module_px).save(buffer, format="PNG")
-    return buffer.getvalue()

@@ -1,5 +1,4 @@
 """The parent's home: one child at a time, switched from the same page."""
-from django.shortcuts import redirect
 from django.shortcuts import render
 from django.views.decorators.http import require_safe
 

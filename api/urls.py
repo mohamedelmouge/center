@@ -1,5 +1,5 @@
 """URLs of api: device registration and status."""
-from django.urls import include, path
+from django.urls import  path
 
 from . import register as register_views
 

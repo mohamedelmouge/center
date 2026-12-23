@@ -24,7 +24,7 @@ from money.models.revenue import Revenue
 from center.models.stage import Stage
 from student.models.student import Student
 from teacher.models import Teacher
-from center.tests.helpers import MANAGER_PASSWORD, make_manager
+from center.tests.helpers import  make_manager
 from center.tests.test_manager_api import ManagerApiBase
 
 

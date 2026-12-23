@@ -1,6 +1,5 @@
 """Reading and writing comment threads."""
 from center.models.notice import Notice
-from student.models.student import Student
 
 from .models import ROLE_CENTER
 from .models import ROLE_PARENT

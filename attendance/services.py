@@ -8,7 +8,6 @@ from attendance.models.attendance import Attendance
 from attendance.models.syncmark import SyncMark
 from groupe.models.group import Group
 from payment.models.payment import Payment
-from student.models.enrollment import Enrollment
 from student.models.student import Student
 from center.services.codes import resolve_card
 from center.services.codes import split_card

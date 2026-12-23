@@ -2,7 +2,6 @@
 from django.utils import timezone
 
 from center.models.notice import Notice
-from parent.models import ParentLink
 from student.models.student import Student
 
 from .models import AUDIENCE_CENTER
@@ -13,19 +12,6 @@ from .models import STATUS_PUBLISHED
 from .models import STATUS_STOPPED
 from .models import Announcement
 from .models import AnnouncementRead
-
-
-def audience_students(announcement):
-    """The students this announcement is about (parents-only ones still name their students)."""
-    if announcement.audience == AUDIENCE_STUDENT and announcement.student_id:
-        return Student.objects.filter(pk=announcement.student_id)
-    if announcement.audience == AUDIENCE_GROUP and announcement.group_id:
-        return Student.objects.filter(enrollments__group_id=announcement.group_id).distinct()
-    if announcement.audience == AUDIENCE_CENTER:
-        return Student.objects.filter(active=True)
-    if announcement.audience == AUDIENCE_PARENTS and announcement.group_id:
-        return Student.objects.filter(enrollments__group_id=announcement.group_id).distinct()
-    return Student.objects.filter(active=True)
 
 
 def live_for_student(student):
@@ -103,10 +89,6 @@ def stop(announcement):
 def mark_read(announcement, user):
     row, _created = AnnouncementRead.objects.get_or_create(announcement=announcement, user=user)
     return row
-
-
-def read_ids(user):
-    return set(AnnouncementRead.objects.filter(user=user).values_list("announcement_id", flat=True))
 
 
 def readers(announcement):

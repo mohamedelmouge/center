@@ -267,5 +267,4 @@
   SM.closestAttr = closestAttr;
   SM.count = count;
   SM.offline = offline;
-  SM.autoTimer = autoTimer;
 })(window.SM = window.SM || {});

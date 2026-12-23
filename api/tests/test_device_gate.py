@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.test import Client, TestCase, override_settings
 
 from api import devices as device_rules
-from api.models.device import STATUS_APPROVED, STATUS_PENDING, STATUS_REVOKED, Device
+from api.models.device import STATUS_APPROVED, STATUS_PENDING,  Device
 from api.models.token import ApiToken
 from api.tokens import issue_token
 from center.models.center import Center

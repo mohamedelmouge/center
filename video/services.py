@@ -45,15 +45,6 @@ def videos_for(student):
     return [row for row in rows if row.group_id is None or row.group_id in allowed]
 
 
-def videos_for_children(children):
-    """The same rule for a parent: the union over the children linked to him."""
-    allowed = set()
-    for child in children:
-        allowed |= groups_of(child)
-    rows = Video.objects.filter(active=True).select_related("group")
-    return [row for row in rows if row.group_id is None or row.group_id in allowed]
-
-
 def video_row(video):
     """The payload. The link only ever leaves the server for someone entitled to it."""
     return {
@@ -111,12 +102,6 @@ def grant_for_student(student):
         grant(student, video)
         count += 1
     return count
-
-
-def granted_ids(student):
-    from .models import VideoGrant
-
-    return set(VideoGrant.objects.filter(student=student).values_list("video_id", flat=True))
 
 
 def can_watch(student, video):

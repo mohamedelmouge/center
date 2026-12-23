@@ -16,7 +16,7 @@ from printing.models.printer import Printer
 def printers_page(request):
     form = PrinterForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        printer = form.save()
+        form.save()
         messages.success(request, "تم حفظ الطابعة")
         return redirect("printers")
     if request.method == "POST":
@@ -106,8 +106,11 @@ def _report(request, job):
         return job
     # The printer is on the center's network, not necessarily on the server's:
     # keep the document so the phone (or the print service) can send it.
+    if not job.document:
+        messages.error(request, "الطبع فشل: " + (job.error or "سبب غير معروف"))
+        return job
     queued = services.queue_document(
-        job.document.read() if job.document else b"",
+        job.document.read(),
         job.title,
         document_type=job.document_type,
         requested_by=getattr(request.user, "username", ""),

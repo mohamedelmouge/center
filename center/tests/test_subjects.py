@@ -23,9 +23,7 @@ from attendance.models.attendance import Attendance
 from center.models.center import Center
 from student.models.enrollment import Enrollment
 from exam.models.exam import Exam
-from exam.models.grade import Grade
 from groupe.models.group import Group
-from payment.models.payment import Payment
 from center.models.reference import Reference
 from student.models.student import Student
 from payment.models.subscription import Subscription

@@ -5,7 +5,6 @@ import threading
 from django.test import TestCase
 
 from center.models.center import Center
-from printing import ipp
 from printing import pdf
 from printing import services
 from printing.models.job import PrintJob
@@ -234,7 +233,6 @@ class DocumentTests(TestCase):
 
     def test_a_card_is_drawn_on_card_size(self):
         from printing import documents
-        from printing import pdf as pdf_module
         document = documents.card(self.student, self.group)
         self.assertTrue(document.startswith(b"%PDF"))
         self.assertGreater(len(document), 800)

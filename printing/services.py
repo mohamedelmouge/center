@@ -32,6 +32,11 @@ def print_document(document, title, document_type="", printer=None):
         job.error = "مفيش طابعة متظبطة. ضيف طابعة من الإعدادات الأول."
         job.save()
         return job
+    from django.core.files.base import ContentFile
+
+    # keep the page with the job: if the printer is not reachable from here, a
+    # device on the center's network can still send it
+    job.document.save("%s.pdf" % (title[:40] or "print"), ContentFile(document), save=False)
     try:
         ipp.send(target, title, document)
     except ipp.PrintError as problem:

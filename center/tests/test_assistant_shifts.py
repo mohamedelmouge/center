@@ -15,7 +15,7 @@ What this file protects:
   in his payloads.
 """
 import json
-from datetime import date, datetime, time, timedelta
+from datetime import  datetime, time, timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase

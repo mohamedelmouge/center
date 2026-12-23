@@ -48,10 +48,6 @@ class Video(models.Model):
         return self.title
 
     @property
-    def is_youtube(self):
-        return bool(self.youtube_id)
-
-    @property
     def watch_url(self):
         """The link the phone opens. Empty when the video is a local file."""
         if self.youtube_id:

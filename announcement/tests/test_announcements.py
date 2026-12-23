@@ -1,9 +1,7 @@
 """Announcements: audience, schedule, read state, and the old notice stream."""
 import json
 from datetime import timedelta
-from decimal import Decimal
 
-from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -15,10 +13,9 @@ from center.models.notice import Notice
 from center.models.stage import Stage
 from center.tests.helpers import make_manager, make_student_account
 from groupe.models.group import Group
-from parent.models import ParentLink, ParentProfile
+from parent.models import ParentLink
 from parent.tests.helpers import make_parent, make_student
 from student.models.enrollment import Enrollment
-from student.models.student import Student
 
 
 class AnnouncementBase(TestCase):

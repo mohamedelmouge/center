@@ -1,7 +1,6 @@
 """Center announcements: who they are for, when they go out, and who has read them."""
 from django.conf import settings
 from django.db import models
-from django.utils import timezone
 
 AUDIENCE_CENTER = "center"
 AUDIENCE_GROUP = "group"
@@ -61,13 +60,6 @@ class Announcement(models.Model):
 
     def __str__(self):
         return self.title
-
-    @property
-    def is_live(self):
-        if self.status != STATUS_PUBLISHED:
-            return False
-        return self.publish_at is None or self.publish_at <= timezone.now()
-
 
 class AnnouncementRead(models.Model):
     """One row per user who has read one announcement."""

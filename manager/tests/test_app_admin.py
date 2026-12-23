@@ -3,7 +3,7 @@ money, settings and publishing — nothing daily needs the web panel."""
 import json
 from decimal import Decimal
 
-from django.test import TestCase, override_settings
+from django.test import TestCase
 
 from announcement.models import Announcement
 from api.models.device import Device
@@ -13,9 +13,8 @@ from center.models.center import Center
 from center.models.stage import Stage
 from center.tests.helpers import make_manager
 from groupe.models.group import Group
-from money.models.expense import Expense
 from parent.models import ParentLink, ParentProfile
-from parent.tests.helpers import make_parent, make_student
+from parent.tests.helpers import  make_student
 
 
 class ManagerAppBase(TestCase):

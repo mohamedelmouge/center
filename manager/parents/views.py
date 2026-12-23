@@ -5,7 +5,6 @@ from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
 from center.access.guards import management_required
-from center.auth.limits import FAIL_LIMIT  # noqa: F401  (kept for parity of imports)
 from parent import services as parent_services
 from parent.models import ParentLink
 from parent.models import ParentProfile

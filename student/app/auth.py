@@ -1,5 +1,4 @@
 from functools import wraps
-import json
 
 from django.contrib.auth import authenticate
 from django.contrib.auth import get_user_model
@@ -8,18 +7,13 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_safe
 
-from api.devices_guard import guard as _device_guard
 from api.json import error as _error
 from api.json import json_response as _json
 from api.session import login_form
 from api.session import open_session
 from api.session import sign_in
-from api.tokens import center_payload as _center_payload
-from api.tokens import fail_key as _fail_key
-from api.tokens import issue_token
 from api.tokens import record_failure as _record_failure
 from center.access.roles import student_profile
-from center.auth.limits import FAIL_LIMIT
 from center.models.center import Center
 from student.models.student import Student
 from api.models.token import ApiToken

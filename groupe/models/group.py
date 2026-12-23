@@ -57,12 +57,6 @@ class Group(models.Model):
         rows = [row.time for row in self.schedule_rows() if row.time]
         return min(rows) if rows else None
 
-    def schedule_text(self):
-        return " · ".join(
-            (row.weekday.label + " " + (row.time.strftime("%H:%M") if row.time else "")).strip()
-            for row in self.schedule_rows()
-        )
-
     def school_grade_label(self):
         for value, label in SCHOOL_GRADES.get(self.school_stage, []):
             if value == self.school_grade:

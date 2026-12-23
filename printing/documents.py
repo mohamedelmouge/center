@@ -6,8 +6,6 @@ amounts come from the payment and subscription rows.
 """
 from __future__ import annotations
 
-from reportlab.graphics.barcode import code128
-from reportlab.lib.units import mm
 
 from center import services
 from printing import pdf

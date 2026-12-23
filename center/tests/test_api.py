@@ -5,7 +5,6 @@ gets their own rows and nothing else, and that a management account cannot use
 this surface at all.
 """
 import json
-from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache

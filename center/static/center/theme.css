@@ -21,18 +21,18 @@ h3 { font-size: 15px; }
 .muted, .small, .field-hint { color: var(--muted); }
 .small { font-size: 12.5px; }
 .field-hint { font-size: 12.5px; line-height: 1.6; }
-.num, .stat-value, .value { font-variant-numeric: tabular-nums; }
+.num, .value { font-variant-numeric: tabular-nums; }
 
 /* ---------- surfaces: shadow instead of lines ---------- */
-.card, .panel, .box, .stat, .table-wrap {
+.card, .stat, .table-wrap {
   background: var(--surface);
   border: 0;
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
-.card-head, .panel-head { border-bottom: 1px solid var(--border); padding: 14px 18px; }
-.card-head h2, .panel-head h2 { font-size: 16px; }
-.card-body, .panel-body { padding: 16px 18px; }
+.card-head { border-bottom: 1px solid var(--border); padding: 14px 18px; }
+.card-head h2 { font-size: 16px; }
+.card-body { padding: 16px 18px; }
 
 /* ---------- spacing: more air, same rhythm ---------- */
 .app { background: var(--bg); }
@@ -88,7 +88,7 @@ input:focus, select:focus, textarea:focus {
 .nav a.active { background: var(--accent-weak); color: var(--accent); font-weight: 650; }
 
 /* ---------- wide tables scroll inside their card, never push the page ---------- */
-.card, .panel, .table-wrap { overflow-x: auto; }
+.card, .table-wrap { overflow-x: auto; }
 table { min-width: 100%; }
 
 /* ---------- tables: separators, not a cage ---------- */
@@ -120,7 +120,7 @@ tr:first-child td { border-top: 0; }
 /* ---------- print: the logo on paper ---------- */
 @media print {
   body { background: #fff; }
-  .card, .panel { box-shadow: none; border: 1px solid var(--border); }
+  .card { box-shadow: none; border: 1px solid var(--border); }
   .brand-mark.has-logo .brand-logo { width: 42px; height: 42px; }
 }
 

@@ -1,5 +1,4 @@
 """Device registration and the check every API call goes through."""
-from django.utils import timezone
 
 from .models.device import STATUS_APPROVED
 from .models.device import STATUS_PENDING

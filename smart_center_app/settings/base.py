@@ -2,7 +2,9 @@
 import os
 from pathlib import Path
 
-from .apps import INSTALLED_APPS
+# Django reads INSTALLED_APPS from this module by name; the import is the definition.
+from .apps import INSTALLED_APPS  # noqa: F401
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 

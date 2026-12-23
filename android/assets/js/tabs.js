@@ -30,5 +30,4 @@
   }
 
   SM.openTab = openTab;
-  SM.TABS = TABS;
 })(window.SM = window.SM || {});

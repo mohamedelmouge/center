@@ -5,7 +5,6 @@ own network (192.168.x.x is not routable from outside), so the job has to be
 handed to something that is on that network. The phone is: it takes the PDF
 from here and sends it to the printer itself, then reports what happened.
 """
-import json
 
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt

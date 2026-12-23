@@ -14,7 +14,6 @@ from comments.models import ROLE_PARENT
 from center.models.stage import Stage
 from groupe.models.group import Group
 from parent.tests.helpers import make_student
-from student.models.student import Student
 from announcement.models import Announcement
 from api.tokens import issue_token
 

@@ -19,3 +19,6 @@ releases/
 # shared web code copied into the apps by build_apk.sh
 manager-app/app/src/main/assets/shared/
 android/assets/shared/
+
+# uploaded files: logos and generated print documents
+media/

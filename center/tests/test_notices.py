@@ -6,7 +6,6 @@ from django.test import TestCase
 
 from api.models.token import ApiToken
 from center.models.notice import Notice
-from center.models.notice import NoticeRead
 
 User = get_user_model()
 

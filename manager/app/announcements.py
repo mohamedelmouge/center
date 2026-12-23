@@ -1,5 +1,4 @@
 """Announcements from the manager app: write, schedule, stop, readers."""
-from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
