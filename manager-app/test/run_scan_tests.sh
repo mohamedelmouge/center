@@ -17,14 +17,19 @@ if [ ! -f "$ZXING_JAR" ]; then
 fi
 echo "$ZXING_SHA256  $ZXING_JAR" | sha256sum -c - >/dev/null
 
-echo "1/3 frames from center/barcode.py"
+echo "1/3 frames from barcode/code128.py"
 python3 test/make_cards.py build/test-cards | tail -3
 
 echo "2/3 javac"
 rm -rf build/test-classes && mkdir -p build/test-classes
+# The decoder is four files now: the pipeline, the bands, the QR attempt, and
+# the ZXing readers. The test compiles all of them, without Android.
 javac -encoding UTF-8 -d build/test-classes \
   -classpath "$ZXING_JAR" \
   app/src/main/java/eg/smartmanager/manager/CardDecoder.java \
+  app/src/main/java/eg/smartmanager/manager/CardBands.java \
+  app/src/main/java/eg/smartmanager/manager/CardQr.java \
+  app/src/main/java/eg/smartmanager/manager/CardReaders.java \
   test/ScanDecodeTest.java
 
 echo "3/3 run"

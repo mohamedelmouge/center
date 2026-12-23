@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.ViewGroup;
@@ -144,6 +145,20 @@ public final class WebShell {
         @JavascriptInterface
         public String platform() {
             return "android";
+        }
+
+        /** What the phone calls itself, so the manager's devices list is readable. */
+        @JavascriptInterface
+        public String deviceName() {
+            String maker = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.trim();
+            String model = Build.MODEL == null ? "" : Build.MODEL.trim();
+            if (model.length() == 0) {
+                return maker;
+            }
+            if (maker.length() == 0 || model.toLowerCase().startsWith(maker.toLowerCase())) {
+                return model;
+            }
+            return maker + " " + model;
         }
 
         @JavascriptInterface

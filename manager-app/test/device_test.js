@@ -133,6 +133,20 @@ function load(page, answer) {
   check('the retry button is wired', typeof page.nodes['device-retry'].onclick === 'function');
 }
 
+// ------------------------------------------------- the phone's own name
+{
+  const page = makePage();
+  const window = load(page, { status: 'approved', approved: true });
+  // The Android shell registers its bridge as AndroidApp, so that is the name
+  // the page must look for.
+  window.AndroidApp = { deviceName: function () { return 'Samsung SM-A125F'; } };
+  check('the name comes from the Android bridge when there is one',
+    window.SM.deviceName() === 'Samsung SM-A125F', window.SM.deviceName());
+  window.AndroidApp = null;
+  check('without a bridge the model is read from the user agent',
+    /SM-A125F/.test(window.SM.deviceName()), window.SM.deviceName());
+}
+
 // ------------------------------------------------------------- the header
 {
   const page = makePage();

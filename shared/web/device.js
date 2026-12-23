@@ -26,10 +26,13 @@
   // phone it is. The Android shell answers with the model when it can.
   function name() {
     try {
-      if (window.Android && window.Android.deviceName) {
-        return String(window.Android.deviceName()).slice(0, 120);
+      // The Android shell registers its bridge as AndroidApp (see WebShell).
+      var bridge = window.AndroidApp || window.Android;
+      if (bridge && typeof bridge.deviceName === 'function') {
+        var named = String(bridge.deviceName() || '').trim();
+        if (named) { return named.slice(0, 120); }
       }
-    } catch (e) { /* no bridge on this build */ }
+    } catch (e) { /* no bridge on this build: the model below still works */ }
     var agent = String(navigator.userAgent || '');
     var model = agent.match(/Android[^;]*;\s*([^)]+?)\)/);
     return (model ? model[1] : 'موبايل').slice(0, 120);

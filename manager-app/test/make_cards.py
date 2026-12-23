@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the center's own student cards and turn them into camera-like frames.
 
-The barcodes come from center/barcode.py - the same function the web portal uses
+The barcodes come from barcode/code128.py - the same function the web portal uses
 to print a student card - so the decoder tests read the real card rather than a
 re-implementation of it. Each frame is written as a `.gray` file: the first line
 is "WIDTH HEIGHT", the rest is one luminance byte per pixel, which is exactly
@@ -39,8 +39,9 @@ def _load_barcode_module():
     })
     if REPO not in sys.path:
         sys.path.insert(0, REPO)
-    from center import barcode
-    return barcode
+    # After the split the code lives in the barcode app, not in center/barcode.py.
+    from barcode import code128
+    return code128
 
 
 def card_image(svg, scale=1.0):
