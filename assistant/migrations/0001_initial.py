@@ -62,7 +62,7 @@ class Migration(migrations.Migration):
                 'verbose_name': 'حضور مساعد',
                 'verbose_name_plural': 'حضور المساعدين',
                 'ordering': ('-work_date', '-checked_in_at'),
-                'indexes': [models.Index(fields=['assistant', 'work_date'], name='shift_assist_day')],
+                'indexes': [models.Index(fields=['assistant', 'work_date'], name='assistant_shift_day_idx')],
             },
         ),
     ]

@@ -29,7 +29,7 @@ class Attendance(models.Model):
             models.UniqueConstraint(
                 fields=["student", "session"],
                 condition=models.Q(session__isnull=False),
-                name="uniq_attendance_student_session",
+                name="attendance_uniq_student_session",
             )
         ]
 

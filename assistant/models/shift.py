@@ -28,7 +28,7 @@ class AssistantShift(models.Model):
         ordering = ("-work_date", "-checked_in_at")
         verbose_name = "حضور مساعد"
         verbose_name_plural = "حضور المساعدين"
-        indexes = [models.Index(fields=["assistant", "work_date"], name="shift_assist_day")]
+        indexes = [models.Index(fields=["assistant", "work_date"], name="assistant_shift_day_idx")]
 
     def __str__(self):
         return f"{self.assistant} — {self.work_date}"
