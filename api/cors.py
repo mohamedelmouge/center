@@ -24,7 +24,7 @@ class ApiCorsMiddleware:
         else:
             response = self.get_response(request)
         response["Access-Control-Allow-Origin"] = "*"
-        response["Access-Control-Allow-Headers"] = "Authorization, Content-Type, X-Api-Token"
+        response["Access-Control-Allow-Headers"] = "Authorization, Content-Type, X-Api-Token, X-Device-Id"
         response["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
         response["Access-Control-Max-Age"] = "600"
         return response

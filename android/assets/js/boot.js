@@ -36,14 +36,22 @@
       tabs[i].onclick = function () { openTab(this.getAttribute('data-tab')); };
     }
 
-    if (state.server && state.token) {
-      showShell();
-      openTab('home');
-      checkUpdate();
-    } else {
+    // The server refuses a phone it has not approved, so registration comes
+    // first; the sign-in form reports a connection problem by itself.
+    SM.ensureDevice(state.server, 'student', versionCode(), versionName(), function () {
+      if (state.server && state.token) {
+        showShell();
+        openTab('home');
+        checkUpdate();
+        return;
+      }
       showLogin('');
-    }
+    });
   }
+
+  // The build script writes these two into app.js; the server compares them.
+  function versionCode() { return typeof APP_VERSION_CODE === 'number' ? APP_VERSION_CODE : 0; }
+  function versionName() { return typeof APP_VERSION_NAME === 'string' ? APP_VERSION_NAME : ''; }
 
   // Back button: leave the tab, or leave the app.
   window.appBack = function () {

@@ -28,6 +28,9 @@
     }
     xhr.timeout = 20000;
     if (state.token) { xhr.setRequestHeader('Authorization', 'Bearer ' + state.token); }
+    // The server refuses any phone it has not approved, so every call says
+    // which phone it comes from.
+    if (SM.deviceKey) { xhr.setRequestHeader('X-Device-Id', SM.deviceKey()); }
     if (opts.body) { xhr.setRequestHeader('Content-Type', 'application/json'); }
     xhr.onload = function () {
       var data = null;

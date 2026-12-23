@@ -117,6 +117,9 @@
 
     $('logout-btn').onclick = signOut;
 
+    var moreBtn = $('more-btn');
+    if (moreBtn) { moreBtn.onclick = function () { show(SM.screenMore); }; }
+
     var scanServer = $('scan-server-btn');
     if (scanServer) {
       scanServer.onclick = function () {
@@ -179,6 +182,27 @@
       if (act === 'shift-in') { doShift('checkin'); return; }
       if (act === 'shift-out') { doShift('checkout'); return; }
       if (act === 'assistants') { show(screenAssistants); return; }
+      if (act === 'more-devices') { show(SM.screenDevices); return; }
+      if (act === 'more-announcements') { show(SM.screenAnnouncements); return; }
+      if (act === 'more-parents') { show(SM.screenParents); return; }
+      if (act === 'more-settings') { show(SM.screenSettings); return; }
+      if (act === 'more-publishing') { show(SM.screenPublishing); return; }
+      if (act === 'device-approve') { SM.approveDevice(id); return; }
+      if (act === 'device-revoke') { SM.revokeDevice(id); return; }
+      if (act === 'device-update') { SM.askUpdate(id); return; }
+      if (act === 'ann-new') { SM.openAnnouncementForm(null); return; }
+      if (act === 'ann-edit') { SM.openAnnouncementEdit(id); return; }
+      if (act === 'ann-save') { SM.saveAnnouncement(id); return; }
+      if (act === 'ann-stop') { SM.stopAnnouncement(id); return; }
+      if (act === 'ann-readers') { SM.openReaders(id); return; }
+      if (act === 'parent-new-account') { SM.openAccountForm(); return; }
+      if (act === 'parent-new-link') { SM.openLinkForm(); return; }
+      if (act === 'parent-save-account') { SM.saveAccount(); return; }
+      if (act === 'parent-save-link') { SM.saveLink(); return; }
+      if (act === 'parent-unlink') { SM.unlinkParent(id); return; }
+      if (act === 'settings-save') { SM.saveSettings(); return; }
+      if (act === 'stage-add') { SM.addStage(); return; }
+      if (act === 'stage-delete') { SM.deleteStage(id); return; }
       if (act === 'assistant') { openAssistant(id); return; }
     });
   }

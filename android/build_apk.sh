@@ -14,8 +14,8 @@ cd "$(dirname "$0")"
 SDK="${ANDROID_SDK:-$HOME/android-sdk}"
 BUILD_TOOLS="${BUILD_TOOLS_DIR:-$SDK/build-tools/${BUILD_TOOLS:-34.0.0}}"
 PLATFORM="${PLATFORM_JAR:-$SDK/platforms/android-${PLATFORM_API:-34}/android.jar}"
-VERSION_CODE="${VERSION_CODE:-1}"
-VERSION_NAME="${VERSION_NAME:-1.0}"
+VERSION_CODE="${VERSION_CODE:-2}"
+VERSION_NAME="${VERSION_NAME:-1.1}"
 # the app must know its own version before the assets are packaged, so it can
 # compare itself with what the server publishes
 sed -i "s/var APP_VERSION_CODE = [0-9]*;/var APP_VERSION_CODE = ${VERSION_CODE};/; s/var APP_VERSION_NAME = .*/var APP_VERSION_NAME = '${VERSION_NAME}';/" assets/app.js

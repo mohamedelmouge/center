@@ -60,6 +60,32 @@
 </section>
 
 <!-- ======================= signed in ======================= -->
+<!-- ======================= waiting for approval ======================= -->
+<section id="device-wait" class="login" hidden>
+  <div class="login-inner">
+    <div class="login-brand">
+      <div class="login-mark">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>
+        </svg>
+      </div>
+      <div>
+        <h1>الموبايل مستني موافقة</h1>
+        <p class="muted">إدارة السنتر لسه ما وافقتش على الموبايل ده</p>
+      </div>
+    </div>
+    <div class="card form">
+      <p id="device-wait-note" class="small"></p>
+      <div class="field">
+        <span class="field-label">كود الموبايل</span>
+        <div id="device-wait-key" class="small" dir="ltr" style="padding:6px 0"></div>
+        <span class="field-hint">الكود ده هو نفسه اللي بيظهر في شاشة «الأجهزة» عند المدير.</span>
+      </div>
+      <button id="device-retry" class="btn primary block" type="button">جرّب تاني</button>
+    </div>
+  </div>
+</section>
+
 <section id="shell" class="shell" hidden>
   <header class="topbar">
     <div class="topbar-main">
@@ -109,6 +135,7 @@
 <div id="toast" class="toast" hidden></div>
 
 <script src="shared/offline.js"></script>
+<script src="shared/device.js"></script>
 <script src="app.js"></script>
 <script src="js/core.js"></script>
 <script src="js/util.js"></script>

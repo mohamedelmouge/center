@@ -8,6 +8,10 @@ harness.report(harness.run({
     'screenHome', 'screenStudents', 'screenMoney', 'screenReports', 'screenAttendance', 'openGroup',
     'openStudentForm', 'openPaymentForm', 'openNotices', 'renderNotices', 'noticeBadge', 'wire',
     'signOut', 'esc', 'api', 'paintSync', 'runSync', 'scanResultHTML', 'screenAssistants',
-    'openAssistant', 'renderGroupSheet'],
+    'openAssistant', 'renderGroupSheet', 'screenMore', 'screenDevices', 'screenAnnouncements',
+    'openAnnouncementForm', 'openAnnouncementEdit', 'saveAnnouncement', 'stopAnnouncement',
+    'openReaders', 'screenParents', 'openAccountForm', 'saveAccount', 'openLinkForm', 'saveLink',
+    'unlinkParent', 'screenSettings', 'saveSettings', 'addStage', 'deleteStage', 'screenPublishing',
+    'approveDevice', 'revokeDevice', 'askUpdate', 'ensureDevice', 'deviceKey', 'showDeviceWait'],
   globals: ['Offline', 'Notices', 'ServerAddr', 'AutoSync']
 }));

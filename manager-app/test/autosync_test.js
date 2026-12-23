@@ -1,7 +1,7 @@
 const fs = require('fs'), path = require('path');
 let failed = 0, passed = 0;
 function check(n, c, x) { if (c) { passed++; } else { failed++; console.log('FAIL: ' + n + (x ? ' -> ' + x : '')); } }
-new Function('window', fs.readFileSync(path.join(__dirname, '..', 'assets', 'autosync.js'), 'utf8'))(global);
+new Function('window', fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'autosync.js'), 'utf8'))(global);
 const P = global.AutoSync.plan;
 
 check('nothing waiting, nothing to do', P({ pending: 0, online: true }).act === 'idle');

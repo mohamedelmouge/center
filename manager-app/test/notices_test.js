@@ -9,7 +9,7 @@ function fakeStorage() {
   return { getItem: k => (k in map ? map[k] : null), setItem: (k, v) => { map[k] = String(v); }, removeItem: k => { delete map[k]; }, _map: map };
 }
 global.localStorage = fakeStorage();
-const src = fs.readFileSync(path.join(__dirname, '..', 'assets', 'notifications.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'notifications.js'), 'utf8');
 new Function('window', src)(global);
 const N = global.Notices;
 

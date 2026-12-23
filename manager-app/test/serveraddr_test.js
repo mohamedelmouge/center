@@ -1,7 +1,7 @@
 const fs = require('fs'), path = require('path');
 let failed = 0, passed = 0;
 function check(n, c, x) { if (c) { passed++; } else { failed++; console.log('FAIL: ' + n + (x ? ' -> ' + x : '')); } }
-new Function('window', fs.readFileSync(path.join(__dirname, '..', 'assets', 'serveraddr.js'), 'utf8'))(global);
+new Function('window', fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'serveraddr.js'), 'utf8'))(global);
 const A = global.ServerAddr;
 check('the default is the center address', A.DEFAULT === 'http://192.168.1.6:8000');
 check('a fresh install uses the default', A.resolve('') === A.DEFAULT);
