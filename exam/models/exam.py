@@ -1,5 +1,14 @@
 from decimal import Decimal
+
 from django.db import models
+from django.utils import timezone
+
+MANUAL = "manual"
+ONLINE = "online"
+MODE_CHOICES = [
+    (MANUAL, "درجات بإيد المدرس"),
+    (ONLINE, "امتحان أونلاين"),
+]
 
 
 class Exam(models.Model):
@@ -8,6 +17,14 @@ class Exam(models.Model):
     date = models.DateField("التاريخ")
     max_score = models.DecimalField("الدرجة من", max_digits=6, decimal_places=2, default=Decimal("20"))
 
+    # An online exam keeps its own clock and its own questions. A manual exam is
+    # the old behaviour: the teacher writes the marks himself.
+    mode = models.CharField("النوع", max_length=10, choices=MODE_CHOICES, default=MANUAL)
+    duration_minutes = models.PositiveIntegerField("المدة (دقيقة)", default=0)
+    opens_at = models.DateTimeField("يفتح", null=True, blank=True)
+    closes_at = models.DateTimeField("يقفل", null=True, blank=True)
+    shuffle = models.BooleanField("ترتيب عشوائي للأسئلة", default=False)
+
     class Meta:
         ordering = ("-date", "-id")
         verbose_name = "امتحان"
@@ -15,3 +32,28 @@ class Exam(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def is_online(self):
+        return self.mode == ONLINE
+
+    def open_now(self, now=None):
+        """True when the center's clock says this exam may be sat right now."""
+        now = now or timezone.now()
+        if self.opens_at and now < self.opens_at:
+            return False
+        if self.closes_at and now > self.closes_at:
+            return False
+        return True
+
+    def deadline_from(self, started_at):
+        """When a sitting that began at `started_at` must be handed in."""
+        from datetime import timedelta
+
+        deadline = started_at + timedelta(minutes=self.duration_minutes or 0)
+        if self.closes_at and self.closes_at < deadline:
+            return self.closes_at
+        return deadline
+
+    def paper_total(self):
+        return sum((row.points for row in self.paper.all()), Decimal("0"))

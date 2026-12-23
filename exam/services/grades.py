@@ -1,5 +1,10 @@
+from decimal import Decimal
+
 from exam.models.grade import Grade
-from center.services.format import ZERO
+
+# Imported from its own module, not from center.services: the center's package
+# re-exports these functions, and going through it would be a circular import.
+ZERO = Decimal("0")
 
 def student_grade_rows(student):
     rows = []
