@@ -103,5 +103,18 @@ def print_statement(request, pk):
 def _report(request, job):
     if job.status == PrintJob.SENT:
         messages.success(request, "اتبعتت للطابعة")
-    else:
-        messages.error(request, "الطبع فشل: " + (job.error or "سبب غير معروف"))
+        return job
+    # The printer is on the center's network, not necessarily on the server's:
+    # keep the document so the phone (or the print service) can send it.
+    queued = services.queue_document(
+        job.document.read() if job.document else b"",
+        job.title,
+        document_type=job.document_type,
+        requested_by=getattr(request.user, "username", ""),
+    )
+    messages.warning(
+        request,
+        "الطابعة مش متاحة من السيرفر (%s). المستند اتحفظ في الانتظار، وتطبيق الموبايل أو خدمة الطبع هتبعتها."
+        % (job.error or "سبب غير معروف"),
+    )
+    return queued

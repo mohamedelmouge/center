@@ -134,11 +134,20 @@
         '<option value="0"' + (value.active ? '' : ' selected') + '>موقوف</option>' +
         '</select></label>' : '') +
 
+      (editing ? '<div class="row">' +
+        '<button class="btn" type="button" id="print-card">طبع الكارت</button>' +
+        '<button class="btn" type="button" id="print-statement">طبع كشف الحساب</button>' +
+        '</div>' : '') +
       '<div id="form-error" class="alert bad" hidden></div>' +
       '<button class="btn primary block" type="submit" id="form-save">' + (editing ? 'حفظ التعديلات' : 'إضافة الطالب') + '</button>' +
       '</form>';
 
     setView(html);
+
+    if (editing && $('print-card')) {
+      $('print-card').onclick = function () { SM.printDocument('card', student.id); };
+      $('print-statement').onclick = function () { SM.printDocument('statement', student.id); };
+    }
 
     $('student-form').onsubmit = function (event) {
       event.preventDefault();

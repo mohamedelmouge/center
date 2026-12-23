@@ -62,3 +62,59 @@ def test_print(printer):
 
 def recent(limit=20):
     return PrintJob.objects.all()[:limit]
+
+
+def queue_document(document, title, document_type="", requested_by=""):
+    """Hold a document for a device that can actually reach the printer.
+
+    This is the path used when the server is on the internet: it can draw the
+    page but it cannot open a socket to 192.168.x.x, so the phone (or the
+    print service on the center's own PC) takes the file from here and sends it
+    on the local network.
+    """
+    from django.core.files.base import ContentFile
+
+    job = PrintJob(
+        document_type=document_type,
+        title=title,
+        status=PrintJob.QUEUED,
+        requested_by=requested_by,
+    )
+    job.document.save("%s.pdf" % (title[:40] or "print"), ContentFile(document), save=False)
+    job.save()
+    return job
+
+
+def finish(job, ok, error=""):
+    """Record what the device said happened."""
+    job.status = PrintJob.SENT if ok else PrintJob.FAILED
+    job.error = "" if ok else (error or "الطبع فشل")
+    if ok:
+        job.printed_at = timezone.now()
+    job.save(update_fields=["status", "error", "printed_at"])
+    return job
+
+
+def waiting(limit=10):
+    """Queued jobs, oldest first: what a device should pick up next."""
+    return list(PrintJob.objects.filter(status=PrintJob.QUEUED).order_by("created_at")[:limit])
+
+
+def print_here(job):
+    """Print a queued job from this machine (the center's own PC or laptop)."""
+    printer = Printer.for_document(job.document_type)
+    if printer is None:
+        return finish(job, False, "مفيش طابعة متظبطة على السيرفر ده.")
+    job.printer = printer
+    job.printer_name = printer.name
+    job.save(update_fields=["printer", "printer_name"])
+    try:
+        ipp.send(printer, job.title, job.document.read())
+    except ipp.PrintError as problem:
+        printer.last_error = str(problem)
+        printer.save(update_fields=["last_error"])
+        return finish(job, False, str(problem))
+    printer.last_error = ""
+    printer.last_ok_at = timezone.now()
+    printer.save(update_fields=["last_error", "last_ok_at"])
+    return finish(job, True)

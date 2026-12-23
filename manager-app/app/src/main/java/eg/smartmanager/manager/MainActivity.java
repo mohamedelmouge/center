@@ -50,6 +50,22 @@ public class MainActivity extends Activity {
                     ? "granted" : "ask";
         }
 
+        /**
+         * Sends a PDF the server drew to a printer on this phone's network.
+         * Returns "ok" or a reason, so the page can show what happened.
+         */
+        @JavascriptInterface
+        public String printPdf(String base64, String host, int port, String protocol, String path, String title) {
+            byte[] document;
+            try {
+                document = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+            } catch (Exception problem) {
+                return "المستند مش مقروء";
+            }
+            String problem = eg.smartmanager.shared.Printer.send(host, port, protocol, path, title, document);
+            return problem == null ? "ok" : problem;
+        }
+
         /** Opens the card scanner; the answer comes back through window.onNativeScan. */
         @JavascriptInterface
         public void scan() {

@@ -19,6 +19,7 @@ TIMEOUT = 8
 
 # IPP tags and operations, from RFC 8010.
 OP_PRINT_JOB = 0x0002
+OP_GET_ATTRIBUTES = 0x000B
 TAG_OPERATION = 0x01
 TAG_END = 0x03
 TAG_CHARSET = 0x47
@@ -72,6 +73,68 @@ def status_of(response):
     return struct.unpack(">H", response[2:4])[0]
 
 
+def _read_attributes(payload):
+    """Every attribute in an IPP response, as name -> list of values."""
+    found = {}
+    position = 8                      # version (2) + status (2) + request id (4)
+    name = ""
+    while position < len(payload):
+        tag = payload[position]
+        position += 1
+        if tag == TAG_END:
+            break
+        if tag < 0x10:                # a delimiter tag: attributes follow
+            continue
+        if position + 2 > len(payload):
+            break
+        name_length = struct.unpack(">H", payload[position:position + 2])[0]
+        position += 2
+        attribute = payload[position:position + name_length].decode("utf-8", "ignore") or name
+        position += name_length
+        if position + 2 > len(payload):
+            break
+        value_length = struct.unpack(">H", payload[position:position + 2])[0]
+        position += 2
+        value = payload[position:position + value_length]
+        position += value_length
+        name = attribute
+        found.setdefault(attribute, []).append(value.decode("utf-8", "ignore"))
+    return found
+
+
+def get_attributes(host, port, path, wanted, timeout=TIMEOUT):
+    """Ask the printer what it can do: the answer to Get-Printer-Attributes."""
+    uri = "ipp://%s:%d%s" % (host, port, path or "/ipp/print")
+    body = b"".join([
+        _attribute(TAG_CHARSET, "attributes-charset", "utf-8"),
+        _attribute(TAG_LANGUAGE, "attributes-natural-language", "ar"),
+        _attribute(TAG_URI, "printer-uri", uri),
+        _attribute(TAG_NAME, "requesting-user-name", "center"),
+    ]) + b"".join(_attribute(TAG_NAME, "requested-attributes", item) for item in wanted)
+    payload = struct.pack(">BBHI", 0x01, 0x01, OP_GET_ATTRIBUTES, 1) + bytes([TAG_OPERATION]) + body + bytes([TAG_END])
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as sock:
+            sock.sendall(
+                ("POST %s HTTP/1.1\r\nHost: %s:%d\r\nContent-Type: application/ipp\r\n"
+                 "Content-Length: %d\r\nConnection: close\r\n\r\n"
+                 % (path or "/ipp/print", host, port, len(payload))).encode("ascii") + payload
+            )
+            reply = sock.recv(65536)
+    except OSError as problem:
+        raise PrintError("مش قادر أوصل للطابعة %s:%d (%s)" % (host, port, problem))
+    if not reply:
+        raise PrintError("الطابعة %s:%d قفلت الاتصال من غير رد" % (host, port))
+    return _read_attributes(reply)
+
+
+def formats_supported(printer, timeout=TIMEOUT):
+    """What this printer says it can print. Empty when it will not say."""
+    attributes = get_attributes(
+        printer.host, printer.port, printer.path, ["document-format-supported"], timeout
+    )
+    return attributes.get("document-format-supported", [])
+
+
 def send_ipp(host, port, path, title, document, timeout=TIMEOUT):
     uri = "ipp://%s:%d%s" % (host, port, path or "/ipp/print")
     payload = ipp_request(uri, title, document)
@@ -106,9 +169,23 @@ def send_raw(host, port, title, document, timeout=TIMEOUT):
 
 
 def send(printer, title, document):
-    """Send one document to one printer. Raises PrintError with a real reason."""
+    """Send one document to one printer. Raises PrintError with a real reason.
+
+    An IPP printer is asked what it accepts before anything is sent: a printer
+    that does not take PDF must say so here rather than swallow the job.
+    """
     if not document:
         raise PrintError("مفيش مستند للطبع")
     if printer.protocol == printer.PROTOCOL_RAW:
         return send_raw(printer.host, printer.port, title, document)
+    try:
+        formats = formats_supported(printer)
+    except PrintError:
+        formats = []                  # it did not answer; try the job anyway
+    if formats and "application/pdf" not in formats:
+        readable = ", ".join(item for item in formats[:6] if item) or "غير معروف"
+        raise PrintError(
+            "الطابعة دي مش بتقبل PDF. اللي بتقبله: %s. استخدم طابعة بتدعم PDF أو اضبط الطابعة على وضع IPP/PDF."
+            % readable
+        )
     return send_ipp(printer.host, printer.port, printer.path, title, document)

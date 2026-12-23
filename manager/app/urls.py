@@ -9,6 +9,7 @@ from django.urls import path
 from manager.app.attendance import attendance_delete, attendance_makeup, attendance_scan, attendance_scan_bulk
 from manager.app.auth import login, logout, me, ping
 from manager.app.dashboard import home
+from manager.app.print import create_job, job_file, job_result
 from manager.app.groups import group_detail, group_enroll, group_mark, groups
 from manager.app.payments import payment_add, payment_collect, payment_scan, payments
 from manager.app.reports import reports
@@ -22,6 +23,9 @@ urlpatterns = [
     path("api/manage/logout/", logout, name="api_manage_logout"),
     path("api/manage/me/", me, name="api_manage_me"),
     path("api/manage/home/", home, name="api_manage_home"),
+    path("api/manage/print/jobs/", create_job, name="api_print_job"),
+    path("api/manage/print/jobs/<int:pk>/file/", job_file, name="api_print_job_file"),
+    path("api/manage/print/jobs/<int:pk>/result/", job_result, name="api_print_job_result"),
     path("api/manage/groups/", groups, name="api_manage_groups"),
     path("api/manage/groups/<int:pk>/", group_detail, name="api_manage_group"),
     path("api/manage/groups/<int:pk>/mark/", group_mark, name="api_manage_group_mark"),

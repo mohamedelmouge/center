@@ -67,12 +67,21 @@ def statement(student, month_key=""):
 
 
 def card(student, group=None):
-    """The student's card, credit-card sized, with his code as a barcode."""
+    """The student's card: one QR per subject, exactly the code the scanner reads.
+
+    A card made for one subject carries ``<code>#<group code>``; a student with
+    no subject yet carries his plain code, the same fallback the on-screen card
+    uses (see ``manager/cards``).
+    """
+    from student.models.enrollment import Enrollment
+
     subject = group or student.group
-    lines = [
-        student.name,
-        "كود %s" % student.code,
-        subject.name if subject else "",
+    rows = list(
+        Enrollment.objects.filter(student=student, active=True).select_related("group").order_by("group__name")
+    )
+    entries = [
+        {"label": row.group.name, "code": "%s#%s" % (student.code, row.group.code)} for row in rows
     ]
-    document = pdf.document("كارت طالب", lines, size=pdf.CARD_SIZE)
-    return document
+    if not entries:
+        entries = [{"label": subject.name if subject else "", "code": student.code}]
+    return pdf.card_page(student, subject, entries)
