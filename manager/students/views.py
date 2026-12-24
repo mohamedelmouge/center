@@ -15,7 +15,11 @@ from student.forms import StudentForm
 def students_page(request):
     query = request.GET.get("q", "").strip()
     group_id = request.GET.get("group", "")
-    students = Student.objects.select_related("group", "group__stage").order_by("name")
+    students = (
+        Student.objects.select_related("group__subject", "group__stage")
+        .prefetch_related("enrollments__group__subject")
+        .order_by("name")
+    )
     if query:
         students = students.filter(
             Q(name__icontains=query)

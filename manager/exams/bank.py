@@ -14,7 +14,7 @@ from groupe.models import Group
 
 def bank(request):
     group_id = (request.GET.get("group") or "").strip()
-    rows = Question.objects.select_related("group", "teacher")
+    rows = Question.objects.select_related("group__subject", "teacher__subject")
     if group_id.isdigit():
         rows = rows.filter(group_id=int(group_id))
     return render(request, "manager/exams/bank.html", {

@@ -77,7 +77,7 @@ def unpaid_rows(key=None):
     rows = []
     enrollments = (
         Enrollment.objects.filter(active=True, student__active=True)
-        .select_related("student", "group")
+        .select_related("student", "student__group__subject", "group__subject")
         .order_by("student__name", "group__subject__name")
     )
     for enrollment in enrollments:

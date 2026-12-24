@@ -19,11 +19,11 @@ from exam.forms import ExamForm
 
 def exams_page(request):
     exams = (
-        Exam.objects.select_related("group")
+        Exam.objects.select_related("group__subject")
         .annotate(graded=Count("grades"), average=Avg("grades__score"))
         .order_by("-date", "-id")
     )
-    grades = Grade.objects.select_related("student", "exam").order_by("-id")[:40]
+    grades = Grade.objects.select_related("student__group__subject", "exam__group__subject").order_by("-id")[:40]
     return render(request, "manager/exams/exams.html", {"exams": exams, "grades": grades})
 
 
@@ -41,7 +41,7 @@ def exam_form(request):
 
 
 def exam_grades(request, pk):
-    exam = get_object_or_404(Exam.objects.select_related("group"), pk=pk)
+    exam = get_object_or_404(Exam.objects.select_related("group__subject"), pk=pk)
     students = services.students_in_group(exam.group)
     if request.method == "POST":
         saved = 0

@@ -22,7 +22,7 @@ def attendance_page(request):
     scan = None
     if payload:
         scan = {"status": payload.get("status"), "code": payload.get("code", "")}
-        student = Student.objects.select_related("group").filter(pk=payload.get("student_id")).first()
+        student = Student.objects.select_related("group__subject").filter(pk=payload.get("student_id")).first()
         if student:
             record = Attendance.objects.filter(pk=payload.get("record_id")).first()
             # the subject he was scanned for, not only his main one
@@ -102,7 +102,7 @@ def attendance_bulk(request):
 
 
 def group_sheet(request, pk):
-    group = get_object_or_404(Group.objects.select_related("teacher", "stage"), pk=pk)
+    group = get_object_or_404(Group.objects.select_related("teacher__subject", "subject", "stage"), pk=pk)
     day = services.today()
     date_param = request.GET.get("date", "")
     if date_param:
@@ -137,7 +137,7 @@ def group_sheet(request, pk):
         "per": group.sessions_per_month,
         "others": Student.objects.filter(active=True)
         .exclude(pk__in=services.students_in_group(group).values("pk"))
-        .select_related("group")
+        .select_related("group__subject")
         .order_by("name"),
     }
     return render(request, "manager/attendance/group_sheet.html", context)

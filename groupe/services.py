@@ -15,6 +15,8 @@ def enrolled_students(group):
     """The active students enrolled in this group, by name."""
     return (
         Student.objects.filter(enrollments__group=group, enrollments__active=True, active=True)
+        .select_related("group__subject")
+        .prefetch_related("enrollments__group__subject")
         .distinct()
         .order_by("name")
     )
@@ -32,7 +34,7 @@ def students_in_group(group):
             "student_id", flat=True
         )
     )
-    rows = Student.objects.filter(pk__in=ids)
+    rows = Student.objects.filter(pk__in=ids).select_related("group__subject").prefetch_related("enrollments__group__subject")
     legacy = Student.objects.filter(group=group, active=True, enrollments__isnull=True)
     return (rows | legacy).distinct().order_by("name")
 

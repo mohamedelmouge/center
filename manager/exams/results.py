@@ -13,8 +13,8 @@ from exam.services.grading import mark_question
 
 
 def results(request, pk):
-    exam = get_object_or_404(Exam.objects.select_related("group"), pk=pk)
-    rows = exam.attempts.select_related("student").order_by("-score", "student__name")
+    exam = get_object_or_404(Exam.objects.select_related("group__subject"), pk=pk)
+    rows = exam.attempts.select_related("student__group__subject").order_by("-score", "student__name")
     waiting = sum(1 for row in rows if row.status == "submitted")
     return render(request, "manager/exams/results.html", {
         "exam": exam, "rows": rows, "waiting": waiting,
@@ -23,7 +23,7 @@ def results(request, pk):
 
 def attempt_detail(request, pk):
     attempt = get_object_or_404(
-        Attempt.objects.select_related("exam", "student"), pk=pk)
+        Attempt.objects.select_related("exam__group__subject", "student__group__subject"), pk=pk)
     if request.method == "POST":
         return _mark(request, attempt)
     answers = attempt.answers.select_related("question").order_by("question_id")

@@ -37,7 +37,7 @@ def group_enroll(request, pk):
 def groups_page(request):
     day = services.today()
     rows = []
-    for group in Group.objects.select_related("teacher", "stage").prefetch_related("schedule__weekday"):
+    for group in Group.objects.select_related("teacher__subject", "subject", "stage").prefetch_related("schedule__weekday"):
         rows.append(
             {
                 "group": group,

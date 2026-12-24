@@ -15,11 +15,11 @@ from exam.models.question import Question
 
 
 def builder(request, pk):
-    exam = get_object_or_404(Exam.objects.select_related("group"), pk=pk)
+    exam = get_object_or_404(Exam.objects.select_related("group__subject"), pk=pk)
     if request.method == "POST":
         return _save_paper(request, exam)
     used = set(exam.paper.values_list("question_id", flat=True))
-    available = Question.objects.filter(active=True).exclude(pk__in=used).select_related("group")
+    available = Question.objects.filter(active=True).exclude(pk__in=used).select_related("group__subject")
     if exam.group_id:
         available = available.filter(group_id=exam.group_id) | available.filter(group__isnull=True)
     return render(request, "manager/exams/builder.html", {
