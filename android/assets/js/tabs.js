@@ -7,6 +7,7 @@
   var load = function () { return SM.load.apply(this, arguments); };
   var renderAttendance = function () { return SM.renderAttendance.apply(this, arguments); };
   var renderCard = function () { return SM.renderCard.apply(this, arguments); };
+  var renderExams = function () { return SM.renderExams.apply(this, arguments); };
   var renderGrades = function () { return SM.renderGrades.apply(this, arguments); };
   var renderHome = function () { return SM.renderHome.apply(this, arguments); };
   var renderPayments = function () { return SM.renderPayments.apply(this, arguments); };
@@ -19,6 +20,7 @@
     videos: { path: '/api/videos/', render: renderVideos },
     attendance: { path: '/api/attendance/', render: renderAttendance },
     grades: { path: '/api/grades/', render: renderGrades },
+    exam: { path: '/api/exams/', render: renderExams },
     payments: { path: '/api/payments/', render: renderPayments },
     card: { path: '/api/card/', render: renderCard }
   };

@@ -1,0 +1,39 @@
+{% extends "center/base.html" %}
+{% block heading %}إجابات {{ attempt.student.name }} — {{ attempt.exam.title }}{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="card">
+    <div class="card-head">
+      <h2>الدرجة: {% if attempt.score is not None %}{{ attempt.score|floatformat:"-2" }} / {{ attempt.total|floatformat:"-2" }}{% else %}—{% endif %}</h2>
+      <a class="btn btn-sm" href="{% url 'exam_results' attempt.exam_id %}">رجوع للنتائج</a>
+    </div>
+    <div class="card-body tight table-wrap">
+      <form method="post">
+        {% csrf_token %}
+        <table class="t">
+          <thead><tr><th>السؤال</th><th>إجابة الطالب</th><th>الصح</th><th>الدرجة</th></tr></thead>
+          <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.answer.question.text }}<div class="small muted">{{ row.answer.question.get_kind_display }}{% if row.points %} • من {{ row.points.points|floatformat:"-2" }}{% endif %}</div></td>
+              <td>{{ row.answer.given|default:"—" }}</td>
+              <td>{% if row.answer.auto %}{% if row.answer.awarded %}صح{% else %}غلط{% endif %}{% else %}{{ row.answer.question.answer|default:"—" }}{% endif %}</td>
+              <td style="width:120px">
+                {% if row.answer.question.kind == "short" %}
+                  <input type="number" name="mark_{{ row.answer.pk }}" value="{% if row.answer.awarded is not None %}{{ row.answer.awarded|floatformat:'-2' }}{% endif %}" min="0" step="0.25" style="width:90px">
+                {% else %}
+                  {{ row.answer.awarded|floatformat:"-2" }}
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4"><div class="empty">مفيش إجابات محفوظة</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <div class="row" style="margin-top:12px"><button class="btn btn-primary" type="submit">احفظ التصحيح</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

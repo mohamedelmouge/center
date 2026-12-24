@@ -8,6 +8,23 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": os.environ.get("SM_DB", str(BASE_DIR / "db.sqlite3")),
+        # A whole class sitting an exam at once means many small writes at the
+        # same moment. Without WAL one writer blocks every reader and SQLite
+        # answers "database is locked"; with WAL readers keep reading and a
+        # writer waits its turn instead of failing.
+        "OPTIONS": {
+            "timeout": 20,
+            # Take the write lock at BEGIN instead of part-way through. A
+            # transaction that starts by reading and then writes has to upgrade,
+            # and SQLite refuses that upgrade at once rather than waiting - which
+            # is the "database is locked" a class sitting at the same time hits.
+            "transaction_mode": "IMMEDIATE",
+            "init_command": (
+                "PRAGMA journal_mode=WAL;"
+                "PRAGMA synchronous=NORMAL;"
+                "PRAGMA busy_timeout=20000"
+            ),
+        },
     }
 }
 

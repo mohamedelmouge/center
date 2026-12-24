@@ -1,0 +1,68 @@
+{% extends "center/base.html" %}
+{% block heading %}أسئلة الامتحان — {{ exam.title }}{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="card">
+    <div class="card-head">
+      <h2>الورقة ({{ rows|length }} سؤال)</h2>
+      <div class="row" style="gap:6px">
+        <a class="btn btn-sm" href="{% url 'exam_grades' exam.pk %}">الدرجات</a>
+        <a class="btn btn-sm" href="{% url 'exam_results' exam.pk %}">النتائج</a>
+      </div>
+    </div>
+    <div class="card-body tight table-wrap">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save">
+        <table class="t">
+          <thead><tr><th>الترتيب</th><th>السؤال</th><th>النوع</th><th>الدرجة</th><th></th></tr></thead>
+          <tbody>
+          {% for row in rows %}
+            <tr>
+              <td style="width:80px"><input type="number" name="order_{{ row.pk }}" value="{{ row.order }}" min="1" step="1" style="width:70px"></td>
+              <td>{{ row.question.text|truncatechars:80 }}</td>
+              <td>{{ row.question.get_kind_display }}</td>
+              <td style="width:110px"><input type="number" name="points_{{ row.pk }}" value="{{ row.points|floatformat:'-2' }}" min="0" step="0.25" style="width:90px"></td>
+              <td><button class="btn btn-sm btn-danger" type="submit" form="rm-{{ row.pk }}">شيل</button></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5"><div class="empty">الامتحان ده لسه من غير أسئلة</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <div class="row" style="margin-top:12px"><button class="btn btn-primary" type="submit">حفظ الترتيب والدرجات</button></div>
+      </form>
+      {% for row in rows %}
+        <form id="rm-{{ row.pk }}" class="inline" method="post" action="{% url 'exam_paper_remove' exam.pk row.question_id %}">{% csrf_token %}</form>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>أضف سؤال من البنك</h2><a class="btn btn-sm" href="{% url 'question_bank' %}">البنك</a></div>
+    <div class="card-body">
+      {% if available %}
+      <form method="post" class="row" style="gap:8px;align-items:end;flex-wrap:wrap">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add">
+        <label class="field" style="margin:0;flex:1;min-width:260px">
+          <span class="field-label">السؤال</span>
+          <select name="question" required>
+            {% for question in available %}
+              <option value="{{ question.pk }}">{{ question.text|truncatechars:70 }} — {{ question.get_kind_display }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field" style="margin:0;width:120px">
+          <span class="field-label">الدرجة</span>
+          <input type="number" name="points" min="0" step="0.25" placeholder="من السؤال">
+        </label>
+        <button class="btn btn-primary" type="submit">أضف</button>
+      </form>
+      {% else %}
+        <div class="empty">مفيش أسئلة متاحة. ضيف أسئلة في البنك الأول.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

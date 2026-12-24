@@ -62,7 +62,12 @@ def save_answer(attempt, question, given, now=None):
     if attempt.seconds_left(now) <= 0:
         submit_attempt(attempt, now=now)
         raise SittingError("time_up", "انتهى وقت الامتحان، والإجابات اللي محفوظة اتسلّمت.")
-    if not attempt.exam.paper.filter(question=question).exists():
+    # The attempt froze its question ids when it started, so this is a list
+    # lookup instead of a query on every keystroke the phone saves.
+    if attempt.order:
+        if question.pk not in attempt.order:
+            raise SittingError("not_in_exam", "السؤال ده مش في الامتحان.")
+    elif not attempt.exam.paper.filter(question=question).exists():
         raise SittingError("not_in_exam", "السؤال ده مش في الامتحان.")
     answer, _created = Answer.objects.get_or_create(attempt=attempt, question=question)
     answer.given = str(given or "")[:400]

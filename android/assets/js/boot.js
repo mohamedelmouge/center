@@ -31,6 +31,18 @@
     $('login-form').onsubmit = doLogin;
     $('logout-btn').onclick = function () { signOut('خرجت من الحساب.'); };
 
+    // The exam screen's own buttons: start, next, previous, submit.
+    document.getElementById('view').addEventListener('click', function (event) {
+      var node = event.target.closest ? event.target.closest('[data-act]') : null;
+      if (!node) { return; }
+      var act = node.getAttribute('data-act');
+      if (act === 'exam-open') { SM.openExam(node.getAttribute('data-id')); return; }
+      if (act === 'exam-next') { SM.examMove(1); return; }
+      if (act === 'exam-prev') { SM.examMove(-1); return; }
+      if (act === 'exam-submit') { SM.submitExam(false); return; }
+      if (act === 'exam-done') { SM.openTab('exam'); return; }
+    });
+
     var tabs = document.querySelectorAll('.tab');
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].onclick = function () { openTab(this.getAttribute('data-tab')); };
