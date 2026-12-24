@@ -45,8 +45,12 @@ class _SchoolProbe:
 
 
 def _student_from_body(body, instance=None):
-    """Validate the fields the app may set on a Student. Raises ValueError(message)."""
-    name = str(body.get("name") or "").strip()
+    """Validate the fields the app may set on a Student. Raises ValueError(message).
+
+    A field the body leaves out keeps what the student already has, so one call
+    can add a subject to an existing student without resending his whole record.
+    """
+    name = str(body.get("name", instance.name if instance is not None else "") or "").strip()
     if not name:
         raise ValueError("اكتب اسم الطالب")
     if len(name) > 120:

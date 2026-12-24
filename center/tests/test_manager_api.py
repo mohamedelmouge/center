@@ -429,6 +429,78 @@ class StudentTests(ManagerApiBase):
         self.assertEqual(student.group.monthly_fee, self.group.monthly_fee)
         self.assertNotEqual(student.group.monthly_fee, Decimal("999"))
 
+    def test_a_student_can_hold_more_than_one_subject(self):
+        # A student sits in as many subjects as he likes; each one is its own
+        # enrollment with the subject's own monthly price.
+        token = self.token()
+        response = self.post(
+            "/api/manage/students/",
+            {"name": "هدى", "group_id": self.group.pk,
+             "group_ids": [self.group.pk, self.other_group.pk],
+             "school_stage": "secondary", "school_grade": "3"},
+            token=token,
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        student = Student.objects.get(name="هدى")
+        self.assertEqual(
+            sorted(row.group.name for row in student.enrollments.filter(active=True)),
+            ["مجموعة أ", "مجموعة ب"],
+        )
+        body = response.json()["student"]
+        self.assertEqual(len(body["subjects"]), 2)
+        self.assertEqual(
+            {row["name"]: Decimal(row["due"]["value"]) for row in body["subjects"]},
+            {"مجموعة أ": Decimal("480"), "مجموعة ب": Decimal("400")},
+        )
+        self.assertEqual(student.monthly_due, Decimal("880"))
+
+    def test_adding_a_subject_to_a_student_is_one_small_call(self):
+        # The app can add a subject without resending the student's whole record.
+        token = self.token()
+        response = self.post(
+            f"/api/manage/students/{self.student_month.pk}/",
+            {"group_ids": [self.group.pk, self.other_group.pk]},
+            token=token,
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.student_month.refresh_from_db()
+        self.assertEqual(self.student_month.name, "أحمد علي")
+        self.assertEqual(
+            sorted(row.group.name for row in self.student_month.enrollments.filter(active=True)),
+            ["مجموعة أ", "مجموعة ب"],
+        )
+
+    def test_each_subject_is_collected_and_counted_on_its_own(self):
+        token = self.token()
+        self.post(
+            f"/api/manage/students/{self.student_month.pk}/",
+            {"group_ids": [self.group.pk, self.other_group.pk]},
+            token=token,
+        )
+        unpaid = {(row["code"], row["group"]) for row in self.get("/api/manage/payments/", token=token).json()["unpaid"]}
+        self.assertIn(("1001", "مجموعة أ"), unpaid)
+        self.assertIn(("1001", "مجموعة ب"), unpaid)
+
+        # Paying one subject pays that subject only.
+        self.post(
+            "/api/manage/payments/collect/",
+            {"student_id": self.student_month.pk, "group_id": self.group.pk},
+            token=token,
+        )
+        unpaid = {(row["code"], row["group"]) for row in self.get("/api/manage/payments/", token=token).json()["unpaid"]}
+        self.assertNotIn(("1001", "مجموعة أ"), unpaid)
+        self.assertIn(("1001", "مجموعة ب"), unpaid)
+
+        self.post(
+            "/api/manage/payments/collect/",
+            {"student_id": self.student_month.pk, "group_id": self.other_group.pk},
+            token=token,
+        )
+        unpaid = {(row["code"], row["group"]) for row in self.get("/api/manage/payments/", token=token).json()["unpaid"]}
+        self.assertNotIn(("1001", "مجموعة ب"), unpaid)
+        self.assertTrue(services.month_paid(self.student_month, group=self.other_group))
+        self.assertTrue(services.month_paid(self.student_month, group=self.group))
+
     def test_a_student_can_be_edited_and_moved_to_another_group(self):
         token = self.token()
         response = self.post(
