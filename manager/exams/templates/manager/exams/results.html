@@ -21,7 +21,7 @@
           <tr>
             <td>{{ row.student.name }}<div class="small muted">كود {{ row.student.code }}</div></td>
             <td>{{ row.get_status_display }}{% if row.late %} <span class="badge bad">متأخر</span>{% endif %}</td>
-            <td class="num">{% if row.score is not None %}{{ row.score|floatformat:"-2" }} / {{ row.total|floatformat:"-2" }}{% else %}—{% endif %}</td>
+            <td class="num">{% if row.score is not None %}<span dir="ltr">{{ row.score|floatformat:"-2" }} / {{ row.total|floatformat:"-2" }}</span>{% else %}—{% endif %}</td>
             <td class="num">{{ row.started_at|date:"H:i" }}</td>
             <td class="num">{% if row.submitted_at %}{{ row.submitted_at|date:"H:i" }}{% else %}—{% endif %}</td>
             <td><a class="btn btn-sm" href="{% url 'exam_attempt' row.pk %}">الإجابات</a></td>

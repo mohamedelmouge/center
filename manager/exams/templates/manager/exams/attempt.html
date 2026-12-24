@@ -4,7 +4,7 @@
 <div class="stack">
   <div class="card">
     <div class="card-head">
-      <h2>الدرجة: {% if attempt.score is not None %}{{ attempt.score|floatformat:"-2" }} / {{ attempt.total|floatformat:"-2" }}{% else %}—{% endif %}</h2>
+      <h2>الدرجة: {% if attempt.score is not None %}<span dir="ltr">{{ attempt.score|floatformat:"-2" }} / {{ attempt.total|floatformat:"-2" }}</span>{% else %}—{% endif %}</h2>
       <a class="btn btn-sm" href="{% url 'exam_results' attempt.exam_id %}">رجوع للنتائج</a>
     </div>
     <div class="card-body tight table-wrap">
