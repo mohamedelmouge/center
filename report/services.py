@@ -124,7 +124,7 @@ def manager_snapshot(day=None):
             {
                 "code": group.code,
                 "name": group.name,
-                "subject": (group.teacher.subject if group.teacher else "") or "",
+                "subject": (group.teacher.subject.name if group.teacher and group.teacher.subject_id else "") or "",
                 "teacher": (group.teacher.name if group.teacher else "") or "",
                 "time": group.time.strftime("%H:%M") if group.time else "",
                 "weekdays": group.weekday_labels(),

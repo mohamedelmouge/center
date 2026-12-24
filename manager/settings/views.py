@@ -116,7 +116,16 @@ def backup(request):
 
     payload["tables"] = {
         "stages": rows(Stage.objects.all(), ["id", "name", "sort"]),
-        "teachers": rows(Teacher.objects.all(), ["id", "name", "subject", "phone", "session_pay"]),
+        "teachers": [
+            {
+                "id": teacher.pk,
+                "name": teacher.name,
+                "subject": teacher.subject.name if teacher.subject_id else "",
+                "phone": teacher.phone,
+                "session_pay": str(teacher.session_pay),
+            }
+            for teacher in Teacher.objects.select_related("subject")
+        ],
         "groups": [
             {
                 "id": group.pk,

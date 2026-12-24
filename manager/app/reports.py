@@ -22,7 +22,7 @@ def reports(request):
             {
                 "id": teacher.pk,
                 "name": teacher.name,
-                "subject": teacher.subject,
+                "subject": teacher.subject.name if teacher.subject_id else "",
                 "phone": teacher.phone,
                 "sessions": services.teacher_sessions(teacher, key),
                 "due": _money(services.teacher_due(teacher, key)),
