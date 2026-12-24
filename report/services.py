@@ -119,7 +119,7 @@ def manager_snapshot(day=None):
     server_base = _Center.get().api_base
 
     groups = []
-    for group in Group.objects.select_related("teacher").prefetch_related("schedule__weekday").order_by("name"):
+    for group in Group.objects.select_related("teacher", "subject").prefetch_related("schedule__weekday").order_by("subject__name"):
         groups.append(
             {
                 "code": group.code,

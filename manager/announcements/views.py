@@ -18,7 +18,7 @@ from student.models.student import Student
 def _form_context():
     return {
         "audiences": AUDIENCE_CHOICES,
-        "groups": Group.objects.order_by("name"),
+        "groups": Group.objects.order_by("subject__name"),
         "students": Student.objects.filter(active=True).order_by("name")[:500],
     }
 

@@ -18,7 +18,7 @@ def teachers_page(request):
         rows.append(
             {
                 "teacher": teacher,
-                "groups": "، ".join(teacher.groups.values_list("name", flat=True)),
+                "groups": "، ".join(teacher.groups.values_list("subject__name", flat=True)),
                 "sessions": services.teacher_sessions(teacher, key),
                 "due": services.teacher_due(teacher, key),
             }

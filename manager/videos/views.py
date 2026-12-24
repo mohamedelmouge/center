@@ -27,7 +27,7 @@ def videos_page(request):
         {
             "videos": videos,
             "shown": sum(1 for row in videos if row.active),
-            "groups": Group.objects.order_by("name"),
+            "groups": Group.objects.order_by("subject__name"),
             "youtube_ready": youtube.configured(),
         },
     )

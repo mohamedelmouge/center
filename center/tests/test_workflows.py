@@ -100,6 +100,16 @@ class GroupAndStudentTests(WorkflowBase):
         self.assertEqual(group.weekday_keys(), [str(services.js_weekday(self.today))])
         self.assertEqual(group.teacher, self.teacher)
 
+    def test_two_classes_of_the_same_subject_share_one_name_row(self):
+        # The subject's name is stored once; the classes point at it by number.
+        Group.objects.create(name="رياضيات", code="S1", sessions_per_month=8)
+        Group.objects.create(name="رياضيات", code="S2", sessions_per_month=8)
+        from groupe.models.subject import Subject
+
+        self.assertEqual(Subject.objects.filter(name="رياضيات").count(), 1)
+        self.assertEqual(Group.objects.filter(subject__name="رياضيات").count(), 2)
+        self.assertEqual(Subject.objects.get(name="رياضيات").groups.count(), 2)
+
     def test_group_edit_updates_the_row(self):
         group = self.make_group()
         response = self.client.post(

@@ -19,7 +19,7 @@ def bank(request):
         rows = rows.filter(group_id=int(group_id))
     return render(request, "manager/exams/bank.html", {
         "rows": rows.order_by("-created_at", "-id")[:300],
-        "groups": Group.objects.order_by("name"),
+        "groups": Group.objects.order_by("subject__name"),
         "group_id": group_id,
     })
 

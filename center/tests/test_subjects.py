@@ -70,7 +70,7 @@ class SubjectsBase(TestCase):
 
 class EnrollmentBasicsTests(SubjectsBase):
     def test_a_student_is_enrolled_in_his_main_subject_on_save(self):
-        rows = list(self.ali.enrollments.filter(active=True).values_list("group__name", flat=True))
+        rows = list(self.ali.enrollments.filter(active=True).values_list("group__subject__name", flat=True))
         self.assertEqual(rows, ["رياضيات"])
 
     def test_a_student_can_hold_several_subjects(self):

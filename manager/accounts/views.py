@@ -48,7 +48,7 @@ def accounts_page(request):
                 {
                     "profile": profile,
                     "user": profile.user,
-                    "groups": profile.groups.order_by("name"),
+                    "groups": profile.groups.order_by("subject__name"),
                     "active": profile.user.is_active,
                     "last_login": profile.user.last_login,
                 }

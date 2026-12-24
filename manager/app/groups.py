@@ -27,7 +27,7 @@ from manager.app.payload import _roster_rows
 def groups(request):
     day = services.today()
     scoped = _scoped_group_ids(request)
-    queryset = Group.objects.select_related("teacher", "stage").order_by("name")
+    queryset = Group.objects.select_related("teacher", "stage", "subject").order_by("subject__name")
     if scoped is not None:
         queryset = queryset.filter(pk__in=scoped)
     rows = [_group_payload(group, day) for group in queryset]

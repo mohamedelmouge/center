@@ -75,7 +75,7 @@ def card(student, group=None):
 
     subject = group or student.group
     rows = list(
-        Enrollment.objects.filter(student=student, active=True).select_related("group").order_by("group__name")
+        Enrollment.objects.filter(student=student, active=True).select_related("group").order_by("group__subject__name")
     )
     entries = [
         {"label": row.group.name, "code": "%s#%s" % (student.code, row.group.code)} for row in rows

@@ -16,7 +16,7 @@ def cards_page(request):
             rows = list(
                 Enrollment.objects.filter(student=student, active=True)
                 .select_related("group")
-                .order_by("group__name")
+                .order_by("group__subject__name")
             )
             barcodes = [
                 {

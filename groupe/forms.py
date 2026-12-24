@@ -6,6 +6,7 @@ from center.models.reference import Reference
 from center.choices import SCHOOL_STAGE_CHOICES
 from groupe.models.group import Group
 from groupe.models.schedule import Schedule
+from groupe.models.subject import Subject
 
 class GroupForm(forms.ModelForm):
     """A subject for one stage. The weekly lessons are a formset of Schedule rows.
@@ -14,6 +15,15 @@ class GroupForm(forms.ModelForm):
     the day and time of each one. Those rows are the schedule: no other column
     keeps a copy of a day or a time.
     """
+
+    # The name is the subject's, stored once in its own table; the form keeps
+    # asking for it as text and reuses the row when the name already exists.
+    name = forms.CharField(
+        label="اسم المادة",
+        max_length=120,
+        required=False,
+        help_text="لو المادة موجودة قبل كده بتتربط بنفس الاسم من غير ما تتكرر.",
+    )
 
     class Meta:
         model = Group
@@ -47,6 +57,7 @@ class GroupForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["name"].initial = self.instance.name if self.instance.pk else ""
         grouped = []
         for value, label in SCHOOL_STAGE_CHOICES:
             grouped.append((label, services.school_grade_options(value)))
@@ -63,8 +74,20 @@ class GroupForm(forms.ModelForm):
                 "السنة جوه المرحلة. مطلوبة للمجموعة الجديدة."
             )
 
+    def save(self, commit=True):
+        group = super().save(commit=False)
+        name = (self.cleaned_data.get("name") or "").strip()
+        if name:
+            group.subject = Subject.for_name(name)
+        if commit:
+            group.save()
+            self.save_m2m()
+        return group
+
     def clean(self):
         cleaned = super().clean()
+        if not (cleaned.get("name") or "").strip() and not self.instance.subject_id:
+            self.add_error("name", "اكتب اسم المادة")
         stage, grade = services.clean_school(
             cleaned.get("school_stage"), cleaned.get("school_grade")
         )

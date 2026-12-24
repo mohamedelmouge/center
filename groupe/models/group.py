@@ -2,9 +2,52 @@ from center.choices import SCHOOL_GRADES, SCHOOL_STAGE_CHOICES
 from decimal import Decimal
 from django.db import models
 
+from groupe.models.subject import Subject
+
+
+class GroupQuerySet(models.QuerySet):
+    """Queries that say ``name`` read the subject's name.
+
+    The name lives in groupe_subject now, but every screen and test still asks
+    for it as the class's name, so the lookup is translated here once.
+    """
+
+    @staticmethod
+    def _rewrite(kwargs):
+        out = {}
+        for key, value in kwargs.items():
+            if key == "name":
+                key = "subject__name"
+            elif key.startswith("name__"):
+                key = "subject__name__" + key[len("name__"):]
+            out[key] = value
+        return out
+
+    def filter(self, *args, **kwargs):
+        return super().filter(*args, **self._rewrite(kwargs))
+
+    def exclude(self, *args, **kwargs):
+        return super().exclude(*args, **self._rewrite(kwargs))
+
+    def get(self, *args, **kwargs):
+        return super().get(*args, **self._rewrite(kwargs))
+
+    def order_by(self, *fields):
+        return super().order_by(*[("subject__name" if f == "name" else f) for f in fields])
+
+    def create(self, **kwargs):
+        name = kwargs.pop("name", None)
+        if name is not None:
+            kwargs.setdefault("subject", Subject.for_name(name))
+        return super().create(**kwargs)
+
 
 class Group(models.Model):
-    name = models.CharField("اسم المجموعة", max_length=120)
+    # The name of the subject lives once, in Subject; this row points at it by
+    # number. ``name`` reads it back, so every screen keeps showing words.
+    subject = models.ForeignKey(
+        Subject, verbose_name="المادة", on_delete=models.PROTECT, related_name="groups"
+    )
     code = models.CharField(
         "كود المجموعة",
         max_length=12,
@@ -35,10 +78,25 @@ class Group(models.Model):
     monthly_fee = models.DecimalField("اشتراك الشهر", max_digits=10, decimal_places=2, default=Decimal("0"))
     created_at = models.DateTimeField("تاريخ الإنشاء", auto_now_add=True)
 
+    objects = GroupQuerySet.as_manager()
+
     class Meta:
-        ordering = ("name",)
+        ordering = ("subject__name",)
         verbose_name = "مجموعة"
         verbose_name_plural = "المجموعات"
+
+    def __init__(self, *args, **kwargs):
+        # A caller that passes a name gets the subject row for it, so code and
+        # fixtures keep saying ``Group(name="رياضيات")`` while the table stores
+        # the number.
+        name = kwargs.pop("name", None)
+        super().__init__(*args, **kwargs)
+        if name is not None and not self.subject_id:
+            self.subject = Subject.for_name(name)
+
+    @property
+    def name(self):
+        return self.subject.name if self.subject_id else ""
 
     def __str__(self):
         return self.name

@@ -24,7 +24,7 @@ class AssistantForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["groups"].queryset = Group.objects.order_by("name")
+        self.fields["groups"].queryset = Group.objects.order_by("subject__name")
 
     def clean_username(self):
         from django.contrib.auth import get_user_model
