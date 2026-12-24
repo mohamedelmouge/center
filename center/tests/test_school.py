@@ -53,9 +53,6 @@ class StudentSchoolFormTests(TestCase):
             "name": "علي",
             "code": "1001",
             "group": self.group.pk,
-            "pay_type": Student.PAY_MONTH,
-            "session_price": "0",
-            "monthly_fee": "0",
         }
         payload.update(extra)
         return self.client.post(reverse("student_new"), payload)
@@ -83,8 +80,7 @@ class StudentSchoolFormTests(TestCase):
         old = Student.objects.create(name="قديم", code="0555", group=self.group)
         response = self.client.post(
             reverse("student_edit", args=[old.pk]),
-            {"name": "قديم", "code": "0555", "group": self.group.pk,
-             "pay_type": Student.PAY_MONTH, "session_price": "0", "monthly_fee": "0"},
+            {"name": "قديم", "code": "0555", "group": self.group.pk},
         )
         self.assertEqual(response.status_code, 302)
         old.refresh_from_db()
@@ -112,7 +108,6 @@ class GroupSchoolFormTests(TestCase):
             "stage": self.stage.pk,
             "teacher": self.teacher.pk,
             "sessions_per_month": "8",
-            "session_price": "60",
             "monthly_fee": "480",
             "schedule-TOTAL_FORMS": "1",
             "schedule-INITIAL_FORMS": "0",
@@ -322,7 +317,6 @@ class StudentFormGroupMatchTests(TestCase):
     def post(self, **extra):
         payload = {
             "name": "علي", "code": "1001", "group": self.group.pk,
-            "pay_type": Student.PAY_MONTH, "session_price": "0", "monthly_fee": "0",
         }
         payload.update(extra)
         return self.client.post(reverse("student_new"), payload)

@@ -20,7 +20,7 @@
           <div class="sc-cell"><div class="k">حضور النهاردة</div><div class="v">{{ row.stats.present }} من {{ row.stats.total }}</div></div>
         </div>
         <div class="row" style="margin-top:12px">
-          <span class="small muted">{{ row.group.sessions_per_month }} حصة شهريًا · {% money row.group.session_price %} للحصة</span>
+          <span class="small muted">{{ row.group.sessions_per_month }} حصة شهريًا · {% money row.group.monthly_fee %} اشتراك الشهر</span>
           <span class="spacer"></span>
           <a class="btn btn-sm btn-primary" href="{% url 'group_sheet' row.group.pk %}#enroll">إضافة طالب</a>
           <a class="btn btn-sm" href="{% url 'group_sheet' row.group.pk %}">فتح</a>

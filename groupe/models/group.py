@@ -27,8 +27,11 @@ class Group(models.Model):
         help_text="السنة جوه المرحلة: 1 لـ6 في الابتدائي، و1 لـ3 في الإعدادي والثانوي.",
     )
     teacher = models.ForeignKey("teacher.Teacher", verbose_name="المدرس", on_delete=models.SET_NULL, null=True, blank=True, related_name="groups")
+    # What one month of this subject costs. The price lives here and nowhere
+    # else: the student row used to carry its own copy, which meant the same
+    # month could cost two different things depending on which screen asked.
+    # Billing is monthly only, so there is no per-lesson price.
     sessions_per_month = models.PositiveIntegerField("حصص الشهر", default=8)
-    session_price = models.DecimalField("سعر الحصة", max_digits=10, decimal_places=2, default=Decimal("0"))
     monthly_fee = models.DecimalField("اشتراك الشهر", max_digits=10, decimal_places=2, default=Decimal("0"))
     created_at = models.DateTimeField("تاريخ الإنشاء", auto_now_add=True)
 

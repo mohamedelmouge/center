@@ -4,7 +4,6 @@ A makeup puts a student from another group into a session, so a group can have
 more attendance records in a month than (sessions x students). A percentage over
 100 on a report is nonsense, so it is capped.
 """
-from decimal import Decimal
 
 from django.test import TestCase
 
@@ -25,12 +24,10 @@ class RateTests(TestCase):
         self.group = Group.objects.create(name="مجموعة", code="R1")
         self.other = Group.objects.create(name="مجموعة تانية", code="R2")
         self.students = [
-            Student.objects.create(name=f"طالب {i}", code=f"90{i}", group=self.group,
-                                   pay_type=Student.PAY_MONTH, monthly_fee=Decimal("300"))
+            Student.objects.create(name=f"طالب {i}", code=f"90{i}", group=self.group)
             for i in range(2)
         ]
-        self.guest = Student.objects.create(name="ضيف", code="909", group=self.other,
-                                            pay_type=Student.PAY_MONTH, monthly_fee=Decimal("300"))
+        self.guest = Student.objects.create(name="ضيف", code="909", group=self.other)
 
     def _weekday(self, day):
         return Reference.objects.get_or_create(

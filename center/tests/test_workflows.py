@@ -47,7 +47,7 @@ class WorkflowBase(TestCase):
     def weekday_pks(self, *days):
         return [Reference.objects.get(kind="weekday", key=str(services.js_weekday(day))).pk for day in days]
 
-    def make_group(self, name="مجموعة تجريبية", price="60", fee="400", weekdays=None):
+    def make_group(self, name="مجموعة تجريبية", fee="400", weekdays=None):
         # The center runs two lessons a week: the form takes two (day, time) pairs.
         days = weekdays if weekdays is not None else self.weekday_pks(self.today)
         data = {
@@ -55,7 +55,6 @@ class WorkflowBase(TestCase):
             "stage": self.stage.pk,
             "teacher": self.teacher.pk,
             "sessions_per_month": "8",
-            "session_price": price,
             "monthly_fee": fee,
             "school_stage": "secondary",
             "school_grade": "1",
@@ -75,7 +74,7 @@ class WorkflowBase(TestCase):
         self.assertEqual(response.status_code, 200)
         return Group.objects.get(name=name)
 
-    def make_student(self, group, name="طالب تجريبي", code="1001", pay_type="month", paid_through=""):
+    def make_student(self, group, name="طالب تجريبي", code="1001"):
         response = self.client.post(
             reverse("student_new"),
             {
@@ -84,10 +83,6 @@ class WorkflowBase(TestCase):
                 "group": group.pk,
                 "phone": "01000000001",
                 "guardian_phone": "01000000002",
-                "pay_type": pay_type,
-                "session_price": "60",
-                "monthly_fee": "400",
-                "paid_through": paid_through,
                 "school_stage": "secondary",
                 "school_grade": "1",
             },
@@ -101,7 +96,6 @@ class GroupAndStudentTests(WorkflowBase):
     def test_group_created_through_the_app_is_stored_with_its_schedule(self):
         group = self.make_group()
         self.assertEqual(group.sessions_per_month, 8)
-        self.assertEqual(group.session_price, Decimal("60.00"))
         self.assertEqual(group.monthly_fee, Decimal("400.00"))
         self.assertEqual(group.weekday_keys(), [str(services.js_weekday(self.today))])
         self.assertEqual(group.teacher, self.teacher)
@@ -125,7 +119,6 @@ class GroupAndStudentTests(WorkflowBase):
                 "schedule-1-time": "19:00",
                 "schedule-1-id": "",
                 "sessions_per_month": "10",
-                "session_price": "75",
                 "monthly_fee": "500",
             },
             follow=True,
@@ -156,9 +149,6 @@ class GroupAndStudentTests(WorkflowBase):
                 "name": "طالب مكرر",
                 "code": "1001",
                 "group": group.pk,
-                "pay_type": "month",
-                "session_price": "60",
-                "monthly_fee": "400",
                 "paid_through": "",
             },
             follow=True,
@@ -180,29 +170,26 @@ class GroupAndStudentTests(WorkflowBase):
 
 
 class AttendanceScanTests(WorkflowBase):
-    def test_scan_records_attendance_and_collects_the_session_fee(self):
-        group = self.make_group(price="60")
-        student = self.make_student(group, code="1004", pay_type="session")
+    def test_scan_records_attendance_and_takes_no_money(self):
+        group = self.make_group()
+        student = self.make_student(group, code="1004")
         response = self.client.post(reverse("attendance_scan"), {"code": "1004"}, follow=True)
         self.assertEqual(response.status_code, 200)
         record = Attendance.objects.get(student=student, date=self.today)
         self.assertEqual(record.group, group)
         self.assertEqual(record.status, Attendance.STATUS_PRESENT)
         self.assertIsNotNone(record.time)
-        self.assertEqual(record.collected, Decimal("60.00"))
-        payment = Payment.objects.get(student=student)
-        self.assertEqual(payment.amount, Decimal("60.00"))
-        self.assertEqual(payment.kind, Payment.KIND_SESSION)
+        # billing is monthly, so a lesson never writes a payment
+        self.assertEqual(Payment.objects.filter(student=student).count(), 0)
         self.assertContains(response, student.name)
         self.assertContains(response, "تم تسجيل الحضور")
 
     def test_second_scan_does_not_duplicate_the_record(self):
         group = self.make_group()
-        student = self.make_student(group, code="1005", pay_type="session")
+        student = self.make_student(group, code="1005")
         self.client.post(reverse("attendance_scan"), {"code": "1005"}, follow=True)
         response = self.client.post(reverse("attendance_scan"), {"code": "1005"}, follow=True)
         self.assertEqual(Attendance.objects.filter(student=student).count(), 1)
-        self.assertEqual(Payment.objects.filter(student=student).count(), 1)
         self.assertContains(response, "مسجل حضور بالفعل")
 
     def test_unknown_code_writes_nothing_and_says_so(self):
@@ -212,7 +199,7 @@ class AttendanceScanTests(WorkflowBase):
 
     def test_monthly_payer_sees_the_collect_button_then_becomes_paid(self):
         group = self.make_group(fee="400")
-        student = self.make_student(group, code="1006", pay_type="month", paid_through="")
+        student = self.make_student(group, code="1006")
         response = self.client.post(reverse("attendance_scan"), {"code": "1006"}, follow=True)
         self.assertContains(response, "الشهر غير مدفوع")
         self.assertContains(response, "تحصيل اشتراك")

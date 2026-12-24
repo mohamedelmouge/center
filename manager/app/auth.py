@@ -72,9 +72,6 @@ def me(request):
             # The choices the forms offer come from the model, so the app never
             # keeps its own copy of a label the database owns.
             "options": {
-                "pay_types": [
-                    {"value": value, "label": label} for value, label in Student.PAY_CHOICES
-                ],
                 "payment_kinds": [
                     {"value": value, "label": label} for value, label in Payment.KIND_CHOICES
                 ],

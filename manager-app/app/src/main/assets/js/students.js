@@ -102,15 +102,13 @@
     var rows = student.subjects || [];
     if (!rows.length) { return empty('الطالب مش متسجل في أي مادة'); }
     return '<div class="rows">' + rows.map(function (row) {
-      var paid = row.paid === null
-        ? badge('بالحصة', 'neutral')
-        : (row.paid ? badge('مدفوع', 'ok') : badge('غير مدفوع', 'bad'));
+      var paid = row.paid ? badge('مدفوع', 'ok') : badge('غير مدفوع', 'bad');
       return '<div class="row"><div class="main">' +
         '<div class="title">' + esc(row.name) + (row.main ? ' <span class="sub">(الأساسية)</span>' : '') + '</div>' +
         '<div class="sub">اشتراك الشهر ' + esc(money(row.due)) + ' • ' + esc(row.per) + ' حصة</div>' +
         '<div class="meta" style="margin-top:4px">' + paid + '</div></div>' +
         '<div class="side">' +
-        (student.pay_type === 'month' && row.paid === false
+        (row.paid === false
           ? '<button class="btn small primary" type="button" data-act="collect" data-id="' + esc(student.id) +
             '" data-group="' + esc(row.id) + '">تحصيل</button>'
           : '') +
@@ -133,7 +131,6 @@
       '<div class="kv">' +
       cell('المواد', subjectNames(student)) +
       cell('المدرس', student.teacher) +
-      cell('نوع الدفع', student.pay_label) +
       cell('موبايل الطالب', student.phone) +
       cell('موبايل ولي الأمر', student.guardian_phone) +
       cell('مدفوع حتى', student.paid_through_label || 'لا') +
@@ -151,9 +148,7 @@
     html += section('المواد والاشتراك', subjectList(student));
 
     html += '<div class="actions-row">' +
-      (student.pay_type === 'month'
-        ? '<button class="btn primary" type="button" data-act="collect" data-id="' + esc(student.id) + '">تحصيل اشتراك ' + esc(month.label) + '</button>'
-        : '') +
+      '<button class="btn primary" type="button" data-act="collect" data-id="' + esc(student.id) + '">تحصيل اشتراك ' + esc(month.label) + '</button>' +
       '<button class="btn" type="button" data-act="pay-add" data-id="' + esc(student.id) + '">تسجيل دفعة</button>' +
       '<button class="btn" type="button" data-act="edit-student" data-id="' + esc(student.id) + '">تعديل البيانات</button>' +
       '</div>';

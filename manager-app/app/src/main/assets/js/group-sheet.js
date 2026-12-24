@@ -47,11 +47,10 @@
         '<button class="btn small" type="button" data-act="mark" data-id="' + esc(row.id) +
         '" data-group="' + esc(row.group_id) + '" data-status="makeup">تعويض</button>';
     }
-    var collected = amount(row.collected) > 0 ? badge('تحصيل ' + row.collected.label, 'ok') : '';
     return '<div class="row" id="srow-' + esc(row.id) + '"><div class="main">' +
       '<div class="title">' + esc(row.name) + '</div>' +
       '<div class="sub">كود ' + esc(row.code) + ' • حضور ' + esc(row.attended) + '/' + esc(row.per) + '</div>' +
-      '<div class="meta">' + statusBadge + payBadge + collected + '</div>' +
+      '<div class="meta">' + statusBadge + payBadge + '</div>' +
       '</div><div class="side"><div class="actions">' + actions + '</div></div></div>';
   }
 
@@ -71,7 +70,7 @@
       '<div class="kv">' +
       cell('المدرس', group.teacher) + cell('الميعاد', group.time) +
       cell('المرحلة والسنة', group.school_label || '—') +
-      cell('الأيام', group.days) + cell('سعر الحصة', money(group.session_price)) +
+      cell('الأيام', group.days) + cell('اشتراك الشهر', money(group.monthly_fee)) +
       '</div>' +
       '<div class="hint-line">حصة يوم ' + esc((data.date || {}).label || '') + '</div>' +
       '</div>';

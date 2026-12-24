@@ -126,7 +126,6 @@ def backup(request):
                 "weekdays": group.weekday_keys(),
                 "time": group.time.strftime("%H:%M") if group.time else "",
                 "sessions_per_month": group.sessions_per_month,
-                "session_price": str(group.session_price),
                 "monthly_fee": str(group.monthly_fee),
             }
             for group in Group.objects.prefetch_related("schedule__weekday")
@@ -139,8 +138,6 @@ def backup(request):
                 "group": student.group.name if student.group else "",
                 "phone": student.phone,
                 "guardian_phone": student.guardian_phone,
-                "pay_type": student.pay_type,
-                "session_price": str(student.session_price),
                 "monthly_fee": str(student.monthly_due),
                 "paid_through": student.paid_through,
                 "active": student.active,
@@ -152,7 +149,7 @@ def backup(request):
             {
                 "student": row.student.code,
                 "group": row.group.name,
-                "fee": str(row.fee) if row.fee is not None else "",
+
                 "active": row.active,
             }
             for row in Enrollment.objects.select_related("student", "group")
@@ -176,7 +173,6 @@ def backup(request):
                 "date": row.date.isoformat(),
                 "time": row.time.strftime("%H:%M") if row.time else "",
                 "status": row.status,
-                "collected": str(row.collected),
             }
             for row in Attendance.objects.select_related("student", "group")
         ],

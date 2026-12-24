@@ -5,7 +5,6 @@ from attendance.models.attendance import Attendance
 from payment.models.payment import Payment
 from payment.models.subscription import Subscription
 from student.models.enrollment import Enrollment
-from student.models.student import Student
 from center.services.dates import month_after
 from center.services.dates import month_bounds
 from center.services.dates import month_key
@@ -33,31 +32,25 @@ def remaining_sessions(student, key=None, group=None):
 
 
 def fee_for(student, group=None):
-    """What one month of one subject costs this student.
+    """What one month of one subject costs.
 
-    His own amount for that subject comes first (it is what the family agreed),
-    then the subject's price from its settings, then his own amount on the
-    student row, which is where the price used to live.
+    One price per subject, from the subject's own settings - the student row
+    used to carry a copy of it, which meant the same month could cost two
+    different things depending on which screen asked.
     """
     group = group if group is not None else student.group
-    if group is not None:
-        enrollment = Enrollment.objects.filter(student=student, group=group).first()
-        if enrollment is not None and enrollment.fee is not None:
-            return enrollment.fee
-        if group.monthly_fee:
-            return group.monthly_fee
-    return student.monthly_fee or ZERO
+    if group is not None and group.monthly_fee:
+        return group.monthly_fee
+    return ZERO
 
 
 def month_paid(student, key=None, group=None):
-    """True/False for monthly payers, None for per-session students.
+    """Whether this month of this subject is paid.
 
     One month, one subject: a student in two subjects can have paid one of them
     and not the other. Without a subject the answer is about his main one, and
     a row recorded before subscriptions were split counts for it.
     """
-    if student.pay_type != Student.PAY_MONTH:
-        return None
     key = month_key(key)
     rows = Subscription.objects.filter(student=student, month=key)
     if group is not None:
@@ -83,7 +76,7 @@ def unpaid_rows(key=None):
     )
     rows = []
     enrollments = (
-        Enrollment.objects.filter(active=True, student__active=True, student__pay_type=Student.PAY_MONTH)
+        Enrollment.objects.filter(active=True, student__active=True)
         .select_related("student", "group")
         .order_by("student__name", "group__name")
     )
@@ -131,8 +124,8 @@ def collect_month(student, key=None, amount=None, when=None, group=None):
     when = when or today()
     group = group if group is not None else student.group
     if amount in (None, ""):
-        # the subject's price in its settings is the default; a student can
-        # carry his own amount, and what was collected is the row's amount
+        # the subject's price in its settings is the only price; what was
+        # actually collected is what the row carries
         amount = fee_for(student, group)
     subscription, created = Subscription.objects.get_or_create(
         student=student,

@@ -14,4 +14,4 @@ def make_parent(name, phone, password):
 
 
 def make_student(name, code, group=None, fee=Decimal("500")):
-    return Student.objects.create(name=name, code=code, group=group, monthly_fee=fee)
+    return Student.objects.create(name=name, code=code, group=group)

@@ -152,7 +152,7 @@ class DayRevenueTests(TestCase):
 
     def test_one_day_adds_up_with_its_own_date(self):
         Payment.objects.create(student=self.student, date=self.today, amount=480, kind=Payment.KIND_MONTH)
-        Payment.objects.create(student=self.student, date=self.today, amount=60, kind=Payment.KIND_SESSION)
+        Payment.objects.create(student=self.student, date=self.today, amount=60, kind=Payment.KIND_OTHER)
         Revenue.objects.create(date=self.today, title="كتب", amount=100)
         Expense.objects.create(date=self.today, title="كهرباء", amount=200)
 

@@ -8,7 +8,6 @@ from api.json import error as _error
 from api.json import json_response as _json
 from api.tokens import center_payload as _center_payload
 from api.tokens import date_payload as _date_payload
-from api.tokens import money_payload as _money
 from center import services
 from attendance.models.attendance import Attendance
 from groupe.models.group import Group
@@ -150,7 +149,6 @@ def group_mark(request, pk):
                 "id": record.pk,
                 "status": record.status,
                 "status_label": record.get_status_display(),
-                "collected": _money(record.collected),
             },
             "stats": services.group_stats(group),
             "row": next(

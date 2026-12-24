@@ -33,11 +33,7 @@
     var tone = 'bad';
     if (result.status === 200 && data.status === 'ok') { tone = 'ok'; }
     else if (result.status === 200 && data.status === 'already') { tone = 'warn'; }
-    var extra = '';
-    if (amount(data.collected) > 0) {
-      extra = '<div class="hint-line" style="margin-top:3px;color:inherit">وتم تحصيل الحصة ' + esc(data.collected.label) + '</div>';
-    }
-    return '<div class="alert ' + tone + '">' + esc(data.message || 'تعذّر تسجيل الحضور') + extra + '</div>';
+    return '<div class="alert ' + tone + '">' + esc(data.message || 'تعذّر تسجيل الحضور') + '</div>';
   }
 
   function screenAttendance() {

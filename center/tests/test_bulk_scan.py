@@ -23,18 +23,16 @@ class BulkScanTests(TestCase):
         Center.objects.create(name="سنتر", owner="خالد")
         self.stage = None
         self.group = Group.objects.create(name="رياضيات أولى", code="B1",
-                                          sessions_per_month=8, session_price=Decimal("60"),
+                                          sessions_per_month=8,
                                           monthly_fee=Decimal("400"))
         self.other = Group.objects.create(name="إنجليزي تالتة", code="B2",
-                                          sessions_per_month=8, session_price=Decimal("50"),
+                                          sessions_per_month=8,
                                           monthly_fee=Decimal("350"))
         weekday = Reference.objects.get(kind=Reference.KIND_WEEKDAY,
                                         key=str(services.js_weekday(services.today())))
         Schedule.objects.create(group=self.group, weekday=weekday, time="16:00")
-        self.a = Student.objects.create(name="أحمد", code="2001", group=self.group,
-                                        pay_type=Student.PAY_MONTH, monthly_fee=Decimal("400"))
-        self.b = Student.objects.create(name="منى", code="2002", group=self.group,
-                                        pay_type=Student.PAY_SESSION, session_price=Decimal("60"))
+        self.a = Student.objects.create(name="أحمد", code="2001", group=self.group)
+        self.b = Student.objects.create(name="منى", code="2002", group=self.group)
         for student in (self.a, self.b):
             # the model enrolls a student in his main group on save; this is
             # the same row, kept here so the test says what it needs.
@@ -53,10 +51,11 @@ class BulkScanTests(TestCase):
         self.assertEqual([row["status"] for row in answer["results"]], ["ok", "already"])
         self.assertEqual(Attendance.objects.filter(student=self.a).count(), 1)
 
-    def test_a_session_payer_pays_once_per_card(self):
+    def test_scanning_a_card_takes_no_money(self):
+        # billing is monthly: a lesson is attendance, never a payment
         services.scan_many(["2002#B1"])
-        record = Attendance.objects.get(student=self.b)
-        self.assertEqual(record.collected, Decimal("60.00"))
+        self.assertTrue(Attendance.objects.filter(student=self.b).exists())
+        self.assertEqual(self.b.payments.count(), 0)
 
     def test_the_manager_page_records_a_whole_list(self):
         manager = make_manager()
@@ -97,7 +96,7 @@ class ScheduleRuleTests(TestCase):
 
     def post(self, rows):
         data = {
-            "name": "مجموعة", "sessions_per_month": 8, "session_price": "60", "monthly_fee": "400",
+            "name": "مجموعة", "sessions_per_month": 8, "monthly_fee": "400",
             "school_stage": "secondary", "school_grade": "1",
             "schedule-TOTAL_FORMS": "7", "schedule-INITIAL_FORMS": "0",
             "schedule-MIN_NUM_FORMS": "0", "schedule-MAX_NUM_FORMS": "7",
@@ -150,18 +149,20 @@ class SubscriptionPriceTests(TestCase):
         Center.objects.create(name="سنتر")
         self.group = Group.objects.create(name="رياضيات", code="P1", monthly_fee=Decimal("400"),
                                           sessions_per_month=8)
-        self.plain = Student.objects.create(name="طالب", code="3001", group=self.group,
-                                            pay_type=Student.PAY_MONTH)
-        self.own = Student.objects.create(name="طالب تاني", code="3002", group=self.group,
-                                          pay_type=Student.PAY_MONTH, monthly_fee=Decimal("350"))
+        self.plain = Student.objects.create(name="طالب", code="3001", group=self.group)
+        self.own = Student.objects.create(name="طالب تاني", code="3002", group=self.group)
 
     def test_the_subject_price_is_the_default(self):
         subscription, _payment = services.collect_month(self.plain)
         self.assertEqual(subscription.amount, Decimal("400.00"))
 
-    def test_a_student_with_his_own_amount_keeps_it(self):
-        subscription, _payment = services.collect_month(self.own)
-        self.assertEqual(subscription.amount, Decimal("350.00"))
+    def test_every_student_in_the_subject_pays_the_subjects_price(self):
+        # There is no per-student amount any more: the subject's price is the
+        # price, for every student in it.
+        first, _payment = services.collect_month(self.plain)
+        second, _payment = services.collect_month(self.own)
+        self.assertEqual(first.amount, Decimal("400.00"))
+        self.assertEqual(second.amount, Decimal("400.00"))
 
     def test_collecting_twice_is_one_row_not_two_months(self):
         services.collect_month(self.plain)

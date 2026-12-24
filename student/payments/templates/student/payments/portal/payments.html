@@ -5,23 +5,17 @@
 <div class="stack">
   <div class="stats">
     <div class="stat primary">
-      {% if paid is None %}
-      <div class="label">طريقة الدفع</div>
-      <div class="value" style="font-size:17px"><span class="badge neutral">بالحصة</span></div>
-      <div class="hint">بتدفع {% money session_price %} مع كل حصة</div>
-      {% else %}
       <div class="label">حالة اشتراك {{ month_label }}</div>
       <div class="value" style="font-size:17px">
         {% if paid %}<span class="badge ok">مدفوع</span>{% else %}<span class="badge bad">غير مدفوع</span>{% endif %}
       </div>
       <div class="hint">{% if paid_through %}مدفوع حتى {{ paid_through|mlabel }}{% else %}مفيش اشتراك مسجل{% endif %}</div>
-      {% endif %}
     </div>
     <div class="stat"><div class="label">دفعت في {{ month_label }}</div><div class="value" style="font-size:19px">{% money month_total %}</div></div>
     <div class="stat"><div class="label">إجمالي المدفوع</div><div class="value" style="font-size:19px">{% money paid_total %}</div></div>
     <div class="stat">
-      <div class="label">{% if student.pay_type == 'month' %}اشتراك الشهر{% else %}سعر الحصة{% endif %}</div>
-      <div class="value" style="font-size:19px">{% if student.pay_type == 'month' %}{% money monthly_fee %}{% else %}{% money session_price %}{% endif %}</div>
+      <div class="label">اشتراك الشهر</div>
+      <div class="value" style="font-size:19px">{% money monthly_fee %}</div>
     </div>
   </div>
 

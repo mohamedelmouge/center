@@ -25,7 +25,7 @@ class ExamScreenTests(TestCase):
         self.client = signed_in(self.manager)
         self.group = Group.objects.create(name="مجموعة أ", code="G1")
         self.teacher = Teacher.objects.create(name="مدرس")
-        self.student = Student.objects.create(name="أحمد", code="1001", group=self.group, pay_type="monthly")
+        self.student = Student.objects.create(name="أحمد", code="1001", group=self.group)
         self.exam = Exam.objects.create(
             group=self.group, title="امتحان الوحدة", date=timezone.localdate(),
             mode="online", duration_minutes=30,

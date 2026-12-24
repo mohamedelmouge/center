@@ -35,13 +35,12 @@
             <div class="sc-grid">
               <div class="sc-cell"><div class="k">متبقي من حصص الشهر</div><div class="v">{{ scan.remaining }} من {{ scan.per }}</div></div>
               <div class="sc-cell"><div class="k">حالة الدفع</div><div class="v" style="font-size:13px">
-                {% if scan.student.pay_type == 'month' %}{% if scan.paid %}<span class="badge ok">الشهر مدفوع</span>{% else %}<span class="badge bad">الشهر غير مدفوع</span>{% endif %}{% else %}<span class="badge neutral">دفع بالحصة</span>{% endif %}
+                {% if scan.paid %}<span class="badge ok">الشهر مدفوع</span>{% else %}<span class="badge bad">الشهر غير مدفوع</span>{% endif %}
               </div></div>
               <div class="sc-cell"><div class="k">حضور اليوم</div><div class="v" style="font-size:13px">{% if scan.record %}{{ scan.record.time|time:"H:i" }}{% else %}—{% endif %}</div></div>
-              <div class="sc-cell"><div class="k">تحصيل الحصة</div><div class="v" style="font-size:13px">{% if scan.collected %}{% money scan.collected %}{% else %}—{% endif %}</div></div>
             </div>
             <div class="row">
-              {% if scan.student.pay_type == 'month' and not scan.paid %}
+              {% if not scan.paid %}
               <form class="inline" method="post" action="{% url 'payment_collect' %}">
                 {% csrf_token %}
                 <input type="hidden" name="student_id" value="{{ scan.student.pk }}">

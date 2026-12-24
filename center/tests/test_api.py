@@ -56,22 +56,19 @@ class ApiTestBase(TestCase):
             stage=self.stage,
             teacher=self.teacher,
             sessions_per_month=8,
-            session_price=60,
             monthly_fee=480,
         )
         Schedule.objects.create(group=self.group, weekday=Reference.objects.get(kind=Reference.KIND_WEEKDAY, key="6"))
 
         self.student_a = Student.objects.create(
-            code="1001", name="أحمد علي", group=self.group, pay_type=Student.PAY_MONTH,
-            monthly_fee=480, paid_through=today.strftime("%Y-%m"), user=self._user("1001", "pass-1001-a"),
+            code="1001", name="أحمد علي", group=self.group, paid_through=today.strftime("%Y-%m"), user=self._user("1001", "pass-1001-a"),
         )
         # the month is a Subscription row; paid_through is only the shorthand
         Subscription.objects.create(
             student=self.student_a, month=today.strftime("%Y-%m"), amount=480, paid_on=today
         )
         self.student_b = Student.objects.create(
-            code="1002", name="منى حسن", group=self.group, pay_type=Student.PAY_SESSION,
-            session_price=60, user=self._user("1002", "pass-1002-b"),
+            code="1002", name="منى حسن", group=self.group, user=self._user("1002", "pass-1002-b"),
         )
         self.manager = User.objects.create_user(username="manager", password="manager-pass", is_staff=True)
 
@@ -79,7 +76,7 @@ class ApiTestBase(TestCase):
         Attendance.objects.create(student=self.student_a, group=self.group, date=today)
         Attendance.objects.create(student=self.student_b, group=self.group, date=today)
         Payment.objects.create(student=self.student_a, date=today, amount=480, kind=Payment.KIND_MONTH, note="اشتراك أ")
-        Payment.objects.create(student=self.student_b, date=today, amount=60, kind=Payment.KIND_SESSION, note="حصة ب")
+        Payment.objects.create(student=self.student_b, date=today, amount=60, kind=Payment.KIND_OTHER, note="حصة ب")
 
         exam = Exam.objects.create(group=self.group, title="امتحان التفاضل", date=today, max_score=20)
         Grade.objects.create(exam=exam, student=self.student_a, score=15)
@@ -297,11 +294,14 @@ class OwnRowsTests(ApiTestBase):
         self.assertTrue(body["month"]["paid"])
         self.assertEqual(body["month"]["paid_through_label"].startswith("شهر الاختبار"), True)
 
-    def test_a_per_session_student_has_no_monthly_paid_flag(self):
+    def test_the_payload_carries_no_per_session_price(self):
+        # Billing is monthly only, so nothing the phone receives offers a
+        # per-lesson price and the month is always paid or not paid.
         token = self.token_for("1002", "pass-1002-b")
         body = self.get("/api/payments/", token=token).json()
-        self.assertIsNone(body["month"]["paid"])
-        self.assertEqual(body["rows"][0]["kind"], "session")
+        self.assertIs(body["month"]["paid"], False)
+        self.assertNotIn("session_price", json.dumps(body))
+        self.assertNotIn("pay_type", json.dumps(body))
 
     def test_the_card_returns_the_students_own_code(self):
         token = self.token_for()

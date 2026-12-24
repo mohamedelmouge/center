@@ -1,6 +1,5 @@
 from datetime import datetime
 from datetime import timedelta
-from decimal import Decimal
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
@@ -37,7 +36,6 @@ def attendance_page(request):
                     "per": services.sessions_per_month(student, group),
                     "paid": services.month_paid(student, group=group),
                     "due": services.fee_for(student, group),
-                    "collected": Decimal(payload.get("collected") or "0"),
                 }
             )
     groups = list(services.groups_today(day))
@@ -60,15 +58,11 @@ def attendance_scan(request):
     status = result["status"]
     if status == "ok":
         student = result["student"]
-        collected = result["collected"]
         messages.success(request, f"تم تسجيل حضور {student.name}")
-        if collected:
-            messages.success(request, f"وتم تحصيل الحصة {services.format_money(collected)}")
         request.session["last_scan"] = {
             "status": "ok",
             "student_id": student.pk,
             "record_id": result["record"].pk,
-            "collected": str(collected),
         }
     elif status == "already":
         messages.info(request, f"{result['student'].name} مسجل حضور بالفعل النهاردة")
@@ -99,10 +93,6 @@ def attendance_bulk(request):
         messages.error(request, "اكتب أو امسح كود واحد على الأقل")
         return redirect("attendance")
     answer = services.scan_many(codes)
-    # the session is JSON: a Decimal has to travel as text
-    for row in answer["results"]:
-        if "collected" in row:
-            row["collected"] = str(row["collected"])
     request.session["last_bulk"] = answer
     if answer["ok"]:
         messages.success(request, f"تم تسجيل حضور {answer['ok']} طالب من {answer['count']}")

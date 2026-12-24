@@ -3,7 +3,6 @@ from django.views.decorators.http import require_http_methods
 
 from api.json import error as _error
 from api.json import json_response as _json
-from api.tokens import money_payload as _money
 from center import services
 from attendance.models.attendance import Attendance
 from manager.app.base import _assistant
@@ -38,7 +37,6 @@ def attendance_scan_bulk(request):
             "student": row.get("student", ""),
             "student_code": row.get("student_code", ""),
             "group": row.get("group", ""),
-            "collected": _money(row.get("collected") or services.ZERO),
         }
         for row in answer["results"]
     ]
@@ -73,7 +71,6 @@ def attendance_scan(request):
                 ),
                 "student": _student_row(student),
                 "group": _group_payload(group),
-                "collected": _money(result.get("collected") or services.ZERO),
                 "record_id": result["record"].pk,
             }
         )

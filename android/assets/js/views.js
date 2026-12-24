@@ -28,9 +28,9 @@
 
   function subjectRows(subjects) {
     return (subjects || []).map(function (item) {
-      var badge = item.paid === null
-        ? '<span class="badge neutral">بالحصة</span>'
-        : (item.paid ? '<span class="badge ok">مدفوع</span>' : '<span class="badge bad">غير مدفوع</span>');
+      var badge = item.paid
+        ? '<span class="badge ok">مدفوع</span>'
+        : '<span class="badge bad">غير مدفوع</span>';
       return row(esc(item.name), 'اشتراك الشهر ' + esc(money(item.due)) +
         (item.per ? ' • ' + esc(item.attended) + ' من ' + esc(item.per) + ' حصة' : ''), badge);
     }).join('');
@@ -39,19 +39,12 @@
   function renderHome(data) {
     var month = data.month || {};
     var student = data.student || {};
-    var payBlock;
-    if (month.paid === null) {
-      payBlock = '<div class="stat"><div class="label">طريقة الدفع</div>' +
-        '<div class="value" style="font-size:15px"><span class="badge neutral">بالحصة</span></div>' +
-        '<div class="hint">بتدفع ' + esc(money(student.session_price)) + ' مع كل حصة</div></div>';
-    } else {
-      payBlock = '<div class="stat"><div class="label">اشتراك ' + esc(month.label) + '</div>' +
-        '<div class="value" style="font-size:15px">' +
-        (month.paid ? '<span class="badge ok">مدفوع</span>' : '<span class="badge bad">غير مدفوع</span>') +
-        '</div><div class="hint">' +
-        (month.paid_through_label ? 'مدفوع حتى ' + esc(month.paid_through_label) : 'مفيش اشتراك مسجل') +
-        '</div></div>';
-    }
+    var payBlock = '<div class="stat"><div class="label">اشتراك ' + esc(month.label) + '</div>' +
+      '<div class="value" style="font-size:15px">' +
+      (month.paid ? '<span class="badge ok">مدفوع</span>' : '<span class="badge bad">غير مدفوع</span>') +
+      '</div><div class="hint">' +
+      (month.paid_through_label ? 'مدفوع حتى ' + esc(month.paid_through_label) : 'مفيش اشتراك مسجل') +
+      '</div></div>';
 
     var videos = data.videos || [];
     var videosBlock = videos.length
@@ -179,17 +172,16 @@
       return row(esc(p.date.label), esc(p.kind_label) + (p.note ? ' — ' + esc(p.note) : ''),
         '<span class="amount">' + esc(money(p.amount)) + '</span>');
     }).join('');
-    var status = month.paid === null
-      ? '<span class="badge neutral">بالحصة</span>'
-      : (month.paid ? '<span class="badge ok">مدفوع</span>' : '<span class="badge bad">غير مدفوع</span>');
-    var fee = month.paid === null ? student.session_price : student.monthly_fee;
+    var status = month.paid
+      ? '<span class="badge ok">مدفوع</span>'
+      : '<span class="badge bad">غير مدفوع</span>';
+    var fee = student.monthly_fee;
 
     $('view').innerHTML = demoBanner(data) +
       '<div class="grid-2">' +
-        '<div class="stat primary"><div class="label">' +
-          (month.paid === null ? 'طريقة الدفع' : 'اشتراك ' + esc(month.label)) + '</div>' +
+        '<div class="stat primary"><div class="label">اشتراك ' + esc(month.label) + '</div>' +
           '<div class="value" style="font-size:15px">' + status + '</div>' +
-          '<div class="hint">' + esc(month.paid === null ? 'سعر الحصة ' + money(fee) : 'قيمة الاشتراك ' + money(fee)) + '</div></div>' +
+          '<div class="hint">' + esc('قيمة الاشتراك ' + money(fee)) + '</div></div>' +
         '<div class="stat"><div class="label">دفعت الشهر ده</div>' +
           '<div class="value" style="font-size:17px">' + esc(money(month.month_total)) + '</div>' +
           '<div class="hint">إجمالي كل المدفوع ' + esc(money(month.paid_total)) + '</div></div>' +

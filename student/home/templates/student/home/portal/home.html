@@ -10,17 +10,11 @@
       <div class="hint">حضرت {{ attended }} حصة الشهر ده</div>
     </div>
     <div class="stat">
-      {% if paid is None %}
-      <div class="label">طريقة الدفع</div>
-      <div class="value" style="font-size:17px"><span class="badge neutral">بالحصة</span></div>
-      <div class="hint">بتدفع {% money student.session_price %} مع كل حصة</div>
-      {% else %}
       <div class="label">حالة اشتراك {{ current_month_label }}</div>
       <div class="value" style="font-size:17px">
         {% if paid %}<span class="badge ok">مدفوع</span>{% else %}<span class="badge bad">غير مدفوع</span>{% endif %}
       </div>
       <div class="hint">{% if paid_through %}مدفوع حتى {{ paid_through|mlabel }}{% else %}مفيش اشتراك مسجل{% endif %}</div>
-      {% endif %}
     </div>
     <div class="stat">
       <div class="label">متوسط درجاتي</div>

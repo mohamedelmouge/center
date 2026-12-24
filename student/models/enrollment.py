@@ -7,24 +7,14 @@ class Enrollment(models.Model):
 
     A student can be in more than one group - one per subject he actually attends -
     and each of those is what the barcode ``<student code>#<group code>`` means.
-    ``Student.group`` stays as the main group so the fee and report code keeps
-    working unchanged.
-
-    The month is paid per subject, so the amount of this student's subscription
-    in this subject lives here when it differs from the subject's own price.
+    ``Student.group`` stays as the main group so the report code keeps working
+    unchanged. What the month costs comes from the group's own settings - one
+    price per subject, not a price per student.
     """
 
     student = models.ForeignKey("student.Student", verbose_name="الطالب", on_delete=models.CASCADE, related_name="enrollments"
     )
     group = models.ForeignKey("groupe.Group", verbose_name="المجموعة", on_delete=models.CASCADE, related_name="enrollments"
-    )
-    fee = models.DecimalField(
-        "اشتراك الطالب في المادة",
-        max_digits=10,
-        decimal_places=2,
-        null=True,
-        blank=True,
-        help_text="اتركه فاضي والمادة تاخد اشتراكها اللي في إعدادات المجموعة.",
     )
     active = models.BooleanField("مفعّل", default=True)
     created_at = models.DateTimeField("تاريخ التسجيل", auto_now_add=True)
@@ -48,9 +38,7 @@ class Enrollment(models.Model):
 
     @property
     def due(self):
-        """What this student pays for this subject's month."""
-        if self.fee is not None:
-            return self.fee
+        """What this subject's month costs: the subject's own price."""
         if self.group and self.group.monthly_fee:
             return self.group.monthly_fee
-        return self.student.monthly_fee or Decimal("0")
+        return Decimal("0")

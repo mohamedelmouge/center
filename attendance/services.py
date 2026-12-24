@@ -7,13 +7,11 @@ from django.db import transaction
 from attendance.models.attendance import Attendance
 from attendance.models.syncmark import SyncMark
 from groupe.models.group import Group
-from payment.models.payment import Payment
 from student.models.student import Student
 from center.services.codes import resolve_card
 from center.services.codes import split_card
 from center.services.dates import now_time
 from center.services.dates import today
-from center.services.format import ZERO
 from groupe.services import is_enrolled
 from groupe.services import session_for
 
@@ -60,7 +58,6 @@ def scan_student(raw_code, day=None, slot=1):
     if existing:
         return {"status": "already", "student": student, "group": group, "record": existing}
 
-    collected = ZERO
     try:
         with transaction.atomic():
             record, created = record_attendance(
@@ -68,18 +65,6 @@ def scan_student(raw_code, day=None, slot=1):
             )
             if not created:
                 return {"status": "already", "student": student, "group": group, "record": record}
-            if student.pay_type == Student.PAY_SESSION:
-                collected = student.session_price or group.session_price or ZERO
-                if collected:
-                    record.collected = collected
-                    record.save(update_fields=["collected"])
-                    Payment.objects.create(
-                        student=student,
-                        date=day,
-                        amount=collected,
-                        kind=Payment.KIND_SESSION,
-                        note=f"حصة {group.name}",
-                    )
     except Exception:
         logger.exception("scan failed for code %s", raw_code)
         return {"status": "error"}
@@ -88,7 +73,6 @@ def scan_student(raw_code, day=None, slot=1):
         "student": student,
         "group": group,
         "record": record,
-        "collected": collected,
     }
 
 
@@ -133,8 +117,6 @@ def scan_many(raw_codes, day=None, slot=1):
         group = answer.get("group")
         if group is not None:
             row["group"] = group.name
-        if answer.get("collected"):
-            row["collected"] = answer["collected"]
         results.append(row)
     ok = sum(1 for row in results if row["status"] == "ok")
     return {"results": results, "count": len(results), "ok": ok, "skipped": len(results) - ok}

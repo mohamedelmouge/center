@@ -82,7 +82,7 @@ class LegacyDatabaseTests(TestCase):
         self.assertEqual(Payment.objects.count(), 0)
 
     def test_it_refuses_a_center_that_already_has_students(self):
-        Student.objects.create(code="1001", name="طالب جديد", pay_type="monthly")
+        Student.objects.create(code="1001", name="طالب جديد")
         with self.assertRaises(CommandError):
             call_command("import_legacy", self.path, verbosity=0)
 

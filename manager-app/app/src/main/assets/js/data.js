@@ -68,7 +68,7 @@
   function ensureOptions(cb) {
     if (state.options) { cb(state.options); return; }
     fetchJSON('/api/manage/me/', function (data) {
-      state.options = data.options || { pay_types: [], payment_kinds: [] };
+      state.options = data.options || { payment_kinds: [] };
       if (data.manager) { state.manager = data.manager; store(KEY_MANAGER, JSON.stringify(data.manager)); paintTopbar(); }
       cb(state.options);
     });

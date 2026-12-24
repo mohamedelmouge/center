@@ -84,8 +84,7 @@
 
   function renderStudentForm(student, groups, options) {
     var editing = !!student;
-    var value = student || { name: '', code: '', group_id: '', phone: '', guardian_phone: '',
-      pay_type: 'month', session_price: { value: '0' }, monthly_fee: { value: '0' }, active: true };
+    var value = student || { name: '', code: '', group_id: '', phone: '', guardian_phone: '', active: true };
     var html = subHead(editing ? 'تعديل بيانات الطالب' : 'طالب جديد');
 
     html += '<form class="card form" id="student-form">' +
@@ -118,15 +117,9 @@
       '<input id="f-guardian" type="tel" dir="ltr" value="' + esc(value.guardian_phone) + '" autocomplete="off"></label>' +
       '</div>' +
 
-      '<label class="field"><span class="field-label">نوع الدفع</span>' +
-      '<select id="f-pay">' + optionTags(options.pay_types || [], value.pay_type) + '</select></label>' +
-
-      '<div class="form-2">' +
-      '<label class="field"><span class="field-label">قيمة الحصة</span>' +
-      '<input id="f-session" type="number" inputmode="decimal" min="0" step="0.01" dir="ltr" value="' + esc(value.session_price && value.session_price.value) + '"></label>' +
-      '<label class="field"><span class="field-label">اشتراك الشهر</span>' +
-      '<input id="f-month" type="number" inputmode="decimal" min="0" step="0.01" dir="ltr" value="' + esc(value.monthly_fee && value.monthly_fee.value) + '"></label>' +
-      '</div>' +
+      '<div class="field"><span class="field-label">الدفع</span>' +
+      '<span class="field-hint">السعر وطريقة الدفع في إعدادات المادة (المجموعة)، مش هنا. ' +
+      'لو محتاج تغيّرهم، افتح المادة وعدّل اشتراك الشهر.</span></div>' +
 
       (editing ? '<label class="field"><span class="field-label">حالة الطالب</span>' +
         '<select id="f-active">' +
@@ -157,11 +150,8 @@
         group_id: String($('f-group').value || ''),
         phone: String($('f-phone').value || '').trim(),
         guardian_phone: String($('f-guardian').value || '').trim(),
-        pay_type: String($('f-pay').value || 'month'),
         school_stage: String(($('f-school-stage') || {}).value || ''),
         school_grade: String(($('f-school-grade') || {}).value || ''),
-        session_price: String($('f-session').value || '0'),
-        monthly_fee: String($('f-month').value || '0'),
         group_ids: []
       };
       var boxes = document.querySelectorAll('#f-groups input[type=checkbox]');

@@ -84,27 +84,25 @@ class PortalBase(TestCase):
 
         self.group_a = Group.objects.create(
             name="مجموعة ألفا", stage=self.stage, teacher=self.teacher,
-            sessions_per_month=8, session_price=Decimal("60"), monthly_fee=Decimal("400"),
+            sessions_per_month=8, monthly_fee=Decimal("400"),
         )
         Schedule.objects.create(group=self.group_a, weekday=Reference.objects.get(kind="weekday", key=str(services.js_weekday(self.today))))
         self.group_b = Group.objects.create(
             name="مجموعة بيتا", stage=self.stage, teacher=self.teacher,
-            sessions_per_month=8, session_price=Decimal("70"), monthly_fee=Decimal("500"),
+            sessions_per_month=8, monthly_fee=Decimal("500"),
         )
 
         self.student_a = Student.objects.create(
-            code="2001", name="سلمى ألفا", group=self.group_a, phone="01000000001",
-            pay_type=Student.PAY_MONTH, monthly_fee=Decimal("400"), paid_through=services.month_key(self.today),
+            code="2001", name="سلمى ألفا", group=self.group_a, phone="01000000001", paid_through=services.month_key(self.today),
         )
         self.student_b = Student.objects.create(
             code="2002", name="زياد بيتا", group=self.group_b, phone="01000000002",
-            pay_type=Student.PAY_SESSION, session_price=Decimal("70"),
         )
 
         Attendance.objects.create(student=self.student_a, group=self.group_a, date=self.today)
         Attendance.objects.create(student=self.student_b, group=self.group_b, date=self.today - timedelta(days=1))
         Payment.objects.create(student=self.student_a, date=self.today, amount=Decimal("400"), kind=Payment.KIND_MONTH)
-        Payment.objects.create(student=self.student_b, date=self.today, amount=Decimal("987"), kind=Payment.KIND_SESSION)
+        Payment.objects.create(student=self.student_b, date=self.today, amount=Decimal("987"), kind=Payment.KIND_OTHER)
 
         self.exam_a = Exam.objects.create(group=self.group_a, title="امتحان ألفا", date=self.today, max_score=Decimal("20"))
         self.exam_b = Exam.objects.create(group=self.group_b, title="امتحان بيتا", date=self.today, max_score=Decimal("20"))
@@ -145,7 +143,7 @@ class SignedOutTests(PortalBase):
         attendance = Attendance.objects.count()
         posts = [
             ("attendance_scan", [], {"code": "2001"}),
-            ("student_new", [], {"name": "دخيل", "code": "2999", "pay_type": "month"}),
+            ("student_new", [], {"name": "دخيل", "code": "2999"}),
             ("payment_collect", [], {"student_id": self.student_a.pk}),
             ("payment_add", [], {"student": self.student_a.pk, "amount": "1", "date": self.today}),
             ("expense_add", [], {"title": "دخيل", "amount": "1", "date": self.today}),
@@ -206,8 +204,8 @@ class StudentCannotUseTheManagementPortalTests(PortalBase):
         }
         posts = [
             ("attendance_scan", [], {"code": "2001"}),
-            ("student_new", [], {"name": "طالب من حساب طالب", "code": "2999", "pay_type": "month"}),
-            ("student_edit", [self.student_a.pk], {"name": "تغيير", "code": "2001", "pay_type": "month"}),
+            ("student_new", [], {"name": "طالب من حساب طالب", "code": "2999"}),
+            ("student_edit", [self.student_a.pk], {"name": "تغيير", "code": "2001"}),
             ("student_delete", [self.student_a.pk], {}),
             ("group_new", [], {"name": "مجموعة من حساب طالب", "sessions_per_month": "8"}),
             ("group_delete", [self.group_b.pk], {}),
@@ -330,7 +328,7 @@ class StudentIsolationTests(PortalBase):
                 self.assertEqual(response.status_code, 405)
 
     def test_a_student_with_no_group_still_gets_a_working_portal(self):
-        student = Student.objects.create(code="2003", name="طالب من غير مجموعة", pay_type=Student.PAY_MONTH)
+        student = Student.objects.create(code="2003", name="طالب من غير مجموعة")
         user = make_student_account(student)
         client = signed_in(user, STUDENT_PASSWORD)
         for name, args in STUDENT_GETS:
@@ -540,7 +538,7 @@ class StudentAccountTests(PortalBase):
         self.assertContains(response, "2001")
 
     def test_a_login_is_created_through_the_form_and_works(self):
-        student = Student.objects.create(code="2004", name="طالب جديد", group=self.group_a, pay_type=Student.PAY_MONTH)
+        student = Student.objects.create(code="2004", name="طالب جديد", group=self.group_a)
         response = self.client.post(
             reverse("account_create"),
             {"student_id": student.pk, "username": "", "password": "Fresh!2026"},
@@ -558,7 +556,7 @@ class StudentAccountTests(PortalBase):
         self.assertEqual(client.get(reverse("student_home")).status_code, 200)
 
     def test_a_weak_or_duplicate_login_is_refused(self):
-        student = Student.objects.create(code="2005", name="طالب تاني", group=self.group_a, pay_type=Student.PAY_MONTH)
+        student = Student.objects.create(code="2005", name="طالب تاني", group=self.group_a)
         self.client.post(reverse("account_create"), {"student_id": student.pk, "password": "123"})
         student.refresh_from_db()
         self.assertIsNone(student.user)

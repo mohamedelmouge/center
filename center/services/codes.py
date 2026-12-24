@@ -108,7 +108,6 @@ def card_lookup(raw_code, key=None):
         "months": months,
         "fee": fee_for(student, group),
         "paid": month_paid(student, key=owed, group=group),
-        "pay_type": student.pay_type,
     }
 
 

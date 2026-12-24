@@ -141,7 +141,6 @@ def manager_snapshot(day=None):
                 "code": student.code,
                 "name": student.name,
                 "active": student.active,
-                "pay_type": student.pay_type,
                 "groups": codes,
             }
         )

@@ -50,7 +50,6 @@ ASSISTANT_VIEWS = {
 MONEY_KEYS = {
     "monthly_fee",
     "due_total",
-    "session_price",
     "due",
     "collected",
     "amount",

@@ -6,12 +6,9 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
-from django.views.decorators.http import require_POST
 
-from center.access.guards import guarded
 from exam.models.attempt import Attempt
 from exam.models.exam import Exam
-from exam.models.question import Question
 from exam.services.grading import mark_question
 
 

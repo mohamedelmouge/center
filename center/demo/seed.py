@@ -53,20 +53,19 @@ def load_demo_data():
 
     today = services.today()
     plan = [
-        ("أولى ثانوي — رياضيات", "ثانوي", teachers[0], [today, today + timedelta(days=2)], "16:00", 8, 60, 400),
-        ("ثانية ثانوي — فيزياء", "ثانوي", teachers[2], [today + timedelta(days=1), today + timedelta(days=3)], "18:00", 8, 70, 480),
-        ("ثالثة إعدادي — إنجليزي", "إعدادي", teachers[1], [today, today + timedelta(days=4)], "15:00", 8, 50, 350),
-        ("خامسة ابتدائي — رياضيات", "ابتدائي", teachers[0], [today + timedelta(days=1), today + timedelta(days=5)], "14:00", 8, 40, 300),
+        ("أولى ثانوي — رياضيات", "ثانوي", teachers[0], [today, today + timedelta(days=2)], "16:00", 8, 400),
+        ("ثانية ثانوي — فيزياء", "ثانوي", teachers[2], [today + timedelta(days=1), today + timedelta(days=3)], "18:00", 8, 480),
+        ("ثالثة إعدادي — إنجليزي", "إعدادي", teachers[1], [today, today + timedelta(days=4)], "15:00", 8, 350),
+        ("خامسة ابتدائي — رياضيات", "ابتدائي", teachers[0], [today + timedelta(days=1), today + timedelta(days=5)], "14:00", 8, 300),
     ]
     groups = []
-    for name, stage, teacher, days, time_text, per_month, price, fee in plan:
+    for name, stage, teacher, days, time_text, per_month, fee in plan:
         hour, minute = (int(part) for part in time_text.split(":"))
         group = Group.objects.create(
             name=name,
             stage=stages[stage],
             teacher=teacher,
             sessions_per_month=per_month,
-            session_price=Decimal(price),
             monthly_fee=Decimal(fee),
         )
         for day in days:
@@ -78,25 +77,25 @@ def load_demo_data():
         groups.append(group)
 
     names = [
-        ("أحمد محمد السيد", 0, Student.PAY_SESSION, False),
-        ("مريم عادل فهمي", 0, Student.PAY_MONTH, True),
-        ("يوسف طارق عبد الرحمن", 0, Student.PAY_MONTH, False),
-        ("نور الدين مصطفى", 0, Student.PAY_SESSION, False),
-        ("حبيبة أشرف كامل", 0, Student.PAY_MONTH, True),
-        ("عمر شريف الديب", 1, Student.PAY_MONTH, False),
-        ("سلمى إبراهيم راشد", 1, Student.PAY_SESSION, False),
-        ("زياد حاتم النجار", 1, Student.PAY_MONTH, True),
-        ("ملك أحمد عبد العال", 2, Student.PAY_MONTH, True),
-        ("كريم وليد صابر", 2, Student.PAY_SESSION, False),
-        ("رقية سامح الشريف", 2, Student.PAY_MONTH, True),
-        ("طه حسام الجندي", 3, Student.PAY_MONTH, False),
-        ("لينا مجدي رمضان", 3, Student.PAY_MONTH, True),
-        ("مازن علاء الدين", 3, Student.PAY_SESSION, False),
+        ("أحمد محمد السيد", 0, False),
+        ("مريم عادل فهمي", 0, True),
+        ("يوسف طارق عبد الرحمن", 0, False),
+        ("نور الدين مصطفى", 0, False),
+        ("حبيبة أشرف كامل", 0, True),
+        ("عمر شريف الديب", 1, False),
+        ("سلمى إبراهيم راشد", 1, False),
+        ("زياد حاتم النجار", 1, True),
+        ("ملك أحمد عبد العال", 2, True),
+        ("كريم وليد صابر", 2, False),
+        ("رقية سامح الشريف", 2, True),
+        ("طه حسام الجندي", 3, False),
+        ("لينا مجدي رمضان", 3, True),
+        ("مازن علاء الدين", 3, False),
     ]
     month = services.month_key(today)
     previous = services.month_key(today - timedelta(days=32))
     students = []
-    for index, (name, group_index, pay_type, paid) in enumerate(names):
+    for index, (name, group_index, paid) in enumerate(names):
         group = groups[group_index]
         student = Student.objects.create(
             code=str(center.code_start + index),
@@ -104,14 +103,7 @@ def load_demo_data():
             group=group,
             phone="0100" + str(1000000 + index * 137),
             guardian_phone="0111" + str(2000000 + index * 211),
-            pay_type=pay_type,
-            session_price=group.session_price,
-            monthly_fee=group.monthly_fee,
-            paid_through=(
-                (month if paid else (previous if index % 5 == 3 else ""))
-                if pay_type == Student.PAY_MONTH
-                else ""
-            ),
+            paid_through=(month if paid else (previous if index % 5 == 3 else "")),
         )
         students.append(student)
 
@@ -120,15 +112,7 @@ def load_demo_data():
         if not group.schedule.filter(weekday__key=str(services.js_weekday(today))).exists():
             continue
         for student in group.students.all()[:3]:
-            record, _created = services.record_attendance(student, group, day=today)
-            if student.pay_type == Student.PAY_SESSION:
-                amount = student.session_price or group.session_price
-                record.collected = amount
-                record.save(update_fields=["collected"])
-                Payment.objects.create(
-                    student=student, date=today, amount=amount, kind=Payment.KIND_SESSION,
-                    note=f"حصة {group.name}",
-                )
+            services.record_attendance(student, group, day=today)
 
     # a few earlier sessions this month
     for back in range(1, 7):
@@ -142,16 +126,16 @@ def load_demo_data():
                 services.record_attendance(student, group, day=day)
 
     for student in students:
-        if student.pay_type != Student.PAY_MONTH:
+        if student.group is None:
             continue
         if student.paid_through == month:
             Payment.objects.create(
-                student=student, date=today.replace(day=3), amount=student.monthly_fee,
+                student=student, date=today.replace(day=3), amount=student.group.monthly_fee,
                 kind=Payment.KIND_MONTH, note=f"اشتراك شهر {services.month_label(month)}",
             )
         elif student.paid_through == previous:
             Payment.objects.create(
-                student=student, date=today.replace(day=4) - timedelta(days=32), amount=student.monthly_fee,
+                student=student, date=today.replace(day=4) - timedelta(days=32), amount=student.group.monthly_fee,
                 kind=Payment.KIND_MONTH, note=f"اشتراك شهر {services.month_label(previous)}",
             )
 

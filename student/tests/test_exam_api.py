@@ -21,7 +21,7 @@ class ExamApiTests(TestCase):
     def setUp(self):
         self.group = Group.objects.create(name="مجموعة أ", code="G1")
         self.other_group = Group.objects.create(name="مجموعة ب", code="G2")
-        self.student = Student.objects.create(name="أحمد", code="1001", group=self.group, pay_type="monthly")
+        self.student = Student.objects.create(name="أحمد", code="1001", group=self.group)
         make_student_account(self.student)
         self.exam = Exam.objects.create(
             group=self.group, title="امتحان الوحدة", date=timezone.localdate(),

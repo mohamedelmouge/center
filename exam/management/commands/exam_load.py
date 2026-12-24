@@ -107,7 +107,7 @@ class Command(BaseCommand):
             for index in range(count):
                 code = "L%04d" % (index + 1)
                 student = Student.objects.create(
-                    name="طالب %d" % (index + 1), code=code, group=group, pay_type="monthly",
+                    name="طالب %d" % (index + 1), code=code, group=group,
                 )
                 from django.contrib.auth import get_user_model
 

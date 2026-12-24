@@ -47,7 +47,7 @@
           {% for row in rows %}
             <tr>
               <td>{{ row.student.name }}<div class="small muted">{{ row.student.code }}</div></td>
-              <td>{% if row.student.pay_type == 'month' %}{% if row.paid %}<span class="badge ok">مدفوع</span>{% else %}<span class="badge bad">غير مدفوع</span>{% endif %}{% else %}<span class="badge neutral">بالحصة</span>{% endif %}</td>
+              <td>{% if row.paid %}<span class="badge ok">مدفوع</span>{% else %}<span class="badge bad">غير مدفوع</span>{% endif %}</td>
               <td class="num">{{ row.remaining }} من {{ per }}</td>
               <td>{% if row.record %}{% if row.is_makeup %}<span class="badge neutral">تعويض</span>{% else %}<span class="badge ok">حاضر {{ row.record.time|time:"H:i" }}</span>{% endif %}{% else %}<span class="badge warn">لم يسجل</span>{% endif %}</td>
               <td>

@@ -1,4 +1,3 @@
-from decimal import Decimal
 from django.db import models
 
 
@@ -19,7 +18,6 @@ class Attendance(models.Model):
     date = models.DateField("التاريخ", db_index=True)
     time = models.TimeField("الوقت", null=True, blank=True)
     status = models.CharField("الحالة", max_length=10, choices=STATUS_CHOICES, default=STATUS_PRESENT)
-    collected = models.DecimalField("تحصيل الحصة", max_digits=10, decimal_places=2, default=Decimal("0"))
 
     class Meta:
         ordering = ("-date", "-time", "-id")

@@ -17,7 +17,6 @@ from manager.app.base import MONTH_RE
 from manager.app.base import _assistant
 from manager.app.base import _body
 from manager.app.base import _invalid
-from manager.app.base import _parse_money
 from manager.app.base import _scoped_group_ids
 from manager.app.base import _student_in_scope
 from manager.app.base import api_manager
@@ -89,10 +88,9 @@ def _student_from_body(body, instance=None):
         if missing:
             raise ValueError("في مادة مش موجودة")
 
-    pay_type = str(body.get("pay_type") or (instance.pay_type if instance else Student.PAY_MONTH)).strip()
-    if pay_type not in dict(Student.PAY_CHOICES):
-        raise ValueError("نوع الدفع غير صحيح")
-
+    # Payment settings live on the subject now (إعدادات المجموعة), so a client
+    # that still sends a price or a pay type is ignored: there is one place a
+    # price can be set, and it is not here.
     paid_through = str(
         body.get("paid_through", instance.paid_through if instance else "") or ""
     ).strip()
@@ -130,14 +128,6 @@ def _student_from_body(body, instance=None):
         "guardian_phone": str(
             body.get("guardian_phone", instance.guardian_phone if instance else "") or ""
         ).strip()[:30],
-        "pay_type": pay_type,
-        "session_price": _parse_money(
-            body, "session_price", "قيمة الحصة", instance.session_price if instance else services.ZERO
-        ),
-        "monthly_fee": _parse_money(
-            body, "monthly_fee", "اشتراك الشهر", instance.monthly_fee if instance else services.ZERO
-        ),
-        "paid_through": paid_through,
         "active": bool(body.get("active", instance.active if instance else True)),
     }
     if group_ids is not None:

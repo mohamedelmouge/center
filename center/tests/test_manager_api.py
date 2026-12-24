@@ -55,7 +55,6 @@ class ManagerApiBase(TestCase):
             stage=self.stage,
             teacher=self.teacher,
             sessions_per_month=8,
-            session_price=60,
             monthly_fee=480,
             school_stage="secondary",
             school_grade="3",
@@ -64,18 +63,18 @@ class ManagerApiBase(TestCase):
 
         self.other_group = Group.objects.create(
             name="مجموعة ب", stage=self.stage, teacher=self.teacher, sessions_per_month=8,
-            session_price=50, monthly_fee=400,
+            monthly_fee=400,
             school_stage="secondary", school_grade="3",
         )
 
         self.student_month = Student.objects.create(
-            code="1001", name="أحمد علي", group=self.group, pay_type=Student.PAY_MONTH, monthly_fee=480,
+            code="1001", name="أحمد علي", group=self.group,
         )
         self.student_session = Student.objects.create(
-            code="1002", name="منى حسن", group=self.group, pay_type=Student.PAY_SESSION, session_price=60,
+            code="1002", name="منى حسن", group=self.group,
         )
         self.student_other = Student.objects.create(
-            code="1003", name="سيد كمال", group=self.other_group, pay_type=Student.PAY_MONTH, monthly_fee=400,
+            code="1003", name="سيد كمال", group=self.other_group,
         )
 
         # The student's own login, to prove it cannot reach this surface.
@@ -249,7 +248,7 @@ class DashboardTests(ManagerApiBase):
         self.assertEqual(body["expenses"]["value"], str(services.expenses_of(key)["total"]))
         self.assertEqual(body["counts"]["students"], 3)
         self.assertEqual(body["counts"]["groups"], 2)
-        self.assertEqual(body["counts"]["unpaid"], 2)  # the two monthly students have not paid
+        self.assertEqual(body["counts"]["unpaid"], 3)  # every student here is monthly and none has paid
         self.assertEqual([group["name"] for group in body["groups"]], ["مجموعة أ"])
         self.assertEqual(body["groups"][0]["present"], 1)
         self.assertEqual(body["groups"][0]["students"], 2)
@@ -264,10 +263,9 @@ class DashboardTests(ManagerApiBase):
     def test_the_form_choices_come_from_the_model(self):
         token = self.token()
         body = self.get("/api/manage/me/", token=token).json()
-        pay_types = {item["value"]: item["label"] for item in body["options"]["pay_types"]}
-        self.assertEqual(pay_types, {"month": "شهري", "session": "بالحصة"})
         kinds = {item["value"]: item["label"] for item in body["options"]["payment_kinds"]}
-        self.assertEqual(set(kinds), {"month", "session", "other"})
+        self.assertEqual(kinds, {"month": "اشتراك شهر", "other": "أخرى"})
+        self.assertNotIn("pay_types", body["options"])
 
 
 class GroupTests(ManagerApiBase):
@@ -350,18 +348,17 @@ class GroupTests(ManagerApiBase):
 
 
 class ScanTests(ManagerApiBase):
-    def test_scanning_a_card_records_attendance_and_collects_the_session_price(self):
+    def test_scanning_a_card_records_attendance_and_takes_no_money(self):
         token = self.token()
         response = self.post("/api/manage/attendance/scan/", {"code": "1002"}, token=token)
         self.assertEqual(response.status_code, 200, response.content)
         body = response.json()
         self.assertEqual(body["status"], "ok")
         self.assertEqual(body["student"]["code"], "1002")
-        self.assertEqual(body["collected"]["value"], "60.00")
+        # billing is monthly: the answer carries no amount and nothing is paid
+        self.assertNotIn("collected", body)
         self.assertTrue(Attendance.objects.filter(student=self.student_session, date=self.today).exists())
-        self.assertTrue(
-            Payment.objects.filter(student=self.student_session, amount=60, kind=Payment.KIND_SESSION).exists()
-        )
+        self.assertEqual(Payment.objects.filter(student=self.student_session).count(), 0)
 
     def test_scanning_the_same_card_twice_says_already(self):
         token = self.token()
@@ -396,7 +393,7 @@ class StudentTests(ManagerApiBase):
         token = self.token()
         response = self.post(
             "/api/manage/students/",
-            {"name": "هدى فتحي", "group_id": self.group.pk, "pay_type": "month", "monthly_fee": "480",
+            {"name": "هدى فتحي", "group_id": self.group.pk,
              "school_stage": "secondary", "school_grade": "3"},
             token=token,
         )
@@ -404,7 +401,7 @@ class StudentTests(ManagerApiBase):
         body = response.json()
         self.assertEqual(body["student"]["code"], "1004")
         self.assertEqual(body["student"]["group"], "مجموعة أ")
-        self.assertEqual(Student.objects.get(code="1004").monthly_fee, 480)
+        self.assertEqual(Student.objects.get(code="1004").group.monthly_fee, 480)
 
     def test_a_new_student_with_a_used_code_is_refused(self):
         token = self.token()
@@ -412,16 +409,25 @@ class StudentTests(ManagerApiBase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("مستخدم بالفعل", response.json()["error"])
 
-    def test_a_student_without_a_name_or_with_a_bad_amount_is_refused(self):
+    def test_a_student_without_a_name_is_refused(self):
         token = self.token()
         self.assertEqual(self.post("/api/manage/students/", {"name": "  "}, token=token).status_code, 400)
-        bad_money = self.post(
-            "/api/manage/students/", {"name": "اسم", "monthly_fee": "abc"}, token=token
-        )
-        self.assertEqual(bad_money.status_code, 400)
-        negative = self.post("/api/manage/students/", {"name": "اسم", "monthly_fee": "-5"}, token=token)
-        self.assertEqual(negative.status_code, 400)
         self.assertEqual(Student.objects.filter(name="اسم").count(), 0)
+
+    def test_a_price_sent_with_a_student_is_ignored(self):
+        # The price lives on the subject, so an old client sending one cannot
+        # set a second price - the student gets his subject's price.
+        token = self.token()
+        response = self.post(
+            "/api/manage/students/",
+            {"name": "اسم", "group_id": self.group.pk, "monthly_fee": "999",
+             "school_stage": "secondary", "school_grade": "3"},
+            token=token,
+        )
+        self.assertIn(response.status_code, (200, 201), response.content)
+        student = Student.objects.get(name="اسم")
+        self.assertEqual(student.group.monthly_fee, self.group.monthly_fee)
+        self.assertNotEqual(student.group.monthly_fee, Decimal("999"))
 
     def test_a_student_can_be_edited_and_moved_to_another_group(self):
         token = self.token()
@@ -435,9 +441,9 @@ class StudentTests(ManagerApiBase):
         self.assertEqual(self.student_month.name, "أحمد علي محمد")
         self.assertEqual(self.student_month.group_id, self.other_group.pk)
         self.assertEqual(self.student_month.phone, "01000000001")
-        # Fields the app did not send are left as they were.
-        self.assertEqual(self.student_month.pay_type, Student.PAY_MONTH)
-        self.assertEqual(self.student_month.monthly_fee, 480)
+        # Fields the app did not send are left as they were, and the price now
+        # follows the subject he moved to.
+        self.assertEqual(self.student_month.main_due, self.other_group.monthly_fee)
 
     def test_the_detail_page_carries_the_students_own_rows(self):
         token = self.token()
@@ -536,13 +542,13 @@ class PaymentTests(ManagerApiBase):
         self.assertEqual(Decimal(body["expenses"]["value"]), Decimal("200"))
         self.assertEqual(Decimal(body["net"]["value"]), Decimal("280"))
         unpaid = {row["code"] for row in body["unpaid"]}
-        self.assertEqual(unpaid, {"1001", "1003"})
+        self.assertEqual(unpaid, {"1001", "1002", "1003"})
         self.assertEqual(len(body["rows"]), 1)
 
         # After collecting, the student leaves the unpaid list.
         self.post("/api/manage/payments/collect/", {"student_id": self.student_month.pk}, token=token)
         body = self.get("/api/manage/payments/", token=token).json()
-        self.assertEqual({row["code"] for row in body["unpaid"]}, {"1003"})
+        self.assertEqual({row["code"] for row in body["unpaid"]}, {"1002", "1003"})
 
 
 class ReportTests(ManagerApiBase):

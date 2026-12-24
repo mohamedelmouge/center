@@ -30,8 +30,7 @@ def payments_page(request):
             ),
             services.ZERO,
         ),
-        "monthly_fee": student.monthly_fee,
-        "session_price": student.session_price,
+        "monthly_fee": student.main_due,
         # the month is paid per subject: show each one on its own
         "subjects": [
             {

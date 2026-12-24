@@ -80,8 +80,6 @@ def _student_row(student, key=None, attended=None, group=None):
         "phone": student.phone,
         "guardian_phone": student.guardian_phone,
         "active": student.active,
-        "pay_type": student.pay_type,
-        "pay_label": student.get_pay_type_display(),
         "school_stage": student.school_stage,
         "school_stage_label": student.get_school_stage_display() if student.school_stage else "",
         "school_grade": student.school_grade,
@@ -91,7 +89,6 @@ def _student_row(student, key=None, attended=None, group=None):
         "due_total": _money(sum((Decimal(row["due"]["value"]) for row in subjects), services.ZERO)),
         "subjects": subjects,
         "subject_count": len(subjects),
-        "session_price": _money(student.session_price),
         "paid_through": student.paid_through or "",
         "paid_through_label": services.month_label(student.paid_through) if student.paid_through else "",
         "paid": paid,
@@ -121,7 +118,6 @@ def _group_payload(group, day=None):
             for row in group.schedule_rows()
         ],
         "sessions_per_month": group.sessions_per_month,
-        "session_price": _money(group.session_price),
         "monthly_fee": _money(group.monthly_fee),
         "students": stats["total"],
         "present": stats["present"],
@@ -151,7 +147,6 @@ def _attendance_row(record):
         "status": record.status,
         "status_label": record.get_status_display(),
         "time": record.time.strftime("%H:%M") if record.time else "",
-        "collected": _money(record.collected),
     }
 
 
@@ -191,7 +186,6 @@ def _roster_rows(group, day):
                 "status": record.status if record else "",
                 "status_label": record.get_status_display() if record else "",
                 "record_id": record.pk if record else None,
-                "collected": _money(record.collected) if record else _money(services.ZERO),
             }
         )
         rows.append(row)

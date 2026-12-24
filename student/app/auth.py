@@ -2,7 +2,6 @@ from functools import wraps
 
 from django.contrib.auth import authenticate
 from django.contrib.auth import get_user_model
-from django.core.cache import cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_safe

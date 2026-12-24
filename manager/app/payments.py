@@ -206,7 +206,6 @@ def payment_scan(request):
             "months": result["months"],
             "fee": _money(result["fee"]),
             "paid": result["paid"],
-            "pay_type": result["pay_type"],
             "today": _day_payload(),
         }
     )

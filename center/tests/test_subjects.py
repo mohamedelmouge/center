@@ -34,7 +34,7 @@ User = get_user_model()
 def make_group(name, code, fee="400", per=8):
     return Group.objects.create(
         name=name, code=code, monthly_fee=Decimal(fee), sessions_per_month=per,
-        session_price=Decimal("60"), school_stage="secondary", school_grade="1",
+        school_stage="secondary", school_grade="1",
     )
 
 
@@ -63,12 +63,8 @@ class SubjectsBase(TestCase):
         )
         self.client.login(username="manager", password="manager-pass")
 
-    def enroll(self, student, group, fee=None):
+    def enroll(self, student, group):
         row, _created = Enrollment.objects.get_or_create(student=student, group=group)
-        if fee is not None:
-            row.fee = Decimal(fee)
-            row.active = True
-            row.save()
         return row
 
 
@@ -151,9 +147,13 @@ class PerSubjectMoneyTests(SubjectsBase):
         self.assertEqual(services.fee_for(self.ali, self.maths), Decimal("400"))
         self.assertEqual(services.fee_for(self.ali, self.english), Decimal("350"))
 
-    def test_a_students_own_amount_for_one_subject_is_used(self):
-        self.enroll(self.ali, self.english, fee="300")
+    def test_the_subject_price_is_the_only_price_for_that_subject(self):
+        # A price belongs to the subject, so changing it changes what every
+        # student in it owes - there is no per-student amount to override it.
+        self.english.monthly_fee = Decimal("300")
+        self.english.save(update_fields=["monthly_fee"])
         self.assertEqual(services.fee_for(self.ali, self.english), Decimal("300"))
+        self.assertEqual(services.fee_for(self.mona, self.english), Decimal("300"))
         self.assertEqual(services.fee_for(self.ali, self.maths), Decimal("400"))
 
     def test_paying_one_subject_does_not_pay_the_other(self):
@@ -205,9 +205,6 @@ class StudentFormSubjectsTests(SubjectsBase):
             "group": str(self.maths.pk),
             "phone": "",
             "guardian_phone": "",
-            "pay_type": Student.PAY_MONTH,
-            "session_price": "0",
-            "monthly_fee": "0",
             "paid_through": "",
             "school_stage": "secondary",
             "school_grade": "1",

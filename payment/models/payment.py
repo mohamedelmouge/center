@@ -3,10 +3,12 @@ from django.db import models
 
 
 class Payment(models.Model):
+    # Billing is monthly only. "حصة" used to be a kind here; migration 0002
+    # re-tags those old rows as "أخرى" and leaves their note, so no receipt of
+    # money actually taken is lost.
     KIND_MONTH = "month"
-    KIND_SESSION = "session"
     KIND_OTHER = "other"
-    KIND_CHOICES = [(KIND_MONTH, "اشتراك شهر"), (KIND_SESSION, "حصة"), (KIND_OTHER, "أخرى")]
+    KIND_CHOICES = [(KIND_MONTH, "اشتراك شهر"), (KIND_OTHER, "أخرى")]
 
     student = models.ForeignKey("student.Student", verbose_name="الطالب", on_delete=models.CASCADE, related_name="payments")
     date = models.DateField("التاريخ", db_index=True)

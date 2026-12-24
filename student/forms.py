@@ -10,12 +10,6 @@ MONTH_RE = RegexValidator(r"^(\d{4}-\d{2})?$", "اكتب الشهر بالشكل
 
 
 class StudentForm(forms.ModelForm):
-    paid_through = forms.CharField(
-        label="مدفوع حتى شهر",
-        required=False,
-        validators=[MONTH_RE],
-        widget=forms.TextInput(attrs={"type": "month"}),
-    )
     groups = forms.ModelMultipleChoiceField(
         label="المواد",
         queryset=Group.objects.all(),
@@ -40,19 +34,10 @@ class StudentForm(forms.ModelForm):
             "group",
             "phone",
             "guardian_phone",
-            "pay_type",
-            "session_price",
-            "monthly_fee",
-            "paid_through",
         ]
         labels = {"group": "المادة الأساسية", "school_stage": "المرحلة الدراسية"}
         help_texts = {
             "group": "المادة اللي الكارت القديم من غير # بيسجل فيها. باقي المواد بتتسجل تحت.",
-            "monthly_fee": "لو الطالب بيدفع مبلغ مختلف عن سعر المادة. سيبها صفر وبيتحسب سعر المادة.",
-        }
-        widgets = {
-            "session_price": forms.NumberInput(attrs={"min": 0, "step": "0.01"}),
-            "monthly_fee": forms.NumberInput(attrs={"min": 0, "step": "0.01"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -124,7 +109,7 @@ class StudentForm(forms.ModelForm):
             student, list(self.cleaned_data.get("groups") or []), main=student.group
         )
         month = (self.cleaned_data.get("paid_through") or "").strip()
-        if month and student.pay_type == Student.PAY_MONTH and student.group_id:
+        if month and student.group_id:
             from payment.models.subscription import Subscription
 
             Subscription.objects.get_or_create(

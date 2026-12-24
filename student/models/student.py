@@ -5,10 +5,6 @@ from django.db import models
 
 
 class Student(models.Model):
-    PAY_MONTH = "month"
-    PAY_SESSION = "session"
-    PAY_CHOICES = [(PAY_MONTH, "شهري"), (PAY_SESSION, "بالحصة")]
-
     STAGE_PRIMARY = "primary"
     STAGE_PREP = "prep"
     STAGE_SECONDARY = "secondary"
@@ -32,9 +28,6 @@ class Student(models.Model):
     group = models.ForeignKey("groupe.Group", verbose_name="المجموعة", on_delete=models.SET_NULL, null=True, blank=True, related_name="students")
     phone = models.CharField("موبايل الطالب", max_length=30, blank=True)
     guardian_phone = models.CharField("موبايل ولي الأمر", max_length=30, blank=True)
-    pay_type = models.CharField("نوع الدفع", max_length=10, choices=PAY_CHOICES, default=PAY_MONTH)
-    session_price = models.DecimalField("قيمة الحصة", max_digits=10, decimal_places=2, default=Decimal("0"))
-    monthly_fee = models.DecimalField("اشتراك الشهر", max_digits=10, decimal_places=2, default=Decimal("0"))
     paid_through = models.CharField("مدفوع حتى شهر", max_length=7, blank=True, help_text="YYYY-MM")
     active = models.BooleanField("نشط", default=True, db_index=True)
     user = models.OneToOneField(
@@ -96,9 +89,7 @@ class Student(models.Model):
 
     @property
     def main_due(self):
-        """The main subject's price: his own amount, else the subject's price."""
-        if self.monthly_fee:
-            return self.monthly_fee
+        """What his main subject's month costs: the subject's own price."""
         if self.group and self.group.monthly_fee:
             return self.group.monthly_fee
         return Decimal("0")
@@ -114,12 +105,4 @@ class Student(models.Model):
         if not self.group_id:
             return
         from .enrollment import Enrollment
-        enrollment, _created = Enrollment.objects.get_or_create(
-            student=self, group_id=self.group_id
-        )
-        # his own amount, when it differs from the subject's price, is the
-        # amount his main subject's month costs him.
-        own = self.monthly_fee or Decimal("0")
-        if own and self.group and own != self.group.monthly_fee and enrollment.fee is None:
-            enrollment.fee = own
-            enrollment.save(update_fields=["fee"])
+        Enrollment.objects.get_or_create(student=self, group_id=self.group_id)

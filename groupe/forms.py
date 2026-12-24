@@ -24,16 +24,19 @@ class GroupForm(forms.ModelForm):
             "stage",
             "teacher",
             "sessions_per_month",
-            "session_price",
             "monthly_fee",
         ]
-        labels = {"stage": "المرحلة (نص حر — البيانات القديمة)"}
         widgets = {
             "sessions_per_month": forms.NumberInput(attrs={"min": 1}),
-            "session_price": forms.NumberInput(attrs={"min": 0, "step": "0.01"}),
             "monthly_fee": forms.NumberInput(attrs={"min": 0, "step": "0.01"}),
         }
-        labels = {"monthly_fee": "اشتراك المادة الشهري"}
+        labels = {
+            "stage": "المرحلة (نص حر — البيانات القديمة)",
+            "monthly_fee": "اشتراك المادة الشهري",
+        }
+        help_texts = {
+            "monthly_fee": "الاشتراك الشهري للمادة. ده الرقم الوحيد اللي بيحدد فلوس المادة.",
+        }
 
     school_grade = forms.ChoiceField(
         label="السنة الدراسية",

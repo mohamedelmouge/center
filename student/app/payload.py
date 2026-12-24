@@ -19,9 +19,7 @@ def _student_payload(student):
              "time": row.time.strftime("%H:%M") if row.time else ""}
             for row in group.schedule_rows()
         ] if group else [],
-        "pay_type": student.pay_type,
-        "session_price": _money(student.session_price),
-        "monthly_fee": _money(student.monthly_fee),
+        "monthly_fee": _money(student.main_due),
         # every subject he is in: the month is paid per subject, so the app
         # shows each of them on its own instead of one lump sum.
         "subjects": [
@@ -111,7 +109,6 @@ def _attendance_rows(student, limit=None):
             "status": row.status,
             "status_label": row.get_status_display(),
             "time": row.time.strftime("%H:%M") if row.time else "",
-            "collected": _money(row.collected),
         }
         for row in rows
     ]
