@@ -81,9 +81,7 @@
   }
 
   function studentRow(row) {
-    var pay = row.paid === true ? badge('مدفوع', 'ok')
-      : row.paid === false ? badge('ناقص', 'bad')
-      : badge('بالحصة', 'neutral');
+    var pay = row.paid ? badge('مدفوع', 'ok') : badge('ناقص', 'bad');
     return '<div class="row tap" data-act="student" data-id="' + esc(row.id) + '">' +
       '<div class="main"><div class="title">' + esc(row.name) + '</div>' +
       '<div class="sub">كود ' + esc(row.code) + (row.group ? ' • ' + esc(row.group) : ' • من غير مجموعة') +

@@ -56,7 +56,7 @@
         '<button class="btn" id="bulk-toggle" type="button">مسح متتابع: سجّل كذا طالب مرة واحدة</button>' +
         '<div id="scan-queue"></div>' +
         '<div id="scan-result">' + scanResultHTML(state.lastScan) + '</div>' +
-        '<div class="hint-line">اكتب كود الكارت أو رقم الطالب، أو امسحه بالكاميرا. الطالب اللي بيدفع بالحصة بيتحسب له تحصيل الحصة أوتوماتيك.</div>' +
+        '<div class="hint-line">اكتب كود الكارت أو رقم الطالب، أو امسحه بالكاميرا. المسح بيسجل حضور بس، والاشتراك الشهري بيتحصّل من شاشة المدفوعات.</div>' +
         '</div>';
 
       html += section('كل المجموعات — ' + esc((data.today || {}).label || ''),

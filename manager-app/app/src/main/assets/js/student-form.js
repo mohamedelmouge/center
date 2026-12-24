@@ -118,8 +118,8 @@
       '</div>' +
 
       '<div class="field"><span class="field-label">الدفع</span>' +
-      '<span class="field-hint">السعر وطريقة الدفع في إعدادات المادة (المجموعة)، مش هنا. ' +
-      'لو محتاج تغيّرهم، افتح المادة وعدّل اشتراك الشهر.</span></div>' +
+      '<span class="field-hint">اشتراك الشهر في إعدادات المادة (المجموعة)، مش هنا. ' +
+      'لو محتاج تغيّره، افتح المادة وعدّل اشتراك الشهر.</span></div>' +
 
       (editing ? '<label class="field"><span class="field-label">حالة الطالب</span>' +
         '<select id="f-active">' +

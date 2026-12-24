@@ -34,9 +34,7 @@
     var statusBadge = row.status === 'present' ? badge('حاضر', 'ok')
       : row.status === 'makeup' ? badge('تعويض', 'warn')
       : badge('غايب', 'neutral');
-    var payBadge = row.paid === true ? badge('مدفوع', 'ok')
-      : row.paid === false ? badge('ناقص اشتراك', 'bad')
-      : badge('بالحصة', 'neutral');
+    var payBadge = row.paid ? badge('مدفوع', 'ok') : badge('ناقص اشتراك', 'bad');
     var actions;
     if (row.status) {
       actions = '<button class="btn small" type="button" data-act="del-att" data-id="' + esc(row.record_id) +
