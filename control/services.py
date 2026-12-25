@@ -177,3 +177,10 @@ def reject_enrollment(row):
     row.decided_at = timezone.now()
     row.save(update_fields=["state", "decided_at"])
     return row
+
+
+def register_alias(slug, base=None):
+    """Make this center's file usable in this process, by its slug."""
+    alias = alias_for(slug)
+    _register(alias, file_for(slug, base))
+    return alias
