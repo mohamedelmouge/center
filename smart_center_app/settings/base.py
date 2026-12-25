@@ -20,6 +20,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "control.middleware.CenterMiddleware",
     "api.cors.ApiCorsMiddleware",
     "api.errors.ApiErrorMiddleware",
     "api.localonly.LocalOnlyMiddleware",
