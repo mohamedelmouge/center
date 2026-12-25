@@ -73,7 +73,7 @@ def publish(announcement, when=None):
         notice = Notice.objects.create(
             title=announcement.title[:160],
             body=(announcement.body or "")[:400],
-            kind="announcement",
+            kind=Notice.KIND_ANNOUNCEMENT,
         )
         announcement.notice = notice
         announcement.save(update_fields=["notice"])

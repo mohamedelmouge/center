@@ -1,6 +1,8 @@
 from decimal import Decimal
 from django.db import models
 
+from center.fields import MonthKeyField
+
 
 class Subscription(models.Model):
     """A student's monthly subscription in one subject.
@@ -20,7 +22,9 @@ class Subscription(models.Model):
         related_name="subscriptions",
         help_text="المادة اللي الاشتراك ده عليها. فاضي في صفوف قديمة اتسجلت قبل ما الاشتراك يبقى لكل مادة.",
     )
-    month = models.CharField("الشهر", max_length=7, help_text="YYYY-MM", db_index=True)
+    month = MonthKeyField(
+        "الشهر", help_text="سنة وشهر في رقم واحد: 202612 يعني ديسمبر 2026", db_index=True
+    )
     amount = models.DecimalField("المبلغ", max_digits=10, decimal_places=2, default=Decimal("0"))
     paid_on = models.DateField("تاريخ الدفع", null=True, blank=True)
     sessions_allowed = models.PositiveIntegerField("حصص الشهر", default=8)

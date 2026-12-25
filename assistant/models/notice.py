@@ -1,5 +1,7 @@
 from django.db import models
 
+from center.fields import MonthKeyField
+
 
 class AssistantMonthNotice(models.Model):
     """One row per assistant per month: the month-end notice was already sent.
@@ -14,7 +16,7 @@ class AssistantMonthNotice(models.Model):
         on_delete=models.CASCADE,
         related_name="month_notices",
     )
-    month = models.CharField("الشهر", max_length=7)
+    month = MonthKeyField("الشهر", help_text="سنة وشهر في رقم واحد: 202612")
     notice = models.ForeignKey("center.Notice",
         verbose_name="الإشعار",
         null=True,

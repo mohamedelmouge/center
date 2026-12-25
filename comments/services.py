@@ -50,7 +50,7 @@ def add(user, student, entity, entity_id, body, client_id=None, role=ROLE_PARENT
 def notify_center(comment):
     """A new parent comment becomes a notice the manager sees in the app."""
     title = f"تعليق من ولي أمر {comment.student.name}"[:160]
-    Notice.objects.create(title=title, body=comment.body[:400], kind="parent_comment")
+    Notice.objects.create(title=title, body=comment.body[:400], kind=Notice.KIND_PARENT_COMMENT)
 
 
 def mark_read_by_center(student):

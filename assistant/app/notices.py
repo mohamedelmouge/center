@@ -40,7 +40,7 @@ def notices(request):
             "items": [
                 {
                     "seq": row.seq,
-                    "kind": row.kind,
+                    "kind": row.kind_code,
                     "title": row.title,
                     "body": row.body,
                     "at": row.created_at.isoformat(),

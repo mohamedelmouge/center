@@ -131,7 +131,11 @@ def mark_makeup(student, group, day=None, slot=1):
 
 
 def _reject(client_id, reason, **extra):
-    result = {"client_id": client_id, "outcome": SyncMark.OUTCOME_REJECTED, "reason": reason}
+    result = {
+        "client_id": client_id,
+        "outcome": SyncMark.OUTCOME_CODES[SyncMark.OUTCOME_REJECTED],
+        "reason": reason,
+    }
     result.update(extra)
     return result
 
@@ -165,8 +169,8 @@ def _sync_one(item, device=""):
         # written, and the answer says so instead of claiming a fresh record.
         return {
             "client_id": client_id,
-            "outcome": SyncMark.OUTCOME_DUPLICATE,
-            "first_outcome": previous.outcome,
+            "outcome": SyncMark.OUTCOME_CODES[SyncMark.OUTCOME_DUPLICATE],
+            "first_outcome": previous.outcome_code,
             "attendance_id": previous.attendance_id,
             "replayed": True,
         }
@@ -235,7 +239,7 @@ def _sync_one(item, device=""):
 
     return {
         "client_id": client_id,
-        "outcome": outcome,
+        "outcome": SyncMark.OUTCOME_CODES.get(outcome, ""),
         "attendance_id": record.pk if record else None,
         "student": student.name,
         "group": group.name,

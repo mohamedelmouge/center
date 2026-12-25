@@ -73,7 +73,7 @@ class AudienceTests(AnnouncementBase):
     def test_publishing_writes_the_old_notice_too(self):
         row = self.make(audience="center")
         self.assertIsNotNone(row.notice_id)
-        self.assertTrue(Notice.objects.filter(kind="announcement").exists())
+        self.assertTrue(Notice.objects.filter(kind=Notice.KIND_ANNOUNCEMENT).exists())
 
 
 class ManagerScreenTests(AnnouncementBase):

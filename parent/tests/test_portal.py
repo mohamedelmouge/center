@@ -107,7 +107,7 @@ class CommentTests(ParentBase):
         )
         self.assertEqual(state, "created")
         self.assertEqual(row.author_role, ROLE_PARENT)
-        self.assertTrue(Notice.objects.filter(kind="parent_comment").exists())
+        self.assertTrue(Notice.objects.filter(kind=Notice.KIND_PARENT_COMMENT).exists())
         self.assertEqual(comment_services.counts_for(self.ali), 1)
 
     def test_the_same_client_id_twice_writes_one_comment(self):

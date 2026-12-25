@@ -60,6 +60,8 @@ FIELD_KINDS = {
     "announcement.announcement.audience": "announcement_audience",
     "announcement.announcement.status": "announcement_status",
     "money.category.kind": "money_kind",
+    "center.notice.kind": "notice_kind",
+    "attendance.syncmark.outcome": "sync_outcome",
     "groupe.group.school_stage": "school_stage",
     "student.student.school_stage": "school_stage",
 }

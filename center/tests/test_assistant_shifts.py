@@ -340,4 +340,4 @@ class AssistantAttendancePagesTests(ManagerApiBase):
         self.assertEqual(response.status_code, 200, response.content)
         items = response.json()["items"]
         kinds = [item["kind"] for item in items]
-        self.assertIn(Notice.KIND_ASSISTANT_MONTH, kinds)
+        self.assertIn(Notice.KIND_CODES[Notice.KIND_ASSISTANT_MONTH], kinds)
