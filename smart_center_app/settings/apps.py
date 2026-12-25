@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "student.grades",
     "student.home",
     "teacher.home",
+    "teacher.app",
     "student.payments",
     "comments",
     "parent",

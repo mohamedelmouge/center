@@ -1,4 +1,11 @@
-"""A login for a teacher: he then sees his classes and his money, nothing else."""
+"""Recovery only: a teacher's login is made from the teachers screen.
+
+The panel is where an account is created, reset, stopped and removed. This
+command exists for the case where the panel cannot be reached at all (a fresh
+copy of a center's file, a broken screen), and it does exactly what the button
+does: a temporary password, shown once, that has to be changed at the next
+sign-in.
+"""
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -8,7 +15,7 @@ from teacher.models import Teacher
 
 
 class Command(BaseCommand):
-    help = "يعمل حساب دخول لمدرس (أو يجدّد كلمة سره) ويطبع كلمة سر مؤقتة."
+    help = "مسار استرجاع بس: شاشة المدرسين هي اللي بتعمل الحساب. الأمر بيعمل نفس الحاجة."
 
     def add_arguments(self, parser):
         parser.add_argument("teacher", help="رقم المدرس أو اسمه")

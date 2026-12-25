@@ -17,6 +17,7 @@ urlpatterns = [
     path("", include("report.urls")),
     path("", include("student.urls")),
     path("", include("teacher.home.urls")),
+    path("", include("teacher.app.urls")),
     path("", include("video.urls")),
 ]
 

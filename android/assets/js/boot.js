@@ -40,8 +40,21 @@
       });
     }
 
-    $('login-form').onsubmit = doLogin;
-    $('center-name').onclick = function () { SM.openCenters(); };
+    state.role = read('sm.role') === 'teacher' ? 'teacher' : 'student';
+    if (state.role === 'teacher') {
+      try { state.teacher = JSON.parse(read('sm.teacher') || 'null'); } catch (e) { state.teacher = null; }
+    }
+
+    $('login-form').onsubmit = function (event) {
+      if (state.teacherLogin) { SM.doTeacherLogin(event); return; }
+      doLogin(event);
+    };
+    $('teacher-toggle').onclick = function () { SM.teacherMode(!state.teacherLogin); };
+    $('center-name').onclick = function () {
+      // المدرس في سنتر واحد، فمفيش قايمة يختار منها.
+      if (state.role === 'teacher') { return; }
+      SM.openCenters();
+    };
     $('centers-add').onclick = function () { $('centers').hidden = true; showLogin(''); };
     $('centers-back').onclick = function () { SM.closeCenters(); };
     $('centers-list').onclick = function (event) {
@@ -50,7 +63,10 @@
       if (node.hasAttribute('data-open')) { SM.pickCenter(node.getAttribute('data-open'), 'open'); return; }
       SM.pickCenter(node.getAttribute('data-login'), 'login');
     };
-    $('logout-btn').onclick = function () { signOut('خرجت من الحساب.'); };
+    $('logout-btn').onclick = function () {
+      if (state.role === 'teacher') { SM.signOutTeacher('خرجت من الحساب.'); return; }
+      signOut('خرجت من الحساب.');
+    };
 
     // The exam screen's own buttons: start, next, previous, submit.
     document.getElementById('view').addEventListener('click', function (event) {
@@ -72,6 +88,12 @@
     // The server refuses a phone it has not approved, so registration comes
     // first; the sign-in form reports a connection problem by itself.
     SM.ensureDevice(state.server, 'student', versionCode(), versionName(), function () {
+      if (state.server && state.token && state.role === 'teacher') {
+        showShell();
+        SM.openTeacher();
+        checkUpdate();
+        return;
+      }
       if (state.server && state.token) {
         showShell();
         openTab('home');

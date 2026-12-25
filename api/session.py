@@ -21,8 +21,9 @@ SUSPENDED = "الحساب موقوف. كلّم إدارة السنتر."
 
 # The few paths that still work while a temporary password is in force.
 CHANGE_PATHS = ("/api/password/", "/api/manage/password/", "/api/parent/password/",
-                "/api/manage/logout/", "/api/logout/", "/api/parent/logout/",
-                "/api/manage/me/", "/api/manage/ping/")
+                "/api/teacher/password/", "/api/manage/logout/", "/api/logout/",
+                "/api/parent/logout/", "/api/teacher/logout/", "/api/manage/me/",
+                "/api/manage/ping/", "/api/teacher/ping/")
 
 
 def _changing_password(path):

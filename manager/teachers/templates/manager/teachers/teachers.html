@@ -7,7 +7,7 @@
     <div class="card-head"><h2>شؤون المدرسين</h2><a class="btn btn-primary btn-sm" href="{% url 'teacher_new' %}">مدرس جديد</a></div>
     <div class="card-body tight table-wrap">
       <table class="t">
-        <thead><tr><th>المدرس</th><th>المادة</th><th>الموبايل</th><th>حصص {{ month_label }}</th><th>أجر الحصة</th><th>المستحق</th><th></th></tr></thead>
+        <thead><tr><th>المدرس</th><th>المادة</th><th>الموبايل</th><th>حصص {{ month_label }}</th><th>أجر الحصة</th><th>المستحق</th><th>حساب الدخول</th><th></th></tr></thead>
         <tbody>
         {% for row in rows %}
           <tr>
@@ -17,6 +17,36 @@
             <td class="num">{{ row.sessions }}</td>
             <td class="num">{% money row.teacher.session_pay %}</td>
             <td class="num">{% money row.due %}</td>
+            <td>
+              {% if row.account %}
+                <div class="small" dir="ltr">{{ row.account.username }}
+                  {% if row.active %}<span class="badge ok">مفتوح</span>{% else %}<span class="badge bad">موقوف</span>{% endif %}
+                  {% if row.must_change %}<span class="badge warn">كلمة سر مؤقتة</span>{% endif %}
+                </div>
+                <div class="small muted">{% if row.last_login %}آخر دخول {{ row.last_login|date:"Y-m-d H:i" }}{% else %}لسه ما دخلش{% endif %}</div>
+                <div class="row" style="gap:6px;flex-wrap:wrap">
+                  <form class="inline" method="post" action="{% url 'teacher_account_reset' row.teacher.pk %}">
+                    {% csrf_token %}<button class="btn btn-sm" type="submit">كلمة سر مؤقتة</button>
+                  </form>
+                  <form class="inline" method="post" action="{% url 'teacher_account_toggle' row.teacher.pk %}">
+                    {% csrf_token %}<button class="btn btn-sm" type="submit">{% if row.active %}إيقاف{% else %}فتح{% endif %}</button>
+                  </form>
+                  <form class="inline" method="post" action="{% url 'teacher_account_logout' row.teacher.pk %}">
+                    {% csrf_token %}<button class="btn btn-sm" type="submit">خروج من كل الأجهزة</button>
+                  </form>
+                  <form class="inline" method="post" action="{% url 'teacher_account_delete' row.teacher.pk %}" onsubmit="return confirm('حذف حساب الدخول؟ المدرس نفسه هيفضل موجود.');">
+                    {% csrf_token %}<button class="btn btn-sm btn-danger" type="submit">حذف الحساب</button>
+                  </form>
+                </div>
+              {% else %}
+                <form class="inline" method="post" action="{% url 'teacher_account_create' row.teacher.pk %}">
+                  {% csrf_token %}
+                  <input type="text" name="username" value="t{{ row.teacher.pk }}" dir="ltr" style="width:110px" autocapitalize="off" spellcheck="false">
+                  <button class="btn btn-sm btn-primary" type="submit">حساب دخول</button>
+                </form>
+                <div class="small muted">لسه مفيش حساب</div>
+              {% endif %}
+            </td>
             <td><div class="row" style="gap:6px">
               <a class="btn btn-sm" href="{% url 'teacher_edit' row.teacher.pk %}">تعديل</a>
               <form class="inline" method="post" action="{% url 'teacher_delete' row.teacher.pk %}" onsubmit="return confirm('حذف المدرس؟');">
@@ -25,12 +55,16 @@
             </div></td>
           </tr>
         {% empty %}
-          <tr><td colspan="7"><div class="empty">لا يوجد مدرسون</div></td></tr>
+          <tr><td colspan="8"><div class="empty">لا يوجد مدرسون</div></td></tr>
         {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
-  <div class="card"><div class="card-body small muted">عدد الحصص بيتحسب من الحضور المسجل: كل يوم فيه حضور لمجموعة تابعة للمدرس بيتحسب حصة واحدة.</div></div>
+  <div class="card"><div class="card-body small muted">
+    حساب المدرس بيتعمل من هنا: كلمة سر مؤقتة تظهر مرة واحدة، ولازم يغيّرها أول دخول. بيدخل من تطبيق الموبايل
+    ويشوف فصوله والحصة الجاية ومستحقه عن الشهر — وبس. «خروج من كل الأجهزة» بينهي أي جلسة مفتوحة.
+    عدد الحصص بيتحسب من الحضور المسجل: كل يوم فيه حضور لمجموعة تابعة للمدرس بيتحسب حصة واحدة.
+  </div></div>
 </div>
 {% endblock %}

@@ -67,6 +67,7 @@
   }
 
   function showLogin(message) {
+    state.role = 'student';
     state.token = '';
     store(KEY_TOKEN, null);
     $('shell').hidden = true;
@@ -83,10 +84,19 @@
   function showShell() {
     $('login').hidden = true;
     $('shell').hidden = false;
+    var center = state.center || {};
+    if (state.role === 'teacher') {
+      // المدرس ليه صفحة واحدة: فصوله وحساب الشهر. مفيش تبويبات.
+      var teacher = state.teacher || {};
+      $('me-name').textContent = teacher.name || 'مدرس';
+      $('center-name').textContent = center.name || 'السنتر';
+      $('tabbar').hidden = true;
+      return;
+    }
     var student = state.student || {};
     $('me-name').textContent = studentLabel(student);
-    var center = state.center || {};
     $('center-name').textContent = center.name || 'السنتر';
+    $('tabbar').hidden = false;
   }
 
   function setTab(tab) {

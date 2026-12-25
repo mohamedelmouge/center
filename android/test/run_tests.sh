@@ -7,3 +7,4 @@ command -v node >/dev/null || { echo "node is needed for these tests" >&2; exit 
 node test/screens_test.js
 node test/exam_test.js
 node test/centers_test.js
+node test/teacher_test.js

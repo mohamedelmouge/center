@@ -10,7 +10,8 @@
   SM.KEY_CENTER = 'sm.center';
 
   SM.state = {
-    server: '', token: '', code: '', student: null, center: null, tab: 'home'
+    server: '', token: '', code: '', student: null, center: null, tab: 'home',
+    role: 'student', teacher: null, teacherLogin: false
   };
 
 })(window.SM = window.SM || {});
