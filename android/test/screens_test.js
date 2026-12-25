@@ -6,6 +6,7 @@ harness.report(harness.run({
   assets: 'assets',
   screens: ['boot', 'doLogin', 'signOut', 'showLogin', 'showShell', 'setTab', 'openTab', 'renderHome',
     'renderAttendance', 'renderGrades', 'renderPayments', 'renderCard', 'renderVideos', 'renderExams', 'openExam', 'submitExam', 'examMove', 'bindGo',
-    'esc', 'api', 'checkUpdate', 'showUpdateBanner'],
+    'esc', 'api', 'checkUpdate', 'showUpdateBanner',
+    'openCenters', 'closeCenters', 'renderCenters', 'pickCenter'],
   globals: ['Offline']
 }));

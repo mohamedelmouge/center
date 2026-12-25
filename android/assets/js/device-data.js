@@ -131,7 +131,14 @@
         networkError(err);
         return;
       }
-      if (status === 401) { showLogin('انتهت الجلسة. سجّل الدخول تاني.'); return; }
+      if (status === 401) {
+        // The message names the center: a student with two centers is never
+        // left guessing which one signed him out.
+        var name = (state.center && state.center.name) || SM.centers.nameOf(state.server);
+        SM.centers.markStale(state.server);
+        showLogin(SM.centers.expiredMessage(name));
+        return;
+      }
       if (status === 403) {
         errorBox('الحساب مش حساب طالب', (data && data.error) || 'كلّم إدارة السنتر.', function () { signOut(); });
         return;

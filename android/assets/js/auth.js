@@ -27,6 +27,8 @@
       var token = state.token;
       api('/api/logout/', { method: 'POST' }, function () { void token; });
     }
+    // الخروج من سنتر واحد بيسيبه في القايمة محتاج دخول، ومش بيمسح باقي السناتر.
+    if (state.server) { SM.centers.markStale(state.server); }
     state.student = null;
     state.center = null;
     store(KEY_STUDENT, null);
@@ -76,6 +78,13 @@
         store(KEY_TOKEN, state.token);
         store(KEY_STUDENT, JSON.stringify(state.student || {}));
         store(KEY_CENTER, JSON.stringify(state.center || {}));
+        SM.centers.remember({
+          server: state.server,
+          name: (data.center || {}).name || '',
+          token: state.token,
+          student: state.student,
+          center: data.center || null
+        });
         $('password').value = '';
         showShell();
         openTab('home');

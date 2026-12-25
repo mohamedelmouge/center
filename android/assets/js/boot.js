@@ -28,7 +28,28 @@
     try { state.student = JSON.parse(read(KEY_STUDENT) || 'null'); } catch (e) { state.student = null; }
     try { state.center = JSON.parse(read(KEY_CENTER) || 'null'); } catch (e) { state.center = null; }
 
+    // An install from before the center list keeps working: the center it is
+    // signed into becomes the first row of the list.
+    if (state.server && state.token) {
+      SM.centers.remember({
+        server: state.server,
+        name: (state.center || {}).name || '',
+        token: state.token,
+        student: state.student,
+        center: state.center
+      });
+    }
+
     $('login-form').onsubmit = doLogin;
+    $('center-name').onclick = function () { SM.openCenters(); };
+    $('centers-add').onclick = function () { $('centers').hidden = true; showLogin(''); };
+    $('centers-back').onclick = function () { SM.closeCenters(); };
+    $('centers-list').onclick = function (event) {
+      var node = event.target.closest ? event.target.closest('[data-open],[data-login]') : null;
+      if (!node) { return; }
+      if (node.hasAttribute('data-open')) { SM.pickCenter(node.getAttribute('data-open'), 'open'); return; }
+      SM.pickCenter(node.getAttribute('data-login'), 'login');
+    };
     $('logout-btn').onclick = function () { signOut('خرجت من الحساب.'); };
 
     // The exam screen's own buttons: start, next, previous, submit.

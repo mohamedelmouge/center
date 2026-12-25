@@ -96,7 +96,7 @@
       </div>
       <div class="topbar-text">
         <div class="topbar-name" id="me-name">—</div>
-        <div class="topbar-sub" id="center-name">—</div>
+        <div class="topbar-sub" id="center-name" role="button" tabindex="0" title="سناترك">—</div>
       </div>
     </div>
     <button id="logout-btn" class="icon-btn" type="button" title="خروج" aria-label="خروج">
@@ -136,6 +136,28 @@
   </nav>
 </section>
 
+<!-- ======================= the centers he signed into ======================= -->
+<section id="centers" class="login" hidden>
+  <div class="login-inner">
+    <div class="login-brand">
+      <div class="login-mark">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m12 3 8 4.5-8 4.5-8-4.5L12 3Z"/><path d="m4 12 8 4.5 8-4.5"/><path d="m4 16.5 8 4.5 8-4.5"/>
+        </svg>
+      </div>
+      <div>
+        <h1>سناترك</h1>
+        <p class="muted">اختار السنتر اللي عايز تفتحه</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="rows" id="centers-list"></div>
+      <button id="centers-add" class="btn block" type="button">سنتر تاني</button>
+      <button id="centers-back" class="btn block" type="button">رجوع</button>
+    </div>
+  </div>
+</section>
+
 <div id="toast" class="toast" hidden></div>
 
 <script src="shared/offline.js"></script>
@@ -145,6 +167,7 @@
 <script src="js/util.js"></script>
 <script src="shared/http.js"></script>
 <script src="js/device-data.js"></script>
+<script src="js/centers.js"></script>
 <script src="js/views.js"></script>
 <script src="js/updates.js"></script>
 <script src="js/videos.js"></script>
