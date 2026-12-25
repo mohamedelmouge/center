@@ -43,6 +43,16 @@ class TeacherAccountTests(TestCase):
         self.assertEqual(roles.role_of(self.user), roles.ROLE_TEACHER)
         self.assertEqual(roles.teacher_profile(self.user), self.teacher)
 
+    def test_a_teacher_keeps_the_subject_row_he_was_given(self):
+        other = Teacher.objects.create(name="أستاذة منى", subject=self.subject)
+        other.refresh_from_db()
+        self.assertEqual(other.subject_id, self.subject.pk)
+
+    def test_a_teacher_still_takes_his_subject_as_text(self):
+        other = Teacher.objects.create(name="أستاذ سيد", subject="فيزياء")
+        other.refresh_from_db()
+        self.assertEqual(other.subject.name, "فيزياء")
+
     def test_a_teacher_without_a_login_has_no_role(self):
         other = Teacher.objects.create(name="أستاذ بلا حساب")
         self.assertIsNone(other.user)

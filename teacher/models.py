@@ -36,8 +36,11 @@ class Teacher(models.Model):
 
     def __init__(self, *args, **kwargs):
         # A caller that passes the subject as text gets the row for it, so
-        # fixtures and the seed keep saying Teacher(subject="رياضيات").
-        subject = kwargs.pop("subject", None)
+        # fixtures and the seed keep saying Teacher(subject="رياضيات"). A real
+        # Subject row is left alone: it is the value the field expects.
+        subject = kwargs.get("subject")
+        if isinstance(subject, str):
+            kwargs.pop("subject")
         super().__init__(*args, **kwargs)
         if isinstance(subject, str) and subject.strip() and not self.subject_id:
             from groupe.models.subject import Subject
