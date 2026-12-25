@@ -25,8 +25,20 @@ DATABASES = {
                 "PRAGMA busy_timeout=20000"
             ),
         },
-    }
+    },
+    # The control file: the requests for a center and where each center's own
+    # file lives. It never holds a student, a payment or a login of a center.
+    "control": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": os.environ.get("SM_CONTROL_DB", str(BASE_DIR / "control.sqlite3")),
+        "OPTIONS": {"timeout": 20, "transaction_mode": "IMMEDIATE"},
+    },
 }
+
+# Where each approved center's own database file is kept.
+CENTERS_DIR = os.environ.get("SM_CENTERS_DIR", str(BASE_DIR / "centers"))
+
+DATABASE_ROUTERS = ["control.router.ControlRouter"]
 
 # Passwords are set by the center (manager or student), so they are checked here.
 AUTH_PASSWORD_VALIDATORS = [

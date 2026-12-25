@@ -10,8 +10,9 @@ from django.db import models
 
 
 def session_kind_to_other(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Payment = apps.get_model("payment", "Payment")
-    Payment.objects.filter(kind="session").update(kind="other")
+    Payment.objects.using(alias).filter(kind="session").update(kind="other")
 
 
 class Migration(migrations.Migration):

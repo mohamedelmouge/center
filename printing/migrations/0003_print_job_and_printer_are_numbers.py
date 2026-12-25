@@ -8,29 +8,31 @@ DOCUMENTS = {"": 1, "receipt": 2, "invoice": 3, "report": 4, "card": 5}
 
 
 def to_numbers(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Job = apps.get_model("printing", "PrintJob")
     Printer = apps.get_model("printing", "Printer")
     for text, number in JOB_STATUS.items():
-        Job.objects.filter(status=text).update(status=str(number))
+        Job.objects.using(alias).filter(status=text).update(status=str(number))
     for text, number in DOCUMENTS.items():
-        Job.objects.filter(document_type=text).update(document_type=str(number))
+        Job.objects.using(alias).filter(document_type=text).update(document_type=str(number))
     for text, number in PROTOCOLS.items():
-        Printer.objects.filter(protocol=text).update(protocol=str(number))
+        Printer.objects.using(alias).filter(protocol=text).update(protocol=str(number))
     for text, number in DOCUMENTS.items():
-        Printer.objects.filter(document_type=text).update(document_type=str(number))
+        Printer.objects.using(alias).filter(document_type=text).update(document_type=str(number))
 
 
 def to_text(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Job = apps.get_model("printing", "PrintJob")
     Printer = apps.get_model("printing", "Printer")
     for text, number in JOB_STATUS.items():
-        Job.objects.filter(status=str(number)).update(status=text)
+        Job.objects.using(alias).filter(status=str(number)).update(status=text)
     for text, number in DOCUMENTS.items():
-        Job.objects.filter(document_type=str(number)).update(document_type=text)
+        Job.objects.using(alias).filter(document_type=str(number)).update(document_type=text)
     for text, number in PROTOCOLS.items():
-        Printer.objects.filter(protocol=str(number)).update(protocol=text)
+        Printer.objects.using(alias).filter(protocol=str(number)).update(protocol=text)
     for text, number in DOCUMENTS.items():
-        Printer.objects.filter(document_type=str(number)).update(document_type=text)
+        Printer.objects.using(alias).filter(document_type=str(number)).update(document_type=text)
 
 
 class Migration(migrations.Migration):

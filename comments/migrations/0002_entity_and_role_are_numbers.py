@@ -7,19 +7,21 @@ ROLES = {"parent": 1, "center": 2}
 
 
 def to_numbers(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Comment = apps.get_model("comments", "Comment")
     for text, number in ENTITIES.items():
-        Comment.objects.filter(entity=text).update(entity=str(number))
+        Comment.objects.using(alias).filter(entity=text).update(entity=str(number))
     for text, number in ROLES.items():
-        Comment.objects.filter(author_role=text).update(author_role=str(number))
+        Comment.objects.using(alias).filter(author_role=text).update(author_role=str(number))
 
 
 def to_text(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Comment = apps.get_model("comments", "Comment")
     for text, number in ENTITIES.items():
-        Comment.objects.filter(entity=str(number)).update(entity=text)
+        Comment.objects.using(alias).filter(entity=str(number)).update(entity=text)
     for text, number in ROLES.items():
-        Comment.objects.filter(author_role=str(number)).update(author_role=text)
+        Comment.objects.using(alias).filter(author_role=str(number)).update(author_role=text)
 
 
 class Migration(migrations.Migration):

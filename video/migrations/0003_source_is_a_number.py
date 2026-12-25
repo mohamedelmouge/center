@@ -6,15 +6,17 @@ NUMBERS = {"youtube": 1, "file": 2, "link": 3}
 
 
 def to_numbers(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Video = apps.get_model("video", "Video")
     for text, number in NUMBERS.items():
-        Video.objects.filter(source=text).update(source=str(number))
+        Video.objects.using(alias).filter(source=text).update(source=str(number))
 
 
 def to_text(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Video = apps.get_model("video", "Video")
     for text, number in NUMBERS.items():
-        Video.objects.filter(source=str(number)).update(source=text)
+        Video.objects.using(alias).filter(source=str(number)).update(source=text)
 
 
 class Migration(migrations.Migration):

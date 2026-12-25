@@ -6,6 +6,7 @@ from django.urls import include, path
 urlpatterns = [
     path("", include("api.urls")),
     path("", include("assistant.urls")),
+    path("", include("control.urls")),
     path("", include("center.urls")),
     path("", include("manager.urls")),
     path("", include("money.urls")),

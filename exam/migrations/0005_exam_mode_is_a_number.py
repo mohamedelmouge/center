@@ -6,15 +6,17 @@ NUMBERS = {"manual": 1, "online": 2}
 
 
 def text_to_number(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Exam = apps.get_model("exam", "Exam")
     for text, number in NUMBERS.items():
-        Exam.objects.filter(mode=text).update(mode=str(number))
+        Exam.objects.using(alias).filter(mode=text).update(mode=str(number))
 
 
 def number_to_text(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Exam = apps.get_model("exam", "Exam")
     for text, number in NUMBERS.items():
-        Exam.objects.filter(mode=str(number)).update(mode=text)
+        Exam.objects.using(alias).filter(mode=str(number)).update(mode=text)
 
 
 class Migration(migrations.Migration):

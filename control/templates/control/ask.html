@@ -1,0 +1,25 @@
+{% extends "center/base.html" %}
+{% block heading %}طلب سنتر جديد{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="card" style="max-width:560px">
+    <div class="card-head"><h2>اطلب سنتر جديد</h2></div>
+    <div class="card-body">
+      {% if done %}
+        <div class="badge ok">تم إرسال الطلب. هيتواصل معاك صاحب البرنامج بعد المراجعة.</div>
+        <p class="small muted" style="margin-top:10px">مفيش سنتر اتcreation لحد ما الطلب يتقبل. لو اتقبل، هتاخد عنوان سنترك وحساب المدير.</p>
+      {% else %}
+        {% if error %}<div class="badge bad">{{ error }}</div>{% endif %}
+        <form method="post" class="stack">
+          {% csrf_token %}
+          <div class="field"><label>اسم السنتر</label><input type="text" name="name" required></div>
+          <div class="field"><label>اسمك</label><input type="text" name="owner_name" required></div>
+          <div class="field"><label>الموبايل</label><input type="text" name="phone" required dir="ltr"></div>
+          <div class="field"><label>ملاحظة (اختياري)</label><input type="text" name="note"></div>
+          <button class="btn btn-primary" type="submit">إرسال الطلب</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

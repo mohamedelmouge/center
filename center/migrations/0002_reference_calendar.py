@@ -19,20 +19,22 @@ MONTHS = [
 
 
 def seed(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Reference = apps.get_model("center", "Reference")
     for key, label, sort in WEEKDAYS:
-        Reference.objects.update_or_create(
+        Reference.objects.using(alias).update_or_create(
             kind="weekday", key=key, defaults={"label": label, "sort": sort}
         )
     for index, (key, label) in enumerate(MONTHS):
-        Reference.objects.update_or_create(
+        Reference.objects.using(alias).update_or_create(
             kind="month", key=key, defaults={"label": label, "sort": index}
         )
 
 
 def unseed(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Reference = apps.get_model("center", "Reference")
-    Reference.objects.filter(kind__in=["weekday", "month"]).delete()
+    Reference.objects.using(alias).filter(kind__in=["weekday", "month"]).delete()
 
 
 class Migration(migrations.Migration):

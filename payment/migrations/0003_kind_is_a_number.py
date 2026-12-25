@@ -6,15 +6,17 @@ NUMBERS = {"month": 1, "other": 2}
 
 
 def text_to_number(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Payment = apps.get_model("payment", "Payment")
     for text, number in NUMBERS.items():
-        Payment.objects.filter(kind=text).update(kind=str(number))
+        Payment.objects.using(alias).filter(kind=text).update(kind=str(number))
 
 
 def number_to_text(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Payment = apps.get_model("payment", "Payment")
     for text, number in NUMBERS.items():
-        Payment.objects.filter(kind=str(number)).update(kind=text)
+        Payment.objects.using(alias).filter(kind=str(number)).update(kind=text)
 
 
 class Migration(migrations.Migration):

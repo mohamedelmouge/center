@@ -6,15 +6,17 @@ NUMBERS = {"open": 1, "submitted": 2, "graded": 3}
 
 
 def text_to_number(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Attempt = apps.get_model("exam", "Attempt")
     for text, number in NUMBERS.items():
-        Attempt.objects.filter(status=text).update(status=str(number))
+        Attempt.objects.using(alias).filter(status=text).update(status=str(number))
 
 
 def number_to_text(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Attempt = apps.get_model("exam", "Attempt")
     for text, number in NUMBERS.items():
-        Attempt.objects.filter(status=str(number)).update(status=text)
+        Attempt.objects.using(alias).filter(status=str(number)).update(status=text)
 
 
 class Migration(migrations.Migration):

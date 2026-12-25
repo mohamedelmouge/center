@@ -9,19 +9,20 @@ from django.db import models
 
 
 def names_to_subjects(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Group = apps.get_model("groupe", "Group")
     Subject = apps.get_model("groupe", "Subject")
     seen = {}
-    for group in Group.objects.all().order_by("pk"):
+    for group in Group.objects.using(alias).all().order_by("pk"):
         text = " ".join((group.name or "").split())
         if not text:
             text = f"مادة {group.pk}"
         key = text.casefold()
         subject = seen.get(key)
         if subject is None:
-            subject = Subject.objects.filter(name__iexact=text).first()
+            subject = Subject.objects.using(alias).filter(name__iexact=text).first()
             if subject is None:
-                subject = Subject.objects.create(name=text)
+                subject = Subject.objects.using(alias).create(name=text)
             seen[key] = subject
         group.subject_id = subject.pk
         group.save(update_fields=["subject"])

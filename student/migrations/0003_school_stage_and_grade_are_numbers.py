@@ -6,19 +6,21 @@ STAGES = {"primary": 1, "prep": 2, "secondary": 3}
 
 
 def to_numbers(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Student = apps.get_model("student", "Student")
     for text, number in STAGES.items():
-        Student.objects.filter(school_stage=text).update(school_stage=str(number))
-    for student in Student.objects.exclude(school_grade=""):
+        Student.objects.using(alias).filter(school_stage=text).update(school_stage=str(number))
+    for student in Student.objects.using(alias).exclude(school_grade=""):
         text = str(student.school_grade or "").strip()
         student.school_grade = text if text.isdigit() else ""
         student.save(update_fields=["school_grade"])
 
 
 def to_text(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Student = apps.get_model("student", "Student")
     for text, number in STAGES.items():
-        Student.objects.filter(school_stage=str(number)).update(school_stage=text)
+        Student.objects.using(alias).filter(school_stage=str(number)).update(school_stage=text)
 
 
 class Migration(migrations.Migration):

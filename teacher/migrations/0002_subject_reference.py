@@ -5,15 +5,16 @@ from django.db import models
 
 
 def text_to_subject(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Teacher = apps.get_model("teacher", "Teacher")
     Subject = apps.get_model("groupe", "Subject")
-    for teacher in Teacher.objects.exclude(subject_text="").exclude(subject_text__isnull=True):
+    for teacher in Teacher.objects.using(alias).exclude(subject_text="").exclude(subject_text__isnull=True):
         text = " ".join((teacher.subject_text or "").split())
         if not text:
             continue
-        subject = Subject.objects.filter(name__iexact=text).first()
+        subject = Subject.objects.using(alias).filter(name__iexact=text).first()
         if subject is None:
-            subject = Subject.objects.create(name=text)
+            subject = Subject.objects.using(alias).create(name=text)
         teacher.subject_ref_id = subject.pk
         teacher.save(update_fields=["subject_ref"])
 

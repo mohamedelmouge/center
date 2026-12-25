@@ -7,11 +7,12 @@ from django.utils import timezone
 
 
 def give_existing_keys_a_deadline(apps, schema_editor):
+    alias = schema_editor.connection.alias
     """A key handed out before this change gets the same deadline as a new one."""
     ApiToken = apps.get_model("api", "ApiToken")
-    for row in ApiToken.objects.filter(expires_at__isnull=True):
+    for row in ApiToken.objects.using(alias).filter(expires_at__isnull=True):
         created = row.created_at or timezone.now()
-        ApiToken.objects.filter(pk=row.pk).update(expires_at=created + timedelta(days=30))
+        ApiToken.objects.using(alias).filter(pk=row.pk).update(expires_at=created + timedelta(days=30))
 
 
 class Migration(migrations.Migration):

@@ -6,15 +6,17 @@ NUMBERS = {"mcq": 1, "true_false": 2, "short": 3}
 
 
 def text_to_number(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Question = apps.get_model("exam", "Question")
     for text, number in NUMBERS.items():
-        Question.objects.filter(kind=text).update(kind=str(number))
+        Question.objects.using(alias).filter(kind=text).update(kind=str(number))
 
 
 def number_to_text(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Question = apps.get_model("exam", "Question")
     for text, number in NUMBERS.items():
-        Question.objects.filter(kind=str(number)).update(kind=text)
+        Question.objects.using(alias).filter(kind=str(number)).update(kind=text)
 
 
 class Migration(migrations.Migration):

@@ -3,25 +3,27 @@ import django.db.models.deletion
 
 
 def words_to_rows(apps, schema_editor):
+    alias = schema_editor.connection.alias
     """Every category the center already typed becomes a row he can rename."""
     Category = apps.get_model("money", "Category")
     for model_name, kind in (("Expense", 1), ("Revenue", 2)):
         Model = apps.get_model("money", model_name)
         names = (
-            Model.objects.exclude(legacy_category="")
+            Model.objects.using(alias).exclude(legacy_category="")
             .values_list("legacy_category", flat=True)
             .distinct()
         )
         for name in names:
-            row, _created = Category.objects.get_or_create(kind=kind, name=str(name).strip())
-            Model.objects.filter(legacy_category=name).update(category=row)
+            row, _created = Category.objects.using(alias).get_or_create(kind=kind, name=str(name).strip())
+            Model.objects.using(alias).filter(legacy_category=name).update(category=row)
 
 
 def rows_to_words(apps, schema_editor):
+    alias = schema_editor.connection.alias
     for model_name in ("Expense", "Revenue"):
         Model = apps.get_model("money", model_name)
-        for row in Model.objects.exclude(category__isnull=True).select_related("category"):
-            Model.objects.filter(pk=row.pk).update(legacy_category=row.category.name)
+        for row in Model.objects.using(alias).exclude(category__isnull=True).select_related("category"):
+            Model.objects.using(alias).filter(pk=row.pk).update(legacy_category=row.category.name)
 
 
 class Migration(migrations.Migration):

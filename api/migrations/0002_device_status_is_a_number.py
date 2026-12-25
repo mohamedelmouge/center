@@ -6,15 +6,17 @@ NUMBERS = {"pending": 1, "approved": 2, "revoked": 3}
 
 
 def to_numbers(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Device = apps.get_model("api", "Device")
     for text, number in NUMBERS.items():
-        Device.objects.filter(status=text).update(status=str(number))
+        Device.objects.using(alias).filter(status=text).update(status=str(number))
 
 
 def to_text(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Device = apps.get_model("api", "Device")
     for text, number in NUMBERS.items():
-        Device.objects.filter(status=str(number)).update(status=text)
+        Device.objects.using(alias).filter(status=str(number)).update(status=text)
 
 
 class Migration(migrations.Migration):

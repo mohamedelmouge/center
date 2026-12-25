@@ -6,15 +6,17 @@ NUMBERS = {"present": 1, "makeup": 2}
 
 
 def text_to_number(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Attendance = apps.get_model("attendance", "Attendance")
     for text, number in NUMBERS.items():
-        Attendance.objects.filter(status=text).update(status=number)
+        Attendance.objects.using(alias).filter(status=text).update(status=number)
 
 
 def number_to_text(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Attendance = apps.get_model("attendance", "Attendance")
     for text, number in NUMBERS.items():
-        Attendance.objects.filter(status=number).update(status=text)
+        Attendance.objects.using(alias).filter(status=number).update(status=text)
 
 
 class Migration(migrations.Migration):

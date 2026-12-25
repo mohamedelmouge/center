@@ -7,19 +7,21 @@ STATUSES = {"draft": 1, "published": 2, "stopped": 3}
 
 
 def to_numbers(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Row = apps.get_model("announcement", "Announcement")
     for text, number in AUDIENCES.items():
-        Row.objects.filter(audience=text).update(audience=str(number))
+        Row.objects.using(alias).filter(audience=text).update(audience=str(number))
     for text, number in STATUSES.items():
-        Row.objects.filter(status=text).update(status=str(number))
+        Row.objects.using(alias).filter(status=text).update(status=str(number))
 
 
 def to_text(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Row = apps.get_model("announcement", "Announcement")
     for text, number in AUDIENCES.items():
-        Row.objects.filter(audience=str(number)).update(audience=text)
+        Row.objects.using(alias).filter(audience=str(number)).update(audience=text)
     for text, number in STATUSES.items():
-        Row.objects.filter(status=str(number)).update(status=text)
+        Row.objects.using(alias).filter(status=str(number)).update(status=text)
 
 
 class Migration(migrations.Migration):

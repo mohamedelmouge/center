@@ -12,6 +12,7 @@ INSTALLED_APPS = [
     "attendance",
     "barcode",
     "center",
+    "control",
     "exam",
     "groupe",
     "manager",

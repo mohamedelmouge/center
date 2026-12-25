@@ -1,0 +1,55 @@
+{% extends "center/base.html" %}
+{% block heading %}إدارة السناتر{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="card">
+    <div class="card-head"><h2>طلبات منتظرة</h2><span class="sub">{{ pending|length }}</span></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>السنتر</th><th>صاحبه</th><th>الموبايل</th><th>الطلب</th><th></th></tr></thead>
+        <tbody>
+        {% for row in pending %}
+          <tr>
+            <td>{{ row.name }}{% if row.note %}<div class="small muted">{{ row.note }}</div>{% endif %}</td>
+            <td>{{ row.owner_name }}</td>
+            <td class="num" dir="ltr">{{ row.phone }}</td>
+            <td class="num">{{ row.created_at|date:"Y-m-d H:i" }}</td>
+            <td><div class="row" style="gap:6px">
+              <form class="inline" method="post" action="{% url 'control_approve' row.pk %}" onsubmit="return confirm('إنشاء سنتر جديد لـ {{ row.name }}؟');">
+                {% csrf_token %}<button class="btn btn-sm btn-primary" type="submit">موافقة</button>
+              </form>
+              <form class="inline" method="post" action="{% url 'control_reject' row.pk %}">
+                {% csrf_token %}<button class="btn btn-sm btn-danger" type="submit">رفض</button>
+              </form>
+            </div></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5"><div class="empty">مفيش طلبات منتظرة.</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>السناتر</h2><span class="sub">{{ centers|length }} سنتر</span></div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>السنتر</th><th>العنوان</th><th>حساب المدير</th><th>حجم الملف</th></tr></thead>
+        <tbody>
+        {% for row in centers %}
+          <tr>
+            <td>{{ row.name }}</td>
+            <td class="small" dir="ltr">/c/{{ row.slug }}/</td>
+            <td class="small">{{ row.owner_username }}</td>
+            <td class="num">{{ row.size_label }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4"><div class="empty">مفيش سناتر لسه.</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

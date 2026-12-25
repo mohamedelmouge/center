@@ -16,15 +16,16 @@ from django.db import migrations
 
 
 def carry_prices_to_subjects(apps, schema_editor):
+    alias = schema_editor.connection.alias
     Group = apps.get_model("groupe", "Group")
     Student = apps.get_model("student", "Student")
     Enrollment = apps.get_model("student", "Enrollment")
 
-    for group in Group.objects.all():
+    for group in Group.objects.using(alias).all():
         if group.monthly_fee:
             continue
-        fees = [row.monthly_fee for row in Student.objects.filter(group=group) if row.monthly_fee]
-        fees += [row.fee for row in Enrollment.objects.filter(group=group, fee__isnull=False) if row.fee]
+        fees = [row.monthly_fee for row in Student.objects.using(alias).filter(group=group) if row.monthly_fee]
+        fees += [row.fee for row in Enrollment.objects.using(alias).filter(group=group, fee__isnull=False) if row.fee]
         if fees:
             group.monthly_fee = Counter(fees).most_common(1)[0][0]
             group.save(update_fields=["monthly_fee"])
