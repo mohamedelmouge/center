@@ -47,7 +47,11 @@ from center.services.format import currency
 from center.services.format import format_money
 from center.services.school import SchoolMismatch
 from center.services.school import clean_school
+from center.services.school import clean_school
+from center.services.school import grade_number
 from center.services.school import school_grade_options
+from center.services.school import stage_code
+from center.services.school import stage_number
 from center.services.school import school_match
 from exam.services import student_average
 from exam.services import student_grade_rows

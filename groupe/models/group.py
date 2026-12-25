@@ -1,4 +1,4 @@
-from center.choices import SCHOOL_GRADES, SCHOOL_STAGE_CHOICES
+from center.choices import SCHOOL_GRADES, SCHOOL_STAGE_CHOICES, SCHOOL_STAGE_CODES, SCHOOL_STAGE_NUMBERS
 from decimal import Decimal
 from django.db import models
 
@@ -56,16 +56,16 @@ class Group(models.Model):
         help_text="بيتحط في باركود الطالب بعد #، مثال 1001#G3. حروف وأرقام إنجليزي، من غير #.",
     )
     stage = models.ForeignKey("center.Stage", verbose_name="المرحلة", on_delete=models.SET_NULL, null=True, blank=True)
-    school_stage = models.CharField(
+    school_stage = models.PositiveSmallIntegerField(
         "المرحلة الدراسية",
-        max_length=10,
         choices=SCHOOL_STAGE_CHOICES,
+        null=True,
         blank=True,
         help_text="ابتدائي / إعدادي / ثانوي. اختيارية.",
     )
-    school_grade = models.CharField(
+    school_grade = models.PositiveSmallIntegerField(
         "السنة الدراسية",
-        max_length=2,
+        null=True,
         blank=True,
         help_text="السنة جوه المرحلة: 1 لـ6 في الابتدائي، و1 لـ3 في الإعدادي والثانوي.",
     )
@@ -88,11 +88,22 @@ class Group(models.Model):
     def __init__(self, *args, **kwargs):
         # A caller that passes a name gets the subject row for it, so code and
         # fixtures keep saying ``Group(name="رياضيات")`` while the table stores
-        # the number.
+        # the number. The stage and year take the word too.
         name = kwargs.pop("name", None)
+        if isinstance(kwargs.get("school_stage"), str):
+            text = kwargs["school_stage"].strip()
+            kwargs["school_stage"] = SCHOOL_STAGE_NUMBERS.get(text) or (int(text) if text.isdigit() else None)
+        if isinstance(kwargs.get("school_grade"), str):
+            text = str(kwargs["school_grade"]).strip()
+            kwargs["school_grade"] = int(text) if text.isdigit() else None
         super().__init__(*args, **kwargs)
         if name is not None and not self.subject_id:
             self.subject = Subject.for_name(name)
+
+    @property
+    def school_stage_code(self):
+        """The word the app uses for the stored stage number."""
+        return SCHOOL_STAGE_CODES.get(self.school_stage, "")
 
     @property
     def name(self):
@@ -138,6 +149,14 @@ class Group(models.Model):
         return f"G{number}"
 
     def save(self, *args, **kwargs):
+        # A stage or year set as text on the way in becomes the number that is
+        # stored, so no caller has to know the dictionary.
+        if isinstance(self.school_stage, str):
+            text = self.school_stage.strip()
+            self.school_stage = SCHOOL_STAGE_NUMBERS.get(text) or (int(text) if text.isdigit() else None)
+        if isinstance(self.school_grade, str):
+            text = self.school_grade.strip()
+            self.school_grade = int(text) if text.isdigit() else None
         # Every group needs a code, because every card barcode ends with one.
         if not self.code:
             self.code = Group.next_code()

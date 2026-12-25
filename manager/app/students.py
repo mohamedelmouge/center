@@ -101,9 +101,9 @@ def _student_from_body(body, instance=None):
     if paid_through and not MONTH_RE.match(paid_through):
         raise ValueError("الشهر المدفوع لازم يكون بالشكل 2026-12")
 
-    raw_stage = str(body.get("school_stage", instance.school_stage if instance else "") or "").strip()
-    raw_grade = str(body.get("school_grade", instance.school_grade if instance else "") or "").strip()
-    if raw_stage and raw_stage not in dict(Student.SCHOOL_STAGE_CHOICES):
+    raw_stage = body.get("school_stage", instance.school_stage if instance else None)
+    raw_grade = body.get("school_grade", instance.school_grade if instance else None)
+    if raw_stage not in (None, "") and services.stage_number(raw_stage) is None:
         raise ValueError("المرحلة الدراسية غير صحيحة")
     school_stage, school_grade = services.clean_school(raw_stage, raw_grade)
     if raw_grade and not school_grade:
@@ -184,11 +184,11 @@ def students(request):
         rows = rows.filter(
             Q(group_id__in=scoped) | Q(enrollments__group_id__in=scoped)
         ).distinct()
-    stage_filter = str(request.GET.get("school_stage") or "").strip()
-    grade_filter = str(request.GET.get("school_grade") or "").strip()
-    if stage_filter in dict(Student.SCHOOL_STAGE_CHOICES):
+    stage_filter = services.stage_number(request.GET.get("school_stage"))
+    grade_filter = services.grade_number(stage_filter, request.GET.get("school_grade"))
+    if stage_filter is not None:
         rows = rows.filter(school_stage=stage_filter)
-        if grade_filter:
+        if grade_filter is not None:
             rows = rows.filter(school_grade=grade_filter)
     if query:
         rows = rows.filter(

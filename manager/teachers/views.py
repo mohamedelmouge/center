@@ -52,16 +52,18 @@ def teacher_delete(request, pk):
 
 def _filter_school(rows, stage, grade):
     """Rows whose student is in this stage/grade; no filter when both are empty."""
-    if not stage:
+    wanted_stage = services.stage_number(stage)
+    if wanted_stage is None:
         return rows
+    wanted_grade = services.grade_number(wanted_stage, grade)
     kept = []
     for row in rows:
         student = row.get("student")
         if student is None:
             continue
-        if student.school_stage != stage:
+        if student.school_stage != wanted_stage:
             continue
-        if grade and student.school_grade != grade:
+        if wanted_grade is not None and student.school_grade != wanted_grade:
             continue
         kept.append(row)
     return kept

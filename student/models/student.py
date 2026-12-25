@@ -1,27 +1,28 @@
-from center.choices import SCHOOL_GRADES, SCHOOL_STAGE_CHOICES
+from center.choices import SCHOOL_GRADES, SCHOOL_STAGE_CHOICES, SCHOOL_STAGE_CODES, SCHOOL_STAGE_NUMBERS
 from decimal import Decimal
 from django.conf import settings
 from django.db import models
 
 
 class Student(models.Model):
-    STAGE_PRIMARY = "primary"
-    STAGE_PREP = "prep"
-    STAGE_SECONDARY = "secondary"
+    # Numbers in the database; the words come from center/labels.json.
+    STAGE_PRIMARY = 1
+    STAGE_PREP = 2
+    STAGE_SECONDARY = 3
     SCHOOL_STAGE_CHOICES = SCHOOL_STAGE_CHOICES
 
     code = models.CharField("الكود", max_length=30, unique=True)
     name = models.CharField("الاسم", max_length=120)
-    school_stage = models.CharField(
+    school_stage = models.PositiveSmallIntegerField(
         "المرحلة الدراسية",
-        max_length=10,
         choices=SCHOOL_STAGE_CHOICES,
+        null=True,
         blank=True,
         help_text="ابتدائي / إعدادي / ثانوي. اختيارية، والطلاب القدام بيفضلوا فاضيين.",
     )
-    school_grade = models.CharField(
+    school_grade = models.PositiveSmallIntegerField(
         "السنة الدراسية",
-        max_length=2,
+        null=True,
         blank=True,
         help_text="السنة جوه المرحلة: 1 لـ6 في الابتدائي، و1 لـ3 في الإعدادي والثانوي.",
     )
@@ -48,6 +49,22 @@ class Student(models.Model):
 
     def __str__(self):
         return self.name
+
+    def __init__(self, *args, **kwargs):
+        # Callers that still say school_stage="secondary" / school_grade="3" get
+        # the numbers for them.
+        if "school_stage" in kwargs and isinstance(kwargs["school_stage"], str):
+            text = kwargs["school_stage"].strip()
+            kwargs["school_stage"] = SCHOOL_STAGE_NUMBERS.get(text) or (int(text) if text.isdigit() else None)
+        if "school_grade" in kwargs and isinstance(kwargs["school_grade"], str):
+            text = kwargs["school_grade"].strip()
+            kwargs["school_grade"] = int(text) if text.isdigit() else None
+        super().__init__(*args, **kwargs)
+
+    @property
+    def school_stage_code(self):
+        """The word the app uses for the stored stage number."""
+        return SCHOOL_STAGE_CODES.get(self.school_stage, "")
 
     def school_grade_label(self):
         """The grade's name inside its stage, or empty when not set."""
@@ -101,6 +118,12 @@ class Student(models.Model):
         safety net for a client built before subjects existed, so a student it
         adds is never invisible on the group's own screen.
         """
+        if isinstance(self.school_stage, str):
+            text = self.school_stage.strip()
+            self.school_stage = SCHOOL_STAGE_NUMBERS.get(text) or (int(text) if text.isdigit() else None)
+        if isinstance(self.school_grade, str):
+            text = self.school_grade.strip()
+            self.school_grade = int(text) if text.isdigit() else None
         super().save(*args, **kwargs)
         if not self.group_id:
             return

@@ -4,6 +4,7 @@ from django.forms import inlineformset_factory
 from center import services
 from center.models.reference import Reference
 from center.choices import SCHOOL_STAGE_CHOICES
+from center.choices import stage_values
 from groupe.models.group import Group
 from groupe.models.schedule import Schedule
 from groupe.models.subject import Subject
@@ -48,19 +49,29 @@ class GroupForm(forms.ModelForm):
             "monthly_fee": "الاشتراك الشهري للمادة. ده الرقم الوحيد اللي بيحدد فلوس المادة.",
         }
 
-    school_grade = forms.ChoiceField(
+    school_stage = forms.TypedChoiceField(
+        label="المرحلة الدراسية",
+        required=False,
+        choices=[],
+        coerce=lambda value: services.stage_number(value),
+        empty_value=None,
+    )
+    school_grade = forms.TypedChoiceField(
         label="السنة الدراسية",
         required=False,
         choices=[],
+        coerce=int,
+        empty_value=None,
         help_text="اختار المرحلة الأول، والسنة بتظهر جواها.",
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["name"].initial = self.instance.name if self.instance.pk else ""
+        self.fields["school_stage"].choices = [("", "— من غير مرحلة —")] + stage_values()
         grouped = []
-        for value, label in SCHOOL_STAGE_CHOICES:
-            grouped.append((label, services.school_grade_options(value)))
+        for number, label in SCHOOL_STAGE_CHOICES:
+            grouped.append((label, services.school_grade_options(number)))
         self.fields["school_grade"].choices = [("", "— من غير سنة —")] + grouped
         if not self.instance.pk:
             # A new class must say its stage and year too, otherwise no student

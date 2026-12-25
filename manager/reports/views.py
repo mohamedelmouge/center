@@ -4,13 +4,15 @@ from center import services
 from attendance.models.attendance import Attendance
 from student.models.student import Student
 from manager.teachers.views import _by_school
+from center.choices import stage_values
 from manager.teachers.views import _filter_school
 
 def reports_page(request):
     key = services.month_key(request.GET.get("month") or None)
-    school_stage = str(request.GET.get("school_stage") or "").strip()
-    school_grade = str(request.GET.get("school_grade") or "").strip()
-    if school_stage not in dict(Student.SCHOOL_STAGE_CHOICES):
+    # the page sends the word for a stage; the rows store the number
+    school_stage = services.stage_number(request.GET.get("school_stage"))
+    school_grade = services.grade_number(school_stage, request.GET.get("school_grade"))
+    if school_stage is None:
         school_stage, school_grade = "", ""
     revenue = services.revenue_of(key)
     expenses = services.expenses_of(key)
@@ -25,7 +27,7 @@ def reports_page(request):
         "unpaid": _filter_school(services.unpaid_rows(key), school_stage, school_grade),
         "school_stage": school_stage,
         "school_grade": school_grade,
-        "school_stage_choices": Student.SCHOOL_STAGE_CHOICES,
+        "school_stage_choices": stage_values(),
         "school_grade_choices": services.school_grade_options(school_stage),
         "by_school": _by_school(key),
         "rate": services.attendance_rate(key),

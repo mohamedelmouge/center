@@ -32,10 +32,10 @@ class SchoolChoiceTests(TestCase):
         self.assertEqual(services.school_grade_options(""), [])
 
     def test_a_year_that_does_not_fit_its_stage_is_dropped(self):
-        self.assertEqual(services.clean_school("prep", "5"), ("prep", ""))
-        self.assertEqual(services.clean_school("secondary", "3"), ("secondary", "3"))
-        self.assertEqual(services.clean_school("", "3"), ("", ""))
-        self.assertEqual(services.clean_school("nonsense", "1"), ("", ""))
+        self.assertEqual(services.clean_school("prep", "5"), (2, None))
+        self.assertEqual(services.clean_school("secondary", "3"), (3, 3))
+        self.assertEqual(services.clean_school("", "3"), (None, None))
+        self.assertEqual(services.clean_school("nonsense", "1"), (None, None))
 
 
 class StudentSchoolFormTests(TestCase):
@@ -61,8 +61,8 @@ class StudentSchoolFormTests(TestCase):
         response = self.post(school_stage="secondary", school_grade="2")
         self.assertEqual(response.status_code, 302)
         student = Student.objects.get(code="1001")
-        self.assertEqual(student.school_stage, "secondary")
-        self.assertEqual(student.school_grade, "2")
+        self.assertEqual(student.school_stage, Student.STAGE_SECONDARY)
+        self.assertEqual(student.school_grade, 2)
         self.assertEqual(student.school_label(), "الثانية الثانوي")
 
     def test_a_year_outside_the_stage_is_refused(self):
@@ -84,7 +84,7 @@ class StudentSchoolFormTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         old.refresh_from_db()
-        self.assertEqual((old.school_stage, old.school_grade), ("", ""))
+        self.assertEqual((old.school_stage, old.school_grade), (None, None))
 
     def test_the_form_shows_the_stage_before_the_year(self):
         body = self.client.get(reverse("student_new")).content.decode()
@@ -129,7 +129,7 @@ class GroupSchoolFormTests(TestCase):
         self.post(school_stage="secondary", school_grade="1")
         group = Group.objects.get(name="مجموعة أ")
         self.assertEqual(group.stage_id, self.stage.pk)     # nothing moved
-        self.assertEqual(group.school_stage, "secondary")
+        self.assertEqual(group.school_stage, 3)
 
 
 class StudentSchoolApiTests(ManagerApiBase):

@@ -1,8 +1,35 @@
 from center.choices import SCHOOL_GRADES
+from center.choices import SCHOOL_STAGE_CODES
+from center.choices import SCHOOL_STAGE_NUMBERS
+
+
+def stage_number(value):
+    """The stage's number from a number or from the word the app sends."""
+    if value in (None, ""):
+        return None
+    if isinstance(value, int):
+        return value if value in SCHOOL_GRADES else None
+    text = str(value).strip()
+    if text.isdigit():
+        return int(text) if int(text) in SCHOOL_GRADES else None
+    return SCHOOL_STAGE_NUMBERS.get(text)
+
+
+def grade_number(stage, value):
+    """The year's number, only when the stage has that year."""
+    if value in (None, "") or stage is None:
+        return None
+    text = str(value).strip()
+    if not text.isdigit():
+        return None
+    number = int(text)
+    allowed = [grade for grade, _label in SCHOOL_GRADES.get(stage, [])]
+    return number if number in allowed else None
+
 
 def school_grade_options(stage):
     """The grades inside a stage: 1-6 for primary, 1-3 for prep and secondary."""
-    return list(SCHOOL_GRADES.get(stage, []))
+    return list(SCHOOL_GRADES.get(stage_number(stage), []))
 
 
 def clean_school(stage, grade):
@@ -12,13 +39,10 @@ def clean_school(stage, grade):
     none), so a grade that does not fit its stage is dropped instead of raising:
     the row keeps its stage and the year goes back to empty.
     """
-    stage = (stage or "").strip()
-    grade = str(grade or "").strip()
-    if stage not in SCHOOL_GRADES:
-        return "", ""
-    if grade and grade not in [value for value, _label in SCHOOL_GRADES[stage]]:
-        return stage, ""
-    return stage, grade
+    number = stage_number(stage)
+    if number is None:
+        return None, None
+    return number, grade_number(number, grade)
 
 
 class SchoolMismatch(Exception):
@@ -38,8 +62,8 @@ def school_match(student, group):
     existed before these two fields were added keep working, and the message
     says which side still needs its stage and year filled in.
     """
-    s_stage, s_grade = clean_school(getattr(student, "school_stage", ""), getattr(student, "school_grade", ""))
-    g_stage, g_grade = clean_school(getattr(group, "school_stage", ""), getattr(group, "school_grade", ""))
+    s_stage, s_grade = clean_school(getattr(student, "school_stage", None), getattr(student, "school_grade", None))
+    g_stage, g_grade = clean_school(getattr(group, "school_stage", None), getattr(group, "school_grade", None))
     if not s_stage or not s_grade:
         missing = "المرحلة الدراسية والسنة" if not s_stage else "السنة الدراسية"
         return True, f"{student.name}: {missing} مش متسجلة، فاتضم من غير مطابقة — كمّل بيانات الطالب."
@@ -63,3 +87,8 @@ def school_match(student, group):
             "مينفعش يضم إلا لو المرحلة والسنة زي بعض."
         )
     return True, ""
+
+
+def stage_code(value):
+    """The word the app uses for a stored stage number."""
+    return SCHOOL_STAGE_CODES.get(stage_number(value), "")

@@ -3,6 +3,7 @@ from django.core.validators import RegexValidator
 
 from center import services
 from center.choices import SCHOOL_GRADES
+from center.choices import stage_values
 from groupe.models.group import Group
 from student.models.student import Student
 
@@ -17,10 +18,19 @@ class StudentForm(forms.ModelForm):
         widget=forms.CheckboxSelectMultiple,
         help_text="اختار كل المواد اللي الطالب بيحضرها. المادة الأساسية بتتضاف لوحدها.",
     )
-    school_grade = forms.ChoiceField(
+    school_stage = forms.TypedChoiceField(
+        label="المرحلة الدراسية",
+        required=False,
+        choices=[],
+        coerce=lambda value: services.stage_number(value),
+        empty_value=None,
+    )
+    school_grade = forms.TypedChoiceField(
         label="السنة الدراسية",
         required=False,
         choices=[],
+        coerce=int,
+        empty_value=None,
         help_text="اختار المرحلة الأول، والسنة بتظهر جواها.",
     )
 
@@ -46,9 +56,10 @@ class StudentForm(forms.ModelForm):
         self.fields["group"].empty_label = "— من غير مادة أساسية —"
         # The year choices are grouped by stage, so the page can show only the
         # years of the stage he picked; the server checks the pair on save.
+        self.fields["school_stage"].choices = [("", "— من غير مرحلة —")] + stage_values()
         grouped = []
-        for value, label in Student.SCHOOL_STAGE_CHOICES:
-            grouped.append((label, services.school_grade_options(value)))
+        for number, label in Student.SCHOOL_STAGE_CHOICES:
+            grouped.append((label, services.school_grade_options(number)))
         self.fields["school_grade"].choices = [("", "— من غير سنة —")] + grouped
         if not self.instance.pk:
             # A new student must say his stage and year: the class he joins has
