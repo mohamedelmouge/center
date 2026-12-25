@@ -60,6 +60,7 @@ from groupe.services import add_to_group
 from groupe.services import attendance_map
 from groupe.services import enrolled_count
 from groupe.services import enrolled_students
+from groupe.services import group_overview
 from groupe.services import group_stats
 from groupe.services import groups_today
 from groupe.services import is_enrolled

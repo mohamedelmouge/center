@@ -60,6 +60,45 @@
     </div>
   </div>
 
+
+  <div class="card">
+    <div class="card-head"><h2>التصنيفات</h2><span class="sub">اللي بتتكتب هنا هي اللي بتظهر في القوايم</span></div>
+    <div class="card-body">
+      <div class="form-grid cols-2">
+                <div>
+          <h3 style="margin:0 0 8px;font-size:13px">تصنيفات المصروفات</h3>
+          {% for row in categories.expense %}
+            <form class="row" method="post" action="{% url 'category_save' %}" style="gap:6px;margin-bottom:6px">
+              {% csrf_token %}<input type="hidden" name="category_id" value="{{ row.pk }}"><input type="hidden" name="kind" value="expense">
+              <input type="text" name="name" value="{{ row.name }}" style="flex:1">
+              <button class="btn btn-sm" type="submit">تعديل</button>
+            </form>
+          {% empty %}<div class="small muted">مفيش تصنيفات لسه.</div>{% endfor %}
+          <form class="row" method="post" action="{% url 'category_save' %}" style="gap:6px;margin-top:10px">
+            {% csrf_token %}<input type="hidden" name="kind" value="expense">
+            <input type="text" name="name" placeholder="تصنيف مصروف جديد" style="flex:1">
+            <button class="btn btn-sm btn-primary" type="submit">إضافة</button>
+          </form>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px;font-size:13px">تصنيفات الإيرادات</h3>
+          {% for row in categories.revenue %}
+            <form class="row" method="post" action="{% url 'category_save' %}" style="gap:6px;margin-bottom:6px">
+              {% csrf_token %}<input type="hidden" name="category_id" value="{{ row.pk }}"><input type="hidden" name="kind" value="revenue">
+              <input type="text" name="name" value="{{ row.name }}" style="flex:1">
+              <button class="btn btn-sm" type="submit">تعديل</button>
+            </form>
+          {% empty %}<div class="small muted">مفيش تصنيفات لسه.</div>{% endfor %}
+          <form class="row" method="post" action="{% url 'category_save' %}" style="gap:6px;margin-top:10px">
+            {% csrf_token %}<input type="hidden" name="kind" value="revenue">
+            <input type="text" name="name" placeholder="تصنيف إيراد جديد" style="flex:1">
+            <button class="btn btn-sm btn-primary" type="submit">إضافة</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="card">
     <div class="card-head"><h2>المصروفات</h2><span class="sub">{% money expenses.total %}</span></div>
     <div class="card-body tight table-wrap">

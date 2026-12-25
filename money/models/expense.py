@@ -6,12 +6,32 @@ class Expense(models.Model):
     date = models.DateField("التاريخ")
     title = models.CharField("البيان", max_length=120)
     amount = models.DecimalField("المبلغ", max_digits=10, decimal_places=2, default=Decimal("0"))
-    category = models.CharField("التصنيف", max_length=60, blank=True)
+    category = models.ForeignKey(
+        "money.Category",
+        verbose_name="التصنيف",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="expenses",
+    )
 
     class Meta:
         ordering = ("-date", "-id")
         verbose_name = "مصروف"
         verbose_name_plural = "المصروفات"
 
+    def __init__(self, *args, **kwargs):
+        # A caller that still names a category in words gets (or creates) its row.
+        category = kwargs.get("category")
+        if isinstance(category, str):
+            from money.models.category import Category
+
+            kwargs["category"] = Category.for_name(category, Category.KIND_EXPENSE)
+        super().__init__(*args, **kwargs)
+
     def __str__(self):
         return self.title
+
+    @property
+    def category_name(self):
+        return self.category.name if self.category_id else ""

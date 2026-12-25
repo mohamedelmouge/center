@@ -1,8 +1,10 @@
+from django.db.models import Count
 from django.db.models import Min
 
 from attendance.models.attendance import Attendance
 from center.models.reference import Reference
 from groupe.models.group import Group
+from groupe.models.schedule import Schedule
 from student.models.enrollment import Enrollment
 from student.models.student import Student
 from api.models.session import Session
@@ -114,6 +116,52 @@ def groups_today(day=None):
         .select_related("teacher", "stage")
         .order_by("lesson_time", "name")
     )
+
+
+def group_overview(day=None):
+    """The classes screen in one pass: size, today's attendance and lessons.
+
+    One query per question for the whole screen instead of a handful per card.
+    """
+    day = today() if day is None else day
+    groups = list(
+        Group.objects.select_related("subject", "stage", "teacher").order_by("subject__name", "code")
+    )
+    sizes = {
+        row["group_id"]: row["total"]
+        for row in Enrollment.objects.filter(active=True, group__in=groups)
+        .values("group_id")
+        .annotate(total=Count("id"))
+    }
+    present = {
+        row["group_id"]: row["total"]
+        for row in Attendance.objects.filter(group__in=groups, date=day)
+        .values("group_id")
+        .annotate(total=Count("id"))
+    }
+    lessons = {}
+    for row in (
+        Schedule.objects.filter(group__in=groups)
+        .select_related("weekday")
+        .order_by("weekday__sort", "time")
+    ):
+        lessons.setdefault(row.group_id, []).append(row)
+    rows = []
+    for group in groups:
+        total = sizes.get(group.pk, 0)
+        here = present.get(group.pk, 0)
+        group_lessons = lessons.get(group.pk, [])
+        times = [row.time for row in group_lessons if row.time]
+        rows.append(
+            {
+                "group": group,
+                "stats": {"total": total, "present": here, "absent": max(0, total - here)},
+                "students": total,
+                "days": "، ".join(row.weekday.label for row in group_lessons),
+                "time": min(times) if times else None,
+            }
+        )
+    return rows
 
 
 def group_stats(group, day=None):

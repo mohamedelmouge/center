@@ -13,6 +13,7 @@ from exam.models.exam import Exam
 from exam.models.grade import Grade
 from groupe.models.group import Group
 from groupe.models.schedule import Schedule
+from money.models.category import Category
 from money.models.expense import Expense
 from payment.models.payment import Payment
 from money.models.revenue import Revenue
@@ -143,10 +144,10 @@ def load_demo_data():
     for student, score in zip(groups[0].students.all(), [17, 19, 12, 15, 20]):
         Grade.objects.create(exam=exam, student=student, score=Decimal(score))
 
-    Expense.objects.create(date=today.replace(day=1), title="إيجار القاعة", amount=Decimal(1200), category="إيجار")
-    Expense.objects.create(date=today.replace(day=5), title="طباعة مذكرات", amount=Decimal(420), category="مستلزمات")
-    Expense.objects.create(date=today.replace(day=8), title="كهرباء ومياه", amount=Decimal(610), category="فواتير")
-    Revenue.objects.create(date=today.replace(day=2), title="بيع مذكرة الرياضيات", amount=Decimal(300), category="مذكرات")
+    Expense.objects.create(date=today.replace(day=1), title="إيجار القاعة", amount=Decimal(1200), category=Category.for_name("إيجار", Category.KIND_EXPENSE))
+    Expense.objects.create(date=today.replace(day=5), title="طباعة مذكرات", amount=Decimal(420), category=Category.for_name("مستلزمات", Category.KIND_EXPENSE))
+    Expense.objects.create(date=today.replace(day=8), title="كهرباء ومياه", amount=Decimal(610), category=Category.for_name("فواتير", Category.KIND_EXPENSE))
+    Revenue.objects.create(date=today.replace(day=2), title="بيع مذكرة الرياضيات", amount=Decimal(300), category=Category.for_name("مذكرات", Category.KIND_REVENUE))
 
     accounts = 0
     for student in students:

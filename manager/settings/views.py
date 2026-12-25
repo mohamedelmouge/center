@@ -218,6 +218,9 @@ def backup(request):
                     item[field] = cell.isoformat()
                 elif isinstance(cell, Decimal):
                     item[field] = str(cell)
+                elif cell is not None and hasattr(cell, "pk"):
+                    # a row that became a table (a category) exports as its word
+                    item[field] = str(cell)
     response = HttpResponse(
         json.dumps(payload, ensure_ascii=False, indent=2), content_type="application/json; charset=utf-8"
     )

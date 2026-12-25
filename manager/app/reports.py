@@ -44,7 +44,7 @@ def reports(request):
                         "id": row.pk,
                         "date": _date_payload(row.date),
                         "title": row.title,
-                        "category": row.category,
+                        "category": row.category_name,
                         "amount": _money(row.amount),
                     }
                     for row in expenses["rows"][:MAX_LIST]

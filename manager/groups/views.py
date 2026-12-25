@@ -35,17 +35,7 @@ def group_enroll(request, pk):
 
 
 def groups_page(request):
-    day = services.today()
-    rows = []
-    for group in Group.objects.select_related("teacher__subject", "subject", "stage").prefetch_related("schedule__weekday"):
-        rows.append(
-            {
-                "group": group,
-                "stats": services.group_stats(group, day),
-                "days": "، ".join(group.weekday_labels()),
-                "students": services.enrolled_count(group),
-            }
-        )
+    rows = services.group_overview(services.today())
     return render(request, "manager/groups/groups.html", {"rows": rows})
 
 

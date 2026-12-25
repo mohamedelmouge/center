@@ -59,6 +59,7 @@ FIELD_KINDS = {
     "comments.comment.author_role": "comment_author_role",
     "announcement.announcement.audience": "announcement_audience",
     "announcement.announcement.status": "announcement_status",
+    "money.category.kind": "money_kind",
     "groupe.group.school_stage": "school_stage",
     "student.student.school_stage": "school_stage",
 }

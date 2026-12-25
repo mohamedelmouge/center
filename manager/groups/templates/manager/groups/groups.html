@@ -14,7 +14,7 @@
       <div class="card-head"><h2>{{ row.group.name }}</h2><span class="badge neutral">{% if row.group.school_label %}{{ row.group.school_label }}{% elif row.group.stage %}{{ row.group.stage.name }}{% else %}بدون مرحلة{% endif %}</span></div>
       <div class="card-body">
         <div class="sc-grid" style="grid-template-columns:1fr 1fr">
-          <div class="sc-cell"><div class="k">المواعيد</div><div class="v" style="font-size:12.5px">{{ row.days|default:"—" }} · {{ row.group.time|time:"H:i"|default:"—" }}</div></div>
+          <div class="sc-cell"><div class="k">المواعيد</div><div class="v" style="font-size:12.5px">{{ row.days|default:"—" }} · {{ row.time|time:"H:i"|default:"—" }}</div></div>
           <div class="sc-cell"><div class="k">المدرس</div><div class="v" style="font-size:12.5px">{% if row.group.teacher %}{{ row.group.teacher.name }}{% else %}—{% endif %}</div></div>
           <div class="sc-cell"><div class="k">عدد الطلاب</div><div class="v">{{ row.students }}</div></div>
           <div class="sc-cell"><div class="k">حضور النهاردة</div><div class="v">{{ row.stats.present }} من {{ row.stats.total }}</div></div>
