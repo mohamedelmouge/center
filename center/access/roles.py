@@ -12,6 +12,9 @@ ROLE_STUDENT = "student"
 ROLE_PARENT = "parent"
 
 
+ROLE_TEACHER = "teacher"
+
+
 NO_ROLE_MESSAGE = "الحساب ده مش مربوط بإدارة ولا بطالب. كلّم إدارة السنتر."
 
 
@@ -35,6 +38,16 @@ def assistant_profile(user):
         return None
 
 
+def teacher_profile(user):
+    """The Teacher row behind this account, or None."""
+    if not user or not user.is_authenticated:
+        return None
+    try:
+        return user.teacher_profile
+    except Exception:  # no linked row (RelatedObjectDoesNotExist)
+        return None
+
+
 def parent_profile(user):
     """The ParentProfile row behind this account, or None."""
     if not user or not user.is_authenticated:
@@ -52,6 +65,8 @@ def role_of(user):
         return ROLE_MANAGER
     if assistant_profile(user) is not None:
         return ROLE_ASSISTANT
+    if teacher_profile(user) is not None:
+        return ROLE_TEACHER
     if parent_profile(user) is not None:
         return ROLE_PARENT
     if student_profile(user) is not None:

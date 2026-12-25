@@ -1,0 +1,49 @@
+{% extends "center/base.html" %}
+{% load center_extras %}
+{% block heading %}حصصي{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="stats">
+    <div class="stat primary">
+      <div class="label">حصصي في {{ current_month_label }}</div>
+      <div class="value">{{ sessions }}</div>
+      <div class="hint">الحصص اللي اتحضرت في فصولك</div>
+    </div>
+    <div class="stat">
+      <div class="label">مستحقي في {{ current_month_label }}</div>
+      <div class="value" style="font-size:19px">{% money due %}</div>
+      <div class="hint">أجر الحصة × الحصص</div>
+    </div>
+    <div class="stat">
+      <div class="label">فصولي</div>
+      <div class="value">{{ classes|length }}</div>
+      <div class="hint">{{ teacher.subject.name|default:"من غير مادة" }}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">فصولي</div>
+    {% if classes %}
+    <table class="table">
+      <thead><tr><th>الفصل</th><th>الحصة الجاية</th></tr></thead>
+      <tbody>
+        {% for row in classes %}
+        <tr>
+          <td>{{ row.group.name }}</td>
+          <td>{% if row.next_day %}{{ row.next_day }}{% else %}مفيش مواعيد{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">مفيش فصول مربوطة بحسابك. كلّم إدارة السنتر.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">بياناتي</div>
+    <p class="muted">الاسم: {{ teacher.name }}</p>
+    <p class="muted">الموبايل: {{ teacher.phone|default:"—" }}</p>
+  </div>
+</div>
+{% endblock %}

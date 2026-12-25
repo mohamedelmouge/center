@@ -4,7 +4,9 @@ from center.access.roles import NO_ROLE_MESSAGE
 from center.access.roles import ROLE_ASSISTANT
 from center.access.roles import ROLE_MANAGER
 from center.access.roles import ROLE_STUDENT
+from center.access.roles import ROLE_TEACHER
 from center.access.roles import assistant_profile
 from center.access.roles import manager_count
 from center.access.roles import role_of
 from center.access.roles import student_profile
+from center.access.roles import teacher_profile

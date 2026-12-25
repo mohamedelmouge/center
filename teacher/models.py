@@ -1,9 +1,22 @@
 from decimal import Decimal
+
+from django.conf import settings
 from django.db import models
 
 
 class Teacher(models.Model):
     name = models.CharField("الاسم", max_length=120)
+    # A teacher may have a login of his own: he then sees his classes and his
+    # money, and nothing else in the center. A teacher without one is just a
+    # row the manager keeps for the pay report.
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        verbose_name="الحساب",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="teacher_profile",
+    )
     # The specialty points at the subject row, so the word is stored once.
     subject = models.ForeignKey(
         "groupe.Subject",

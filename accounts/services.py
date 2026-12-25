@@ -14,6 +14,7 @@ def role_number(role):
         access.ROLE_ASSISTANT: LoginEvent.ROLE_ASSISTANT,
         access.ROLE_STUDENT: LoginEvent.ROLE_STUDENT,
         access.ROLE_PARENT: LoginEvent.ROLE_PARENT,
+        access.ROLE_TEACHER: LoginEvent.ROLE_TEACHER,
     }.get(role, LoginEvent.ROLE_UNKNOWN)
 
 

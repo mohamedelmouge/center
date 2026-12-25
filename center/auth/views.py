@@ -12,6 +12,7 @@ from accounts import services as account_services
 from center.access.roles import NO_ROLE_MESSAGE
 from center.access.roles import ROLE_MANAGER
 from center.access.roles import ROLE_STUDENT
+from center.access.roles import ROLE_TEACHER
 from center.access.roles import role_of
 from center.auth.forms import LoginForm
 from center.auth.forms import ManagerSetupForm
@@ -41,7 +42,11 @@ def _safe_next(request):
 
 
 def _landing_for(role):
-    return "dashboard" if role == ROLE_MANAGER else "student_home"
+    if role == ROLE_MANAGER:
+        return "dashboard"
+    if role == ROLE_TEACHER:
+        return "teacher_home"
+    return "student_home"
 
 
 def _any_manager_exists():
@@ -94,6 +99,7 @@ def login_view(request):
                     if target and (
                         (role == ROLE_MANAGER and target.startswith("/manage/"))
                         or (role == ROLE_STUDENT and target.startswith("/student/"))
+                        or (role == ROLE_TEACHER and target.startswith("/teacher/"))
                     ):
                         return redirect(target)
                     return redirect(_landing_for(role))

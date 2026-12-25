@@ -12,6 +12,7 @@ from center.access.roles import NO_ROLE_MESSAGE
 from center.access.roles import ROLE_ASSISTANT
 from center.access.roles import ROLE_MANAGER
 from center.access.roles import ROLE_STUDENT
+from center.access.roles import ROLE_TEACHER
 from center.access.roles import role_of
 
 logger = logging.getLogger(__name__)
@@ -81,6 +82,25 @@ def student_required(view):
             return view(request, *args, **kwargs)
         if role == ROLE_MANAGER:
             return redirect("dashboard")
+        if role is None and request.user.is_authenticated:
+            return _denied(request, NO_ROLE_MESSAGE)
+        return _login_redirect(request)
+
+    return wrapper
+
+
+def teacher_required(view):
+    """Teacher pages: the signed-in teacher only."""
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        role = role_of(request.user)
+        if role == ROLE_TEACHER:
+            return view(request, *args, **kwargs)
+        if role == ROLE_MANAGER:
+            return redirect("dashboard")
+        if role == ROLE_STUDENT:
+            return redirect("student_home")
         if role is None and request.user.is_authenticated:
             return _denied(request, NO_ROLE_MESSAGE)
         return _login_redirect(request)

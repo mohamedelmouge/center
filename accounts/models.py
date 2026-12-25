@@ -16,6 +16,7 @@ class LoginEvent(models.Model):
     ROLE_ASSISTANT = 2
     ROLE_STUDENT = 3
     ROLE_PARENT = 4
+    ROLE_TEACHER = 6
     ROLE_UNKNOWN = 5
     ROLE_KIND = "login_role"
     ROLE_CHOICES = labels.choices(ROLE_KIND)
