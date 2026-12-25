@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth import get_user_model
+from django.contrib.auth import update_session_auth_hash
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -204,3 +205,56 @@ def logout_everywhere(request):
         f"تم إنهاء كل الجلسات: {counts['tokens']} مفتاح تطبيق و{counts['sessions']} جلسة متصفح.",
     )
     return redirect("accounts")
+
+
+@require_POST
+@management_required
+def account_reset(request):
+    """Give this account a temporary password, shown to the manager once.
+
+    There is no mail server on a center's network: the manager reads it out and
+    hands it over, and the account has to choose its own at the next sign-in.
+    """
+    from accounts import services as account_services
+
+    user_id = request.POST.get("user_id")
+    user = get_user_model().objects.filter(pk=user_id).first()
+    if user is None:
+        messages.error(request, "الحساب مش موجود.")
+        return redirect("accounts")
+    raw = account_services.reset_password(user, given_by=request.user)
+    messages.success(
+        request,
+        f"كلمة سر مؤقتة لـ {user.get_full_name() or user.username}: {raw} "
+        "— اكتبها له مرة واحدة، وهيتطلب يغيّرها أول دخول.",
+    )
+    return redirect("accounts")
+
+
+def my_password(request):
+    """The manager's own password, changed from inside the program."""
+    from accounts import services as account_services
+
+    error = ""
+    done = False
+    if request.method == "POST":
+        current = request.POST.get("current") or ""
+        new = request.POST.get("new") or ""
+        again = request.POST.get("again") or ""
+        if not request.user.check_password(current):
+            error = "كلمة السر الحالية غلط."
+        elif new != again:
+            error = "الجديد مش متطابق."
+        else:
+            problems = account_services.password_problems(new, request.user)
+            if problems:
+                error = " ".join(problems)
+            else:
+                account_services.set_password(request.user, new)
+                update_session_auth_hash(request, request.user)
+                done = True
+    return render(
+        request,
+        "manager/accounts/my_password.html",
+        {"error": error, "done": done},
+    )

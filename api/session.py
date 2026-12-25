@@ -9,6 +9,7 @@ from django.utils import timezone
 from api.devices_guard import guard as _device_guard
 from api.json import error as _error
 from api.models.token import ApiToken
+from accounts import services as account_services
 from api.tokens import ACCOUNT_FAIL_LIMIT
 from api.tokens import FAIL_LIMIT
 from api.tokens import account_fail_key as _account_fail_key
@@ -17,6 +18,15 @@ from api.tokens import token_from as _token_from
 
 
 SUSPENDED = "الحساب موقوف. كلّم إدارة السنتر."
+
+# The few paths that still work while a temporary password is in force.
+CHANGE_PATHS = ("/api/password/", "/api/manage/password/", "/api/parent/password/",
+                "/api/manage/logout/", "/api/logout/", "/api/parent/logout/",
+                "/api/manage/me/", "/api/manage/ping/")
+
+
+def _changing_password(path):
+    return any((path or "").startswith(prefix) for prefix in CHANGE_PATHS)
 
 
 def open_session(request, suspended=SUSPENDED):
@@ -37,6 +47,12 @@ def open_session(request, suspended=SUSPENDED):
     if row.expired():
         row.delete()
         return None, _error("انتهت صلاحية الجلسة. سجّل الدخول تاني.", 401, "expired")
+    if account_services.needs_change(row.user) and not _changing_password(request.path):
+        return None, _error(
+            "كلمة السر دي مؤقتة. غيّرها الأول من شاشة كلمة السر.",
+            403,
+            "must_change_password",
+        )
     ApiToken.objects.filter(pk=row.pk).update(last_used_at=timezone.now())
     slide_expiry(row)
     request.api_token = row

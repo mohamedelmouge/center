@@ -55,8 +55,20 @@ def login(request):
         # Right password, wrong app: this is the student's account.
         return _error("الحساب ده حساب طالب. التطبيق ده لإدارة السنتر.", 403, "not_manager")
     account_services.record_ok(username, user, request)
-    return sign_in(user, key, {"manager": _manager_payload(user)},
-                    account_key=_account_fail_key(username))
+    return sign_in(user, key, {
+        "manager": _manager_payload(user),
+        "must_change_password": account_services.needs_change(user),
+    }, account_key=_account_fail_key(username))
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+@api_manager
+def password(request):
+    """Change my own password (the first thing a temporary one has to do)."""
+    from api.password import change_password
+
+    return change_password(request, request.api_user)
 
 
 @csrf_exempt

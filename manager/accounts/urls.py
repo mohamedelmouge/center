@@ -11,6 +11,8 @@ from manager.accounts.views import (
     assistant_toggle,
     login_log,
     logout_everywhere,
+    account_reset,
+    my_password,
 )
 
 
@@ -23,5 +25,7 @@ urlpatterns = [
     path("manage/accounts/toggle/", management_required(account_toggle), name="account_toggle"),
     path("manage/accounts/delete/", management_required(account_delete), name="account_delete"),
     path("manage/accounts/log/", management_required(login_log), name="login_log"),
+    path("manage/accounts/reset/", management_required(account_reset), name="account_reset"),
+    path("manage/accounts/my-password/", management_required(my_password), name="my_password"),
     path("manage/accounts/logout-all/", management_required(logout_everywhere), name="logout_everywhere"),
 ]

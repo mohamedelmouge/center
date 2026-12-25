@@ -62,3 +62,37 @@ class LoginEvent(models.Model):
     @property
     def ok(self):
         return self.result == self.RESULT_OK
+
+
+class PasswordState(models.Model):
+    """Whether this account still has to choose its own password.
+
+    A password the manager hands over is temporary: it is written here as "must
+    change", and every screen except the one that changes it refuses to work
+    until he does. The temporary password itself is never stored in clear.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        verbose_name="الحساب",
+        on_delete=models.CASCADE,
+        related_name="password_state",
+    )
+    must_change = models.BooleanField("لازم يتغير", default=False)
+    changed_at = models.DateTimeField("آخر تغيير", null=True, blank=True)
+    given_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="مين اللي اداه",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="passwords_given",
+    )
+    given_at = models.DateTimeField("وقت التسليم", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "حالة كلمة السر"
+        verbose_name_plural = "حالات كلمات السر"
+
+    def __str__(self):
+        return f"{self.user} — {'لازم يتغير' if self.must_change else 'تمام'}"

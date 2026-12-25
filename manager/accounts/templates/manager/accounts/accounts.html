@@ -127,6 +127,10 @@
                     <button class="btn btn-sm btn-primary" type="submit">حفظ</button>
                   </form>
                 </details>
+                <form class="inline" method="post" action="{% url 'account_reset' %}">
+                  {% csrf_token %}<input type="hidden" name="user_id" value="{{ row.account.pk }}">
+                  <button class="btn btn-sm" type="submit">كلمة سر مؤقتة</button>
+                </form>
                 <form class="inline" method="post" action="{% url 'account_toggle' %}">
                   {% csrf_token %}<input type="hidden" name="student_id" value="{{ row.student.pk }}">
                   <button class="btn btn-sm" type="submit">{% if row.active %}إيقاف{% else %}تفعيل{% endif %}</button>

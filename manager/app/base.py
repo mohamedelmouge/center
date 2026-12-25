@@ -24,6 +24,7 @@ ASSISTANT_VIEWS = {
     "login",
     "logout",
     "me",
+    "password",
     "home",
     "groups",
     "group_detail",

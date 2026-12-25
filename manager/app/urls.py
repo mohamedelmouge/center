@@ -7,7 +7,7 @@ from . import settings as settings_views
 from django.urls import path
 
 from manager.app.attendance import attendance_delete, attendance_makeup, attendance_scan, attendance_scan_bulk
-from manager.app.auth import login, logout, me, ping
+from manager.app.auth import login, logout, me, password, ping
 from manager.app.dashboard import home
 from manager.app.print import create_job, job_file, job_result
 from manager.app.groups import group_detail, group_enroll, group_mark, groups
@@ -22,6 +22,7 @@ urlpatterns = [
     path("api/manage/login/", login, name="api_manage_login"),
     path("api/manage/logout/", logout, name="api_manage_logout"),
     path("api/manage/me/", me, name="api_manage_me"),
+    path("api/manage/password/", password, name="api_manage_password"),
     path("api/manage/home/", home, name="api_manage_home"),
     path("api/manage/print/jobs/", create_job, name="api_print_job"),
     path("api/manage/print/jobs/<int:pk>/file/", job_file, name="api_print_job_file"),

@@ -97,3 +97,75 @@ def logout_everywhere(user):
             session.delete()
             sessions += 1
     return {"tokens": tokens, "sessions": sessions}
+
+
+# --- passwords -------------------------------------------------------------
+
+TEMP_WORDS = (
+    "نجم", "قمر", "بحر", "نور", "وردة", "شمس", "جبل", "نهر", "سحاب", "قلم",
+)
+
+
+def temporary_password():
+    """A password the manager can read out loud once: two words and four digits."""
+    import secrets
+
+    words = "".join(secrets.choice(TEMP_WORDS) for _ in range(2))
+    return f"{words}{secrets.randbelow(9000) + 1000}"
+
+
+def state_of(user):
+    from accounts.models import PasswordState
+
+    row, _created = PasswordState.objects.get_or_create(user=user)
+    return row
+
+
+def needs_change(user):
+    """Whether this account is still carrying a password someone else chose."""
+    from accounts.models import PasswordState
+
+    row = PasswordState.objects.filter(user=user).first()
+    return bool(row and row.must_change)
+
+
+def set_password(user, raw, must_change=False, given_by=None):
+    """Set a password the Django way and remember whether it has to change."""
+    user.set_password(raw)
+    user.save(update_fields=["password"])
+    row = state_of(user)
+    row.must_change = must_change
+    row.changed_at = timezone.now()
+    if must_change:
+        row.given_by = given_by
+        row.given_at = timezone.now()
+    else:
+        row.given_by = None
+        row.given_at = None
+    row.save()
+    return row
+
+
+def reset_password(user, given_by=None):
+    """A manager-driven reset: one temporary password, handed over by hand.
+
+    There is no mail server on a center's network, so the password is generated
+    here, shown to the manager once, and never kept in clear anywhere.
+    """
+    raw = temporary_password()
+    set_password(user, raw, must_change=True, given_by=given_by)
+    # whoever was signed in with the old password is signed out at the same moment
+    logout_everywhere(user)
+    return raw
+
+
+def password_problems(raw, user=None):
+    """The same rules Django's validators apply, as a list of Arabic messages."""
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+
+    try:
+        validate_password(raw, user=user)
+    except ValidationError as exc:
+        return list(exc.messages)
+    return []
