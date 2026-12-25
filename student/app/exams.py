@@ -107,6 +107,10 @@ def exam_answer(request, pk):
     question = Question.objects.filter(pk=body.get("question")).first()
     if question is None:
         return _error("السؤال مش موجود.", 404, "no_question")
+    if "given" not in body:
+        # An empty answer is a real thing the phone may save; a body with no
+        # answer at all is a client mistake, and saying "saved" would lose marks.
+        return _error("الطلب مش فيه إجابة.", 400, "missing_answer")
     try:
         answer = save_answer(attempt, question, body.get("given"))
     except SittingError as refused:
