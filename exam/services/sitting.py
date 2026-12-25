@@ -106,7 +106,7 @@ def resume_state(attempt, now=None):
         rows.append({
             "id": question.pk,
             "text": question.text,
-            "kind": question.kind,
+            "kind": question.kind_code,
             "choices": list(question.choices or []),
             "points": str(row.points),
             "given": saved.get(question.pk, ""),

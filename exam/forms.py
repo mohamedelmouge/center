@@ -2,6 +2,12 @@ from django import forms
 
 from center import services
 from exam.models.exam import Exam
+from exam.models.question import AUTO_KINDS
+from exam.models.question import KIND_CHOICES
+from exam.models.question import MCQ
+from exam.models.question import TRUE_FALSE
+from exam.models.question import KIND_CODES
+from exam.models.question import KIND_NUMBERS
 from exam.models.question import Question
 from groupe.models import Group
 from teacher.models import Teacher
@@ -64,6 +70,15 @@ class QuestionForm(forms.ModelForm):
         widget=forms.Textarea(attrs={"rows": 4, "placeholder": "3\n4\n5"}),
     )
 
+    # The page still posts the word for the kind ("mcq", "short"); the row
+    # stores the number it maps to.
+    kind = forms.TypedChoiceField(
+        label="النوع",
+        choices=[],
+        coerce=int,
+        empty_value=None,
+    )
+
     class Meta:
         model = Question
         fields = ["text", "kind", "answer", "points", "group", "teacher", "active"]
@@ -80,20 +95,26 @@ class QuestionForm(forms.ModelForm):
         self.fields["teacher"].required = False
         if self.instance and self.instance.pk:
             self.fields["choices_text"].initial = "\n".join(self.instance.choices or [])
+        # the words stay the labels; the value posted is the word, and it is
+        # turned into the number below
+        self.fields["kind"].choices = [
+            (KIND_CODES[number], label) for number, label in KIND_CHOICES
+        ]
+        self.fields["kind"].coerce = lambda value: KIND_NUMBERS.get(str(value), value)
 
     def clean(self):
         data = super().clean()
         kind = data.get("kind")
         choices = [line.strip() for line in str(data.get("choices_text") or "").splitlines() if line.strip()]
         answer = str(data.get("answer") or "").strip()
-        if kind == "mcq":
+        if kind == MCQ:
             if len(choices) < 2:
                 self.add_error("choices_text", "سؤال الاختيار محتاج اختيارين على الأقل.")
             elif answer not in choices:
                 self.add_error("answer", "الإجابة لازم تكون واحدة من الاختيارات.")
-        if kind == "true_false" and answer not in ("صح", "غلط"):
+        if kind == TRUE_FALSE and answer not in ("صح", "غلط"):
             self.add_error("answer", "اكتب «صح» أو «غلط».")
-        if kind in ("mcq", "true_false") and not answer:
+        if kind in AUTO_KINDS and not answer:
             self.add_error("answer", "السؤال ده بيتصحح لوحده، فلازم الإجابة.")
         data["choices"] = choices
         # The model validates its own choices when the form cleans the instance,

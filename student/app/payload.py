@@ -121,7 +121,7 @@ def _payment_rows(student, limit=None):
     return [
         {
             "date": _date_payload(row.date),
-            "kind": row.kind,
+            "kind": row.kind_code,
             "kind_label": row.get_kind_display(),
             "amount": _money(row.amount),
             "note": row.note,

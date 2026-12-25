@@ -19,7 +19,7 @@
               <td>{{ row.answer.given|default:"—" }}</td>
               <td>{% if row.answer.auto %}{% if row.answer.awarded %}صح{% else %}غلط{% endif %}{% else %}{{ row.answer.question.answer|default:"—" }}{% endif %}</td>
               <td style="width:120px">
-                {% if row.answer.question.kind == "short" %}
+                {% if row.answer.question.kind_code == "short" %}
                   <input type="number" name="mark_{{ row.answer.pk }}" value="{% if row.answer.awarded is not None %}{{ row.answer.awarded|floatformat:'-2' }}{% endif %}" min="0" step="0.25" style="width:90px">
                 {% else %}
                   {{ row.answer.awarded|floatformat:"-2" }}

@@ -3,14 +3,16 @@ from decimal import Decimal
 
 from django.db import models
 
-MCQ = "mcq"
-TRUE_FALSE = "true_false"
-SHORT = "short"
-KIND_CHOICES = [
-    (MCQ, "اختيار من متعدد"),
-    (TRUE_FALSE, "صح أو خطأ"),
-    (SHORT, "إجابة قصيرة"),
-]
+from center import labels
+
+# Numbers in the database; the words come from center/labels.json.
+MCQ = 1
+TRUE_FALSE = 2
+SHORT = 3
+KIND_KIND = "question_kind"
+KIND_CHOICES = labels.choices(KIND_KIND)
+KIND_CODES = {MCQ: "mcq", TRUE_FALSE: "true_false", SHORT: "short"}
+KIND_NUMBERS = {code: number for number, code in KIND_CODES.items()}
 
 # The two kinds a machine can grade; a short answer needs the teacher.
 AUTO_KINDS = (MCQ, TRUE_FALSE)
@@ -33,7 +35,7 @@ class Question(models.Model):
         null=True, blank=True, related_name="questions",
     )
     text = models.TextField("نص السؤال")
-    kind = models.CharField("النوع", max_length=12, choices=KIND_CHOICES, default=MCQ)
+    kind = models.PositiveSmallIntegerField("النوع", choices=KIND_CHOICES, default=MCQ)
     choices = models.JSONField("الاختيارات", default=list, blank=True)
     answer = models.CharField("الإجابة الصحيحة", max_length=400, blank=True)
     points = models.DecimalField("الدرجة", max_digits=5, decimal_places=2, default=Decimal("1"))
@@ -48,6 +50,17 @@ class Question(models.Model):
 
     def __str__(self):
         return self.text[:60]
+
+    def __init__(self, *args, **kwargs):
+        kind = kwargs.get("kind")
+        if isinstance(kind, str):
+            kwargs["kind"] = KIND_NUMBERS.get(kind, MCQ)
+        super().__init__(*args, **kwargs)
+
+    @property
+    def kind_code(self):
+        """The word the app and the templates use for the stored number."""
+        return KIND_CODES.get(self.kind, "")
 
     def clean(self):
         from django.core.exceptions import ValidationError

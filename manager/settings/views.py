@@ -190,7 +190,7 @@ def backup(request):
                 "student": row.student.name,
                 "date": row.date.isoformat(),
                 "amount": str(row.amount),
-                "kind": row.kind,
+                "kind": row.kind_code,
                 "note": row.note,
             }
             for row in Payment.objects.select_related("student")
