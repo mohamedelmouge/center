@@ -196,3 +196,33 @@ class EnrollmentRequest(models.Model):
 
     def __str__(self):
         return f"{self.account} → {self.center} ({self.get_state_display()})"
+
+
+class CentralToken(models.Model):
+    """A phone signed in with a central student account.
+
+    The key is stored hashed: a copy of this file does not hand anyone a working
+    session. It is the phone's identity for the listing and the requests, and it
+    is never the key a center's own API accepts.
+    """
+
+    account = models.ForeignKey(
+        StudentAccount, verbose_name="الحساب", on_delete=models.CASCADE, related_name="tokens"
+    )
+    key_hash = models.CharField("بصمة المفتاح", max_length=64, unique=True)
+    created_at = models.DateTimeField("تاريخ الإنشاء", auto_now_add=True)
+    last_used_at = models.DateTimeField("آخر استخدام", null=True, blank=True)
+    expires_at = models.DateTimeField("ينتهي في", db_index=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        verbose_name = "مفتاح حساب طالب"
+        verbose_name_plural = "مفاتيح حسابات الطلاب"
+
+    def __str__(self):
+        return f"{self.account} — {self.created_at:%Y-%m-%d %H:%M}"
+
+    def expired(self, now=None):
+        from django.utils import timezone
+
+        return self.expires_at <= (now or timezone.now())
