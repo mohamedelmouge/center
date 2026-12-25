@@ -21,6 +21,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "api.cors.ApiCorsMiddleware",
+    "api.errors.ApiErrorMiddleware",
     "api.localonly.LocalOnlyMiddleware",
 ]
 
