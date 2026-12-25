@@ -23,6 +23,8 @@ from django.core.management.base import CommandError
 from django.db import connection
 from django.db import transaction
 
+from api.models.device import STATUS_APPROVED
+
 LEGACY_PREFIX = "center_"
 
 # Apps that 3.0 never had. There is nothing in an old database to copy for them.
@@ -171,7 +173,7 @@ class Command(BaseCommand):
             # A phone the old server already knew is a phone the center already
             # uses, so it does not wait for approval a second time.
             for row in objects:
-                row.status = "approved"
+                row.status = STATUS_APPROVED
         model.objects.bulk_create(objects, batch_size=500)
 
     def _copy_assistant_groups(self, rows):

@@ -45,4 +45,4 @@ def status(request):
     row, problem = device_rules.check(request)
     if row is None:
         return _error("الجهاز مش مسجل.", 403, problem or "unknown_device")
-    return _json({"device_id": row.key, "status": row.status, "approved": row.approved})
+    return _json({"device_id": row.key, "status": row.status_code, "approved": row.approved})

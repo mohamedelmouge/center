@@ -74,7 +74,7 @@ class LegacyDatabaseTests(TestCase):
 
     def test_a_known_phone_comes_in_approved(self):
         call_command("import_legacy", self.path, verbosity=0)
-        self.assertEqual(Device.objects.get(key="phone-key-1").status, "approved")
+        self.assertEqual(Device.objects.get(key="phone-key-1").status, 2)
 
     def test_dry_run_writes_nothing(self):
         call_command("import_legacy", self.path, dry_run=True, verbosity=0)

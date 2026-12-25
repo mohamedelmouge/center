@@ -6,6 +6,8 @@ from decimal import Decimal
 from django.test import TestCase
 
 from announcement.models import Announcement
+from api.models.device import STATUS_APPROVED as DEVICE_APPROVED
+from api.models.device import STATUS_REVOKED as DEVICE_REVOKED
 from api.models.device import Device
 from api.models.token import ApiToken
 from api.tokens import issue_token
@@ -42,13 +44,13 @@ class DeviceAdminTests(ManagerAppBase):
         device_id = listing["rows"][0]["id"]
         response = self.post("/api/manage/devices/approve/", {"id": device_id})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(Device.objects.get(key="phone-9").status, "approved")
+        self.assertEqual(Device.objects.get(key="phone-9").status, DEVICE_APPROVED)
 
     def test_revoking_from_the_app_kills_the_tokens(self):
         device = Device.objects.create(key="phone-8", status="approved")
         token = issue_token(self.manager, device)
         self.post("/api/manage/devices/revoke/", {"id": device.pk})
-        self.assertEqual(Device.objects.get(pk=device.pk).status, "revoked")
+        self.assertEqual(Device.objects.get(pk=device.pk).status, DEVICE_REVOKED)
         self.assertFalse(ApiToken.objects.filter(key=token).exists())
 
 

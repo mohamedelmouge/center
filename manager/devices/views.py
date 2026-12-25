@@ -5,6 +5,7 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
+from api.models.device import STATUS_PENDING
 from api.models.device import Device
 from center.access.guards import management_required
 
@@ -17,8 +18,8 @@ def devices_page(request):
         "manager/devices/devices.html",
         {
             "rows": rows,
-            "pending": [row for row in rows if row.status == "pending"],
-            "approved": [row for row in rows if row.status == "approved"],
+            "pending": [row for row in rows if row.status == STATUS_PENDING],
+            "approved": [row for row in rows if row.approved],
             "revoked": [row for row in rows if row.status == "revoked"],
         },
     )
