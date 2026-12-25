@@ -248,16 +248,16 @@ class DocumentTests(TestCase):
         # the printer is not reachable from the server, so the page is held
         self.assertContains(response, "اتحفظ في الانتظار")
         failed = PrintJob.objects.filter(status=PrintJob.FAILED).latest("created_at")
-        self.assertEqual(failed.document_type, "card")
+        self.assertEqual(failed.document_type, 5)
         self.assertEqual(failed.printer, printer)
         queued = PrintJob.objects.filter(status=PrintJob.QUEUED).latest("created_at")
-        self.assertEqual(queued.document_type, "card")
+        self.assertEqual(queued.document_type, 5)
         self.assertTrue(queued.document)
 
     def test_the_statement_button_prints(self):
         response = self.client.post("/manage/print/statement/%d/" % self.student.pk, follow=True)
         self.assertIn(response.status_code, (200, 302))
-        self.assertEqual(PrintJob.objects.latest("created_at").document_type, "report")
+        self.assertEqual(PrintJob.objects.latest("created_at").document_type, 4)
 
     def test_printing_needs_a_manager(self):
         self.client.logout()
