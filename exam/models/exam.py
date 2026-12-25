@@ -3,12 +3,15 @@ from decimal import Decimal
 from django.db import models
 from django.utils import timezone
 
-MANUAL = "manual"
-ONLINE = "online"
-MODE_CHOICES = [
-    (MANUAL, "درجات بإيد المدرس"),
-    (ONLINE, "امتحان أونلاين"),
-]
+from center import labels
+
+# Numbers in the database; the words come from center/labels.json.
+MANUAL = 1
+ONLINE = 2
+MODE_KIND = "exam_mode"
+MODE_CHOICES = labels.choices(MODE_KIND)
+MODE_CODES = {MANUAL: "manual", ONLINE: "online"}
+MODE_NUMBERS = {code: number for number, code in MODE_CODES.items()}
 
 
 class Exam(models.Model):
@@ -19,11 +22,22 @@ class Exam(models.Model):
 
     # An online exam keeps its own clock and its own questions. A manual exam is
     # the old behaviour: the teacher writes the marks himself.
-    mode = models.CharField("النوع", max_length=10, choices=MODE_CHOICES, default=MANUAL)
+    mode = models.PositiveSmallIntegerField("النوع", choices=MODE_CHOICES, default=MANUAL)
     duration_minutes = models.PositiveIntegerField("المدة (دقيقة)", default=0)
     opens_at = models.DateTimeField("يفتح", null=True, blank=True)
     closes_at = models.DateTimeField("يقفل", null=True, blank=True)
     shuffle = models.BooleanField("ترتيب عشوائي للأسئلة", default=False)
+
+    def __init__(self, *args, **kwargs):
+        mode = kwargs.get("mode")
+        if isinstance(mode, str):
+            kwargs["mode"] = MODE_NUMBERS.get(mode, MANUAL)
+        super().__init__(*args, **kwargs)
+
+    @property
+    def mode_code(self):
+        """The word the app and the old code use for the stored number."""
+        return MODE_CODES.get(self.mode, "")
 
     class Meta:
         ordering = ("-date", "-id")

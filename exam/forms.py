@@ -1,6 +1,7 @@
 from django import forms
 
 from center import services
+from exam.models.exam import MANUAL
 from exam.models.exam import Exam
 from exam.models.question import AUTO_KINDS
 from exam.models.question import KIND_CHOICES
@@ -39,9 +40,14 @@ class ExamForm(_TodayForm):
             "duration_minutes": forms.NumberInput(attrs={"min": 0, "step": 5}),
         }
 
+    def clean_mode(self):
+        # an exam created without being asked is a manual one
+        return self.cleaned_data.get("mode") or MANUAL
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["group"].queryset = Group.objects.all()
+        self.fields["mode"].required = False
         # A manual exam has no clock, so the duration is only asked for when the
         # manager picks the online kind; leaving it empty means zero.
         self.fields["mode"].required = False
@@ -51,7 +57,7 @@ class ExamForm(_TodayForm):
     def clean_mode(self):
         # An exam created without being asked is the old kind: the teacher
         # writes the marks himself.
-        return self.cleaned_data.get("mode") or "manual"
+        return self.cleaned_data.get("mode") or MANUAL
 
     def clean_duration_minutes(self):
         return self.cleaned_data.get("duration_minutes") or 0

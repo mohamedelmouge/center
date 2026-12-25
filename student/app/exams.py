@@ -16,6 +16,7 @@ from api.json import json_response as _json
 from api.tokens import center_payload as _center_payload
 from exam.models.attempt import Attempt
 from exam.models.exam import Exam
+from exam.models.exam import ONLINE
 from exam.models.question import Question
 from exam.services.sitting import SittingError
 from exam.services.sitting import resume_state
@@ -38,7 +39,7 @@ def _exams_for(student):
     from django.utils import timezone
 
     now = timezone.now()
-    rows = Exam.objects.filter(mode="online", paper__isnull=False).distinct()
+    rows = Exam.objects.filter(mode=ONLINE, paper__isnull=False).distinct()
     if student.group_id:
         rows = rows.filter(group_id=student.group_id)
     else:

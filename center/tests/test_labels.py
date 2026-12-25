@@ -15,8 +15,8 @@ class LabelTests(SimpleTestCase):
         self.assertEqual(labels.label("payment_kind", 1), "اشتراك شهر")
 
     def test_a_code_the_models_still_use_reads_the_same_word(self):
-        self.assertEqual(labels.label("exam_mode", "manual"), "درجات بإيد المدرس")
-        self.assertEqual(labels.number("exam_mode", "online"), 2)
+        self.assertEqual(labels.label("exam_mode", 1), "درجات بإيد المدرس")
+        self.assertEqual(labels.label("exam_mode", 2), "امتحان أونلاين")
 
     def test_an_unknown_set_or_value_fails_loudly(self):
         with self.assertRaises(ImproperlyConfigured):
