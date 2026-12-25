@@ -56,7 +56,7 @@ def _exams_for(student):
             "questions": exam.paper.count(),
             "total": str(exam.paper_total()),
             "open": exam.open_now(now),
-            "state": attempt.status if attempt else "new",
+            "state": attempt.status_code if attempt else "new",
             "score": None if not attempt or attempt.score is None else str(attempt.score),
         })
     return out

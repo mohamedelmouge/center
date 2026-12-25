@@ -2,14 +2,17 @@
 from django.db import models
 from django.utils import timezone
 
-OPEN = "open"
-SUBMITTED = "submitted"
-GRADED = "graded"
-STATUS_CHOICES = [
-    (OPEN, "شغّال"),
-    (SUBMITTED, "اتسلّم"),
-    (GRADED, "اتصحح"),
-]
+from center import labels
+
+# Numbers in the database; the words come from center/labels.json.
+OPEN = 1
+SUBMITTED = 2
+GRADED = 3
+STATUS_KIND = "attempt_status"
+STATUS_CHOICES = labels.choices(STATUS_KIND)
+# What the app calls each state.
+STATUS_CODES = {OPEN: "open", SUBMITTED: "submitted", GRADED: "graded"}
+STATUS_NUMBERS = {code: number for number, code in STATUS_CODES.items()}
 
 
 class Attempt(models.Model):
@@ -22,7 +25,7 @@ class Attempt(models.Model):
 
     exam = models.ForeignKey("exam.Exam", verbose_name="الامتحان", on_delete=models.CASCADE, related_name="attempts")
     student = models.ForeignKey("student.Student", verbose_name="الطالب", on_delete=models.CASCADE, related_name="attempts")
-    status = models.CharField("الحالة", max_length=10, choices=STATUS_CHOICES, default=OPEN)
+    status = models.PositiveSmallIntegerField("الحالة", choices=STATUS_CHOICES, default=OPEN)
     started_at = models.DateTimeField("بدأ", default=timezone.now)
     deadline_at = models.DateTimeField("آخر وقت للإجابة")
     submitted_at = models.DateTimeField("اتسلّم", null=True, blank=True)
@@ -30,6 +33,21 @@ class Attempt(models.Model):
     total = models.DecimalField("من", max_digits=6, decimal_places=2, null=True, blank=True)
     late = models.BooleanField("اتسلّم بعد الوقت", default=False)
     order = models.JSONField("ترتيب الأسئلة", default=list, blank=True)
+
+    def __init__(self, *args, **kwargs):
+        status = kwargs.get("status")
+        if isinstance(status, str):
+            kwargs["status"] = STATUS_NUMBERS.get(status, OPEN)
+        super().__init__(*args, **kwargs)
+
+    @property
+    def status_code(self):
+        """The word the app uses for the stored number."""
+        return STATUS_CODES.get(self.status, "")
+
+    @property
+    def status_label(self):
+        return labels.label(STATUS_KIND, self.status)
 
     class Meta:
         ordering = ("-started_at", "-id")

@@ -8,6 +8,8 @@ from center.tests.helpers import MANAGER_PASSWORD
 from center.tests.helpers import make_manager
 from center.tests.helpers import signed_in
 from exam.models import Attempt
+from exam.models.attempt import GRADED
+from exam.models.attempt import SUBMITTED
 from exam.models import Exam
 from exam.models import PaperQuestion
 from exam.models import Question
@@ -124,7 +126,7 @@ class ExamScreenTests(TestCase):
         })
         self.assertEqual(response.status_code, 302)
         attempt.refresh_from_db()
-        self.assertEqual(attempt.status, "graded")
+        self.assertEqual(attempt.status, GRADED)
         self.assertEqual(attempt.score, Decimal("3.50"))
 
     def test_a_mark_above_the_question_total_is_refused(self):
@@ -133,7 +135,7 @@ class ExamScreenTests(TestCase):
         self.client.post(f"/manage/exams/attempt/{attempt.pk}/", {f"mark_{answer.pk}": "99"})
         answer.refresh_from_db()
         self.assertIsNone(answer.awarded)
-        self.assertEqual(Attempt.objects.get(pk=attempt.pk).status, "submitted")
+        self.assertEqual(Attempt.objects.get(pk=attempt.pk).status, SUBMITTED)
 
     def test_a_question_on_a_paper_cannot_be_deleted(self):
         question = Question.objects.create(text="2+2؟", kind="mcq", choices=["3", "4"], answer="4")

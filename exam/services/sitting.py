@@ -113,7 +113,7 @@ def resume_state(attempt, now=None):
         })
     return {
         "attempt": attempt.pk,
-        "status": attempt.status,
+        "status": attempt.status_code,
         "seconds_left": attempt.seconds_left(now),
         "deadline": attempt.deadline_at.isoformat(),
         "late": attempt.late,

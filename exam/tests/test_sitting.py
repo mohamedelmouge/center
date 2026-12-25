@@ -5,6 +5,8 @@ from decimal import Decimal
 from django.test import TestCase
 from django.utils import timezone
 
+from exam.models.attempt import GRADED
+from exam.models.attempt import SUBMITTED
 from exam.models import Answer
 from exam.models import Attempt
 from exam.models import Exam
@@ -91,7 +93,7 @@ class SittingTests(TestCase):
         self.assertEqual(caught.exception.code, "time_up")
         attempt.refresh_from_db()
         # Nothing was waiting on a person, so it is marked straight away.
-        self.assertEqual(attempt.status, "graded")
+        self.assertEqual(attempt.status, GRADED)
         self.assertTrue(attempt.late)
 
     def test_machine_graded_questions_are_marked_and_short_answers_wait(self):
@@ -104,7 +106,7 @@ class SittingTests(TestCase):
         attempt.refresh_from_db()
         self.assertEqual(result["waiting"], 1)            # the short answer
         self.assertEqual(attempt.score, Decimal("2.00"))  # mcq right, tf wrong
-        self.assertEqual(attempt.status, "submitted")
+        self.assertEqual(attempt.status, SUBMITTED)
         self.assertEqual(attempt.total, Decimal("5.00"))
 
     def test_a_question_outside_the_exam_is_refused(self):
@@ -132,6 +134,6 @@ class SittingTests(TestCase):
         save_answer(attempt, self.mcq, "4", now=started)
         state = resume_state(attempt, now=started + timedelta(minutes=31))
         attempt.refresh_from_db()
-        self.assertEqual(attempt.status, "graded")
+        self.assertEqual(attempt.status, GRADED)
         self.assertEqual(state["status"], "graded")
         self.assertEqual(attempt.score, Decimal("2.00"))

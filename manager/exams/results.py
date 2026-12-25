@@ -8,6 +8,7 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 
 from exam.models.attempt import Attempt
+from exam.models.attempt import SUBMITTED
 from exam.models.exam import Exam
 from exam.services.grading import mark_question
 
@@ -15,7 +16,7 @@ from exam.services.grading import mark_question
 def results(request, pk):
     exam = get_object_or_404(Exam.objects.select_related("group__subject"), pk=pk)
     rows = exam.attempts.select_related("student__group__subject").order_by("-score", "student__name")
-    waiting = sum(1 for row in rows if row.status == "submitted")
+    waiting = sum(1 for row in rows if row.status == SUBMITTED)
     return render(request, "manager/exams/results.html", {
         "exam": exam, "rows": rows, "waiting": waiting,
     })
