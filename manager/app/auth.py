@@ -72,8 +72,11 @@ def me(request):
             # The choices the forms offer come from the model, so the app never
             # keeps its own copy of a label the database owns.
             "options": {
+                # the phone still speaks the word for a kind; the number is
+                # what the row stores
                 "payment_kinds": [
-                    {"value": value, "label": label} for value, label in Payment.KIND_CHOICES
+                    {"value": Payment.KIND_CODES[number], "label": label}
+                    for number, label in Payment.KIND_CHOICES
                 ],
                 "school_stages": [
                     {"value": value, "label": label} for value, label in Student.SCHOOL_STAGE_CHOICES

@@ -120,7 +120,8 @@ def payment_add(request):
     if student is None:
         return _error("الطالب مش موجود.", 404, "not_found")
 
-    kind = str(body.get("kind") or Payment.KIND_OTHER).strip()
+    raw_kind = str(body.get("kind") or Payment.KIND_CODES[Payment.KIND_OTHER]).strip()
+    kind = Payment.KIND_NUMBERS.get(raw_kind, int(raw_kind) if raw_kind.isdigit() else None)
     if kind not in dict(Payment.KIND_CHOICES):
         return _invalid("نوع الدفعة غير صحيح")
     try:

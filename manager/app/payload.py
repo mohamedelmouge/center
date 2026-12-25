@@ -129,8 +129,8 @@ def _payment_row(payment):
     return {
         "id": payment.pk,
         "date": _date_payload(payment.date),
-        "kind": payment.kind,
-        "kind_label": payment.get_kind_display(),
+        "kind": payment.kind_code,
+        "kind_label": payment.kind_label,
         "amount": _money(payment.amount),
         "note": payment.note,
         "student_id": payment.student_id,
