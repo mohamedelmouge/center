@@ -9,6 +9,7 @@ from django.utils import timezone
 from api.devices_guard import guard as _device_guard
 from api.json import error as _error
 from api.models.token import ApiToken
+from api.tokens import slide_expiry
 from api.tokens import token_from as _token_from
 
 
@@ -30,7 +31,11 @@ def open_session(request, suspended=SUSPENDED):
         return None, _error("المفتاح ده لجهاز تاني. سجّل الدخول من الجهاز ده.", 401, "wrong_device")
     if not row.user.is_active:
         return None, _error(suspended, 403, "suspended")
+    if row.expired():
+        row.delete()
+        return None, _error("انتهت صلاحية الجلسة. سجّل الدخول تاني.", 401, "expired")
     ApiToken.objects.filter(pk=row.pk).update(last_used_at=timezone.now())
+    slide_expiry(row)
     request.api_token = row
     request.user = row.user
     return row, None

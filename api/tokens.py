@@ -1,12 +1,20 @@
+import os
 import secrets
+from datetime import timedelta
 
 from django.core.cache import cache
+from django.utils import timezone
 
 from center import services
 from center.models.center import Center
 from api.models.token import ApiToken
 
 TOKENS_PER_USER = 5
+
+# How long a phone stays signed in without opening the app, and the outside limit
+# however often it is used. A key that is never used again dies on its own.
+IDLE_DAYS = int(os.environ.get("SM_TOKEN_IDLE_DAYS", "30"))
+MAX_DAYS = int(os.environ.get("SM_TOKEN_MAX_DAYS", "120"))
 
 
 FAIL_LIMIT = 8
@@ -29,7 +37,12 @@ def token_from(request):
 def issue_token(user, device=None):
     """A new token for this account on this device, pruning that account's older phones."""
     token = secrets.token_hex(32)
-    ApiToken.objects.create(key=token, user=user, device=device)
+    ApiToken.objects.create(
+        key=token,
+        user=user,
+        device=device,
+        expires_at=timezone.now() + timedelta(days=IDLE_DAYS),
+    )
     stale = (
         ApiToken.objects.filter(user=user)
         .order_by("-created_at")
@@ -45,12 +58,30 @@ def fail_key(request, username):
     return f"api-login-fail:{ip}:{(username or '').strip().lower()}"
 
 
+def account_fail_key(username):
+    """The same counter without the address, so guessing from many machines is
+    counted too - the per-address counter alone never sees a spread-out attempt."""
+    return f"api-login-fail:account:{(username or '').strip().lower()}"
+
+
 def record_failure(key):
     try:
         cache.add(key, 0, FAIL_WINDOW)
         cache.incr(key)
     except ValueError:  # expired between add and incr
         cache.set(key, 1, FAIL_WINDOW)
+
+
+def slide_expiry(row, now=None):
+    """Keep a phone signed in while it is being used, up to the outside limit."""
+    now = now or timezone.now()
+    if row.created_at is None:
+        return
+    cap = row.created_at + timedelta(days=MAX_DAYS)
+    wanted = min(now + timedelta(days=IDLE_DAYS), cap)
+    if row.expires_at is None or wanted > row.expires_at:
+        ApiToken.objects.filter(pk=row.pk).update(expires_at=wanted)
+        row.expires_at = wanted
 
 
 def money_payload(value):
