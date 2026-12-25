@@ -7,7 +7,7 @@ class Attendance(models.Model):
     # Numbers in the database; the words come from center/labels.json.
     STATUS_PRESENT = 1
     STATUS_MAKEUP = 2
-    STATUS_KIND = "attendance.attendance.status"
+    STATUS_KIND = "attendance_status"
     # What the phone and the web forms say; the number is what is stored.
     STATUS_CODES = {STATUS_PRESENT: "present", STATUS_MAKEUP: "makeup"}
     STATUS_CHOICES = labels.choices(STATUS_KIND)

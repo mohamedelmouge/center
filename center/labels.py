@@ -41,23 +41,82 @@ def _load():
     return data
 
 
+# Every model field that offers a closed set, and the set it reads its words
+# from. The set's name is the concept, not the model path, because apps and
+# models move and a stored number must keep its meaning.
+FIELD_KINDS = {
+    "api.device.status": "device_status",
+    "attendance.attendance.status": "attendance_status",
+    "payment.payment.kind": "payment_kind",
+    "exam.exam.mode": "exam_mode",
+    "exam.question.kind": "question_kind",
+    "exam.attempt.status": "attempt_status",
+    "printing.printjob.status": "print_job_status",
+    "printing.printer.protocol": "printer_protocol",
+    "printing.printer.document_type": "printer_document",
+    "video.video.source": "video_source",
+    "comments.comment.entity": "comment_entity",
+    "comments.comment.author_role": "comment_author_role",
+    "announcement.announcement.audience": "announcement_audience",
+    "announcement.announcement.status": "announcement_status",
+    "groupe.group.school_stage": "school_stage",
+    "student.student.school_stage": "school_stage",
+}
+
 LABELS = _load()
 
 # The code each model uses today, next to the number it will be stored as.
 NUMBERS = {}
 
 
+def check_shape(data):
+    """The file's shape, checked on its own so a test can feed it anything.
+
+    One object per set, number -> word, numbers 1..n with no gaps, no word used
+    twice inside one set, and the sets themselves in alphabetical order.
+    """
+    if not isinstance(data, dict) or not data:
+        raise ImproperlyConfigured("center/labels.json لازم يكون كائن فيه مجموعات")
+    kinds = list(data)
+    if kinds != sorted(kinds):
+        raise ImproperlyConfigured("center/labels.json: المجموعات لازم تكون مرتّبة أبجدياً")
+    for kind, values in data.items():
+        if not isinstance(values, dict) or not values:
+            raise ImproperlyConfigured(f"center/labels.json: {kind} لازم يكون رقم -> كلام")
+        numbers = []
+        for number, word in values.items():
+            if not str(number).isdigit():
+                raise ImproperlyConfigured(f"center/labels.json: {kind} فيه مفتاح مش رقم: {number}")
+            numbers.append(int(number))
+            if not str(word or "").strip():
+                raise ImproperlyConfigured(f"center/labels.json: {kind} فيه رقم من غير كلام: {number}")
+        if numbers != list(range(1, len(numbers) + 1)):
+            raise ImproperlyConfigured(f"center/labels.json: {kind} أرقامه مش 1..{len(numbers)} بالترتيب")
+        words = [str(word).strip() for word in values.values()]
+        if len(set(words)) != len(words):
+            raise ImproperlyConfigured(f"center/labels.json: {kind} فيه كلمتين متكررين")
+    return True
+
+
 def _build_numbers():
     from django.apps import apps as django_apps
 
     numbers = {}
+    seen = set()
     for model in django_apps.get_models():
         for field in model._meta.fields:
             choices = list(getattr(field, "choices", None) or [])
             if not choices:
                 continue
-            kind = f"{model._meta.app_label}.{model._meta.model_name}.{field.name}"
+            path = f"{model._meta.app_label}.{model._meta.model_name}.{field.name}"
+            kind = FIELD_KINDS.get(path)
+            if kind is None:
+                raise ImproperlyConfigured(f"center/labels.py: مفيش مجموعة للقيم {path}")
+            seen.add(path)
             numbers[kind] = {code: index + 1 for index, (code, _label) in enumerate(choices)}
+    for path in FIELD_KINDS:
+        if path not in seen:
+            raise ImproperlyConfigured(f"center/labels.py: {path} مش موجود في الموديلات")
     NUMBERS.update(numbers)
 
 
@@ -97,6 +156,7 @@ def choices(kind):
 
 def validate():
     """Every closed set a model offers has a number and a word."""
+    check_shape(LABELS)
     _build_numbers()
     missing = []
     for kind, codes in NUMBERS.items():
