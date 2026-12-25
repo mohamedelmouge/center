@@ -63,7 +63,11 @@ class ListingAndRequestTests(TestCase):
         self.assertEqual(listing.subjects[0]["name"], "رياضيات")
         # the listing model has no field that could hold a student or a payment
         field_names = {field.name for field in CenterListing._meta.fields}
-        self.assertEqual(field_names, {"id", "center", "area", "subjects", "published", "updated_at"})
+        self.assertEqual(
+            field_names,
+            {"id", "center", "area", "subjects", "published", "updated_at",
+             "lat", "lng", "h3_cell"},
+        )
 
     def test_asking_to_join_creates_nothing_in_the_center(self):
         row = EnrollmentRequest.objects.create(account=self.account, center=self.center)

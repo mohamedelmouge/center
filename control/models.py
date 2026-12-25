@@ -138,6 +138,11 @@ class CenterListing(models.Model):
         "المواد والأسعار", default=list, blank=True,
         help_text='[{"name": "رياضيات", "price": "400"}] - اللي السنتر عايز ينشره بس',
     )
+    # Where the center is, so a student searching near him finds it. The cell is
+    # stored at SEARCH_RESOLUTION (see control/search.py for why that one).
+    lat = models.FloatField("خط العرض", null=True, blank=True)
+    lng = models.FloatField("خط الطول", null=True, blank=True)
+    h3_cell = models.CharField("خلية H3", max_length=20, blank=True, db_index=True)
     published = models.BooleanField("منشور", default=False, db_index=True)
     updated_at = models.DateTimeField("آخر تحديث", auto_now=True)
 
@@ -147,6 +152,13 @@ class CenterListing(models.Model):
 
     def __str__(self):
         return f"{self.center.name} — {'منشور' if self.published else 'مخفي'}"
+
+    def save(self, *args, **kwargs):
+        # the cell follows the coordinates; nothing else has to remember to set it
+        from control import search
+
+        self.h3_cell = search.cell_for(self.lat, self.lng)
+        super().save(*args, **kwargs)
 
 
 class EnrollmentRequest(models.Model):

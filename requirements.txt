@@ -3,3 +3,4 @@ Pillow>=10.0
 reportlab>=4.0
 arabic-reshaper>=3.0
 python-bidi>=0.4
+h3==4.5.1
