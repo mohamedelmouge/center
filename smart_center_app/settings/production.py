@@ -9,8 +9,14 @@ import os
 
 from . import *  # noqa: F401,F403
 
+from smart_center_app import instance
+
 DEBUG = False
-SECRET_KEY = os.environ["SM_SECRET_KEY"]  # refuse to start without a real key
+SECRET_KEY = instance.secret_key(BASE_DIR)  # his own key, from the environment or the key file
+if instance.refused(SECRET_KEY):
+    raise RuntimeError(
+        "SM_SECRET_KEY لازم يكون مفتاح حقيقي، مش المفتاح اللي في الكود."
+    )
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("SM_ALLOWED_HOSTS", "").split(",") if h.strip()]
 if not ALLOWED_HOSTS:

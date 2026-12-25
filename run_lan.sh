@@ -3,6 +3,8 @@
 # عشان تطبيق الموبايل (APK) يقدر يوصله من الموبايل على نفس الواي فاي.
 set -e
 cd "$(dirname "$0")"
+# إعدادات الشبكة: من غير تفاصيل أخطاء على الموبايل، وبمفتاح تشفير خاص بالجهاز ده
+export DJANGO_SETTINGS_MODULE=smart_center_app.settings.lan
 if [ ! -d .venv ]; then
   python3 -m venv .venv
 fi

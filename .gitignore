@@ -1,4 +1,6 @@
 .venv/
+# مفتاح التشفير الخاص بالجهاز ده - عمره ما يطلع على git
+instance_secret.key
 db.sqlite3
 __pycache__/
 *.pyc

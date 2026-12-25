@@ -8,6 +8,7 @@ class CenterConfig(AppConfig):
 
     def ready(self):
         from center import db_guard
+        from center import security
         from center import labels
         from center.services import cache
         from django.apps import apps
@@ -44,6 +45,7 @@ class CenterConfig(AppConfig):
 
         db_guard.connect()
         register(db_guard.check_for_legacy_database)
+        register(security.check_network_with_public_key)
         # A closed set with no word stops the app at startup instead of showing
         # a bare number on a screen later.
         labels.validate()

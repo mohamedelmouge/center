@@ -2,6 +2,9 @@
 setlocal
 title Smart Manager - Education Center (network, for the phone app)
 cd /d "%~dp0"
+rem البرنامج بيشتغل على الشبكة هنا، فبيشتغل بإعدادات أشد:
+rem مفيش تفاصيل أخطاء على الموبايل، ومفتاح تشفير خاص بالجهاز ده.
+set "DJANGO_SETTINGS_MODULE=smart_center_app.settings.lan"
 
 set "PY="
 py -3 --version >nul 2>&1
