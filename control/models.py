@@ -85,3 +85,102 @@ class CenterFile(models.Model):
             if size >= step:
                 return f"{size / step:.1f} {unit}"
         return f"{size} بايت"
+
+
+class StudentAccount(models.Model):
+    """One student, across every center. Lives here, in the control file.
+
+    This file is the most sensitive one in the system: it holds a person's name,
+    phone and password for every center he uses. Nothing academic or financial is
+    ever kept here - that stays in each center's own file.
+    """
+
+    name = models.CharField("الاسم", max_length=120)
+    phone = models.CharField("الموبايل", max_length=30, unique=True)
+    password = models.CharField("كلمة السر", max_length=200)
+    created_at = models.DateTimeField("تاريخ الإنشاء", auto_now_add=True)
+    last_login_at = models.DateTimeField("آخر دخول", null=True, blank=True)
+    must_change = models.BooleanField("لازم يغير كلمة السر", default=False)
+    active = models.BooleanField("مفتوح", default=True)
+
+    class Meta:
+        ordering = ("name",)
+        verbose_name = "حساب طالب"
+        verbose_name_plural = "حسابات الطلاب"
+
+    def __str__(self):
+        return f"{self.name} — {self.phone}"
+
+    def set_password(self, raw):
+        from django.contrib.auth.hashers import make_password
+
+        self.password = make_password(raw)
+
+    def check_password(self, raw):
+        from django.contrib.auth.hashers import check_password
+
+        return check_password(raw, self.password)
+
+
+class CenterListing(models.Model):
+    """What a center chose to publish: its name, its area and its prices.
+
+    Display data only. It is written by the center's own manager and read by a
+    student searching for a center; it never carries a student, a payment or a
+    grade.
+    """
+
+    center = models.OneToOneField(
+        CenterFile, verbose_name="السنتر", on_delete=models.CASCADE, related_name="listing"
+    )
+    area = models.CharField("المنطقة", max_length=120, blank=True, db_index=True)
+    subjects = models.JSONField(
+        "المواد والأسعار", default=list, blank=True,
+        help_text='[{"name": "رياضيات", "price": "400"}] - اللي السنتر عايز ينشره بس',
+    )
+    published = models.BooleanField("منشور", default=False, db_index=True)
+    updated_at = models.DateTimeField("آخر تحديث", auto_now=True)
+
+    class Meta:
+        verbose_name = "بيانات منشورة"
+        verbose_name_plural = "البيانات المنشورة"
+
+    def __str__(self):
+        return f"{self.center.name} — {'منشور' if self.published else 'مخفي'}"
+
+
+class EnrollmentRequest(models.Model):
+    """A student asking to join a center. Nothing exists in the center yet."""
+
+    STATE_PENDING = 1
+    STATE_APPROVED = 2
+    STATE_REJECTED = 3
+    STATE_KIND = "request_state"
+    STATE_CHOICES = labels.choices(STATE_KIND)
+
+    account = models.ForeignKey(
+        StudentAccount, verbose_name="الطالب", on_delete=models.CASCADE, related_name="requests"
+    )
+    center = models.ForeignKey(
+        CenterFile, verbose_name="السنتر", on_delete=models.CASCADE, related_name="requests"
+    )
+    state = models.PositiveSmallIntegerField(
+        "الحالة", choices=STATE_CHOICES, default=STATE_PENDING, db_index=True
+    )
+    note = models.CharField("ملاحظة الطالب", max_length=300, blank=True)
+    created_at = models.DateTimeField("وقت الطلب", auto_now_add=True)
+    decided_at = models.DateTimeField("وقت القرار", null=True, blank=True)
+    student_id = models.PositiveIntegerField("رقم الطالب في السنتر", null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+        verbose_name = "طلب انضمام"
+        verbose_name_plural = "طلبات الانضمام"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["account", "center"], name="uniq_request_account_center"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.account} → {self.center} ({self.get_state_display()})"

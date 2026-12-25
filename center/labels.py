@@ -61,6 +61,7 @@ FIELD_KINDS = {
     "announcement.announcement.status": "announcement_status",
     "accounts.loginevent.role": "login_role",
     "control.centerrequest.state": "request_state",
+    "control.enrollmentrequest.state": "request_state",
     "accounts.loginevent.result": "login_result",
     "money.category.kind": "money_kind",
     "center.notice.kind": "notice_kind",
