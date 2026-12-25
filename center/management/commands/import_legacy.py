@@ -30,13 +30,23 @@ LEGACY_PREFIX = "center_"
 # Apps that 3.0 never had. There is nothing in an old database to copy for them.
 NEW_APPS = {"announcement", "comments", "parent", "printing"}
 
+# The apps this program owns. Everything else - Django's own session and content
+# type tables, the auth models - is either copied by hand or not copied at all;
+# Django's Session is not this program's Session, and keying by class name alone
+# once made the importer copy the framework's table instead of ours.
+OWN_APPS = {
+    "center", "student", "groupe", "attendance", "payment", "money",
+    "exam", "teacher", "video", "assistant", "api",
+}
+
 # Models whose rows are copied as they are, in an order that keeps parents
 # before children. Anything not listed here is copied after the listed ones.
 ORDER = [
-    "Center", "Reference", "Stage", "Teacher", "Assistant", "Student",
-    "Group", "Schedule", "Enrollment", "Session", "Attendance", "SyncMark",
-    "Subscription", "Payment", "Expense", "Revenue", "Exam", "Grade", "Video",
-    "Notice", "NoticeRead", "AssistantShift", "AssistantMonthNotice",
+    # parents first: a row is written after everything it points at
+    "Center", "Reference", "Stage", "Teacher", "Group", "Schedule", "Student",
+    "Enrollment", "Session", "Attendance", "SyncMark", "Subscription",
+    "Payment", "Expense", "Revenue", "Exam", "Grade", "Video", "Notice",
+    "NoticeRead", "Assistant", "AssistantShift", "AssistantMonthNotice",
     "Device", "ApiToken",
 ]
 
@@ -68,7 +78,8 @@ def models_to_copy():
     """Our models, in copy order, without the apps 3.0 never had."""
     found = {}
     for model in apps.get_models():
-        if model._meta.app_label in NEW_APPS or model._meta.app_label == "api" and model.__name__ == "Session":
+        label = model._meta.app_label
+        if label not in OWN_APPS or label in NEW_APPS:
             continue
         found[model.__name__] = model
     ordered = [found.pop(name) for name in ORDER if name in found]
@@ -168,13 +179,35 @@ class Command(BaseCommand):
         columns = column_map(model, set(rows[0]))
         if not columns:
             return
-        objects = [model(**{name: row[name] for name in columns}) for row in rows]
+        objects = [self._row_object(model, row, columns) for row in rows]
         if model.__name__ == "Device":
             # A phone the old server already knew is a phone the center already
             # uses, so it does not wait for approval a second time.
             for row in objects:
                 row.status = STATUS_APPROVED
         model.objects.bulk_create(objects, batch_size=500)
+
+    def _row_object(self, model, row, columns):
+        """One new row from one old row, including the words that became tables.
+
+        3.0 kept the subject as a word on the group and on the teacher; the new
+        tables keep one subject row and point at it. The subject is made from the
+        word the old row carries, so nothing is left behind as an empty column.
+        """
+        data = {name: row[name] for name in columns}
+        if model.__name__ == "Group" and row.get("name"):
+            data["name"] = row["name"]
+        elif model.__name__ == "Teacher" and str(row.get("subject") or "").strip():
+            data["subject"] = str(row["subject"]).strip()
+        elif model.__name__ in ("Expense", "Revenue") and str(row.get("category") or "").strip():
+            # 3.0 kept the category as a word on the row; the new table keeps the
+            # words as rows he renames from the money screen.
+            data["category"] = str(row["category"]).strip()
+        elif model.__name__ == "Payment" and str(row.get("kind") or "").strip() == "session":
+            # 3.0 sold single sessions; billing is monthly now, so those rows are
+            # kept as "أخرى" and their money is untouched.
+            data["kind"] = 2
+        return model(**data)
 
     def _copy_assistant_groups(self, rows):
         if not rows:

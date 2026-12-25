@@ -11,6 +11,7 @@ class Attendance(models.Model):
     # What the phone and the web forms say; the number is what is stored.
     STATUS_CODES = {STATUS_PRESENT: "present", STATUS_MAKEUP: "makeup"}
     STATUS_CHOICES = labels.choices(STATUS_KIND)
+    STATUS_NUMBERS = {code: number for number, code in STATUS_CODES.items()}
 
     student = models.ForeignKey("student.Student", verbose_name="الطالب", on_delete=models.CASCADE, related_name="attendance")
     group = models.ForeignKey("groupe.Group", verbose_name="المجموعة", on_delete=models.SET_NULL, null=True, blank=True, related_name="attendance")
@@ -41,6 +42,18 @@ class Attendance(models.Model):
             models.Index(fields=["student", "date"], name="attendance_student_date"),
             models.Index(fields=["group", "date"], name="attendance_group_date"),
         ]
+
+    def __init__(self, *args, **kwargs):
+        # A caller that still says status="present" gets the number for it.
+        status = kwargs.get("status")
+        if isinstance(status, str):
+            kwargs["status"] = self.STATUS_NUMBERS.get(status.strip(), self.STATUS_PRESENT)
+        super().__init__(*args, **kwargs)
+
+    @property
+    def status_code(self):
+        """The word the phone and the older code use for the stored number."""
+        return self.STATUS_CODES.get(self.status, "")
 
     def __str__(self):
         return f"{self.student} - {self.date}"
