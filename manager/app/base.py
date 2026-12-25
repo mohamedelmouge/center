@@ -126,6 +126,15 @@ def api_manager(view):
         request.api_role = role
         request.api_assistant = access.assistant_profile(user) if role == access.ROLE_ASSISTANT else None
         response = view(request, *args, **kwargs)
+        if role == access.ROLE_ASSISTANT and not isinstance(response, JsonResponse):
+            # An assistant gets only the JSON screens listed for him. Anything
+            # else - a PDF, a CSV, a file - could carry a money figure the strip
+            # below never sees, so it is refused rather than trusted.
+            return _error(
+                "الحساب ده حساب مساعد: الشاشات دي مش لحسابه.",
+                403,
+                "assistant_forbidden",
+            )
         if role == access.ROLE_ASSISTANT and isinstance(response, JsonResponse):
             # The assistant never sees a money figure, whatever a view built.
             try:
