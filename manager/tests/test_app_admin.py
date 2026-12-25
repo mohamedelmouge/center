@@ -62,7 +62,7 @@ class AnnouncementAdminTests(ManagerAppBase):
         )
         self.assertEqual(response.status_code, 200)
         row = Announcement.objects.get(title="امتحان")
-        self.assertEqual(row.status, "published")
+        self.assertEqual(row.status, Announcement.STATUS_PUBLISHED)
 
     def test_scheduling_and_stopping(self):
         response = self.post(
@@ -73,7 +73,7 @@ class AnnouncementAdminTests(ManagerAppBase):
         row = Announcement.objects.get(title="بكرة")
         self.assertIsNotNone(row.publish_at)
         self.post("/api/manage/announcements/stop/", {"id": row.pk})
-        self.assertEqual(Announcement.objects.get(pk=row.pk).status, "stopped")
+        self.assertEqual(Announcement.objects.get(pk=row.pk).status, Announcement.STATUS_STOPPED)
 
     def test_a_title_is_required(self):
         self.assertEqual(self.post("/api/manage/announcements/save/", {"body": "x"}).status_code, 400)

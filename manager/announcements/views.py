@@ -9,6 +9,11 @@ from django.views.decorators.http import require_POST
 
 from announcement import services as announcement_services
 from announcement.models import AUDIENCE_CHOICES
+from announcement.models import AUDIENCE_CENTER
+from announcement.models import AUDIENCE_GROUP
+from announcement.models import AUDIENCE_NUMBERS
+from announcement.models import AUDIENCE_PARENTS
+from announcement.models import AUDIENCE_STUDENT
 from announcement.models import Announcement
 from center.access.guards import management_required
 from groupe.models.group import Group
@@ -39,11 +44,14 @@ def announcement_save(request):
     row = get_object_or_404(Announcement, pk=pk) if pk else Announcement()
     row.title = (request.POST.get("title") or "").strip()
     row.body = (request.POST.get("body") or "").strip()
-    row.audience = request.POST.get("audience") or "center"
+    # the page sends the word for the audience; the row stores the number
+    row.audience = AUDIENCE_NUMBERS.get(
+        (request.POST.get("audience") or "center").strip(), AUDIENCE_CENTER
+    )
     group_id = request.POST.get("group") or None
     student_id = request.POST.get("student") or None
-    row.group_id = group_id if row.audience in ("group", "parents") else None
-    row.student_id = student_id if row.audience == "student" else None
+    row.group_id = group_id if row.audience in (AUDIENCE_GROUP, AUDIENCE_PARENTS) else None
+    row.student_id = student_id if row.audience == AUDIENCE_STUDENT else None
     when = (request.POST.get("publish_at") or "").strip()
     row.publish_at = parse_datetime(when) if when else None
     if not row.title:

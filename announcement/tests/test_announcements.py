@@ -86,7 +86,7 @@ class ManagerScreenTests(AnnouncementBase):
         )
         self.assertEqual(response.status_code, 302)
         row = Announcement.objects.get(title="امتحان السبت")
-        self.assertEqual(row.status, "published")
+        self.assertEqual(row.status, Announcement.STATUS_PUBLISHED)
         announcement_services.mark_read(row, self.ali_account)
         response = client.get(reverse("announcement_readers", args=[row.pk]))
         self.assertEqual(response.status_code, 200)

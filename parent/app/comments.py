@@ -9,11 +9,13 @@ from api.json import error as _error
 from api.json import json_response as _json
 from comments import services as comment_services
 from comments.models import ENTITY_CHOICES
+from comments.models import ENTITY_NUMBERS
 from comments.models import ROLE_PARENT
 from parent import services as parent_services
 from parent.app.auth import api_parent
 
-ALLOWED = {value for value, _label in ENTITY_CHOICES}
+# the app sends the word for the kind of record; the row stores the number
+ALLOWED = dict(ENTITY_NUMBERS)
 
 
 @require_safe
@@ -26,7 +28,9 @@ def list_comments(request):
     entity = (request.GET.get("entity") or "").strip()
     entity_id = request.GET.get("entity_id")
     if entity and entity_id:
-        rows = rows.filter(entity=entity, entity_id=entity_id)
+        rows = rows.filter(
+            entity=comment_services.ENTITY_NUMBERS.get(entity, entity), entity_id=entity_id
+        )
     return _json({"rows": [comment_services.payload(r) for r in rows]})
 
 

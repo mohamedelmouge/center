@@ -2,31 +2,39 @@
 from django.conf import settings
 from django.db import models
 
-AUDIENCE_CENTER = "center"
-AUDIENCE_GROUP = "group"
-AUDIENCE_STUDENT = "student"
-AUDIENCE_PARENTS = "parents"
-AUDIENCE_CHOICES = [
-    (AUDIENCE_CENTER, "السنتر كله"),
-    (AUDIENCE_GROUP, "مجموعة / مادة"),
-    (AUDIENCE_STUDENT, "طالب واحد"),
-    (AUDIENCE_PARENTS, "أولياء الأمور فقط"),
-]
+from center import labels
 
-STATUS_DRAFT = "draft"
-STATUS_PUBLISHED = "published"
-STATUS_STOPPED = "stopped"
-STATUS_CHOICES = [
-    (STATUS_DRAFT, "مسودة"),
-    (STATUS_PUBLISHED, "منشور"),
-    (STATUS_STOPPED, "متوقف"),
-]
+# Numbers in the database; the words come from center/labels.json.
+AUDIENCE_CENTER = 1
+AUDIENCE_GROUP = 2
+AUDIENCE_STUDENT = 3
+AUDIENCE_PARENTS = 4
+AUDIENCE_KIND = "announcement_audience"
+AUDIENCE_CHOICES = labels.choices(AUDIENCE_KIND)
+AUDIENCE_CODES = {1: "center", 2: "group", 3: "student", 4: "parents"}
+AUDIENCE_NUMBERS = {code: number for number, code in AUDIENCE_CODES.items()}
+
+STATUS_DRAFT = 1
+STATUS_PUBLISHED = 2
+STATUS_STOPPED = 3
+STATUS_KIND = "announcement_status"
+STATUS_CHOICES = labels.choices(STATUS_KIND)
+STATUS_CODES = {1: "draft", 2: "published", 3: "stopped"}
+STATUS_NUMBERS = {code: number for number, code in STATUS_CODES.items()}
 
 
 class Announcement(models.Model):
+    AUDIENCE_CENTER = AUDIENCE_CENTER
+    AUDIENCE_GROUP = AUDIENCE_GROUP
+    AUDIENCE_STUDENT = AUDIENCE_STUDENT
+    AUDIENCE_PARENTS = AUDIENCE_PARENTS
+    STATUS_DRAFT = STATUS_DRAFT
+    STATUS_PUBLISHED = STATUS_PUBLISHED
+    STATUS_STOPPED = STATUS_STOPPED
+
     title = models.CharField("العنوان", max_length=160)
     body = models.CharField("النص", max_length=2000, blank=True)
-    audience = models.CharField("الجمهور", max_length=10, choices=AUDIENCE_CHOICES, default=AUDIENCE_CENTER, db_index=True)
+    audience = models.PositiveSmallIntegerField("الجمهور", choices=AUDIENCE_CHOICES, default=AUDIENCE_CENTER, db_index=True)
     group = models.ForeignKey(
         "groupe.Group", verbose_name="المجموعة", on_delete=models.CASCADE, null=True, blank=True,
         related_name="announcements",
@@ -35,7 +43,7 @@ class Announcement(models.Model):
         "student.Student", verbose_name="الطالب", on_delete=models.CASCADE, null=True, blank=True,
         related_name="announcements",
     )
-    status = models.CharField("الحالة", max_length=10, choices=STATUS_CHOICES, default=STATUS_DRAFT, db_index=True)
+    status = models.PositiveSmallIntegerField("الحالة", choices=STATUS_CHOICES, default=STATUS_DRAFT, db_index=True)
     publish_at = models.DateTimeField("وقت النشر", null=True, blank=True, db_index=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name="الكاتب", on_delete=models.SET_NULL, null=True, blank=True,
@@ -48,6 +56,21 @@ class Announcement(models.Model):
         related_name="announcement",
         help_text="الإشعار اللي بيتعمل تلقائياً لما يتم النشر، علشان تطبيق المدير يفضل شغال زي ما هو.",
     )
+
+    def __init__(self, *args, **kwargs):
+        for field, numbers in (("audience", AUDIENCE_NUMBERS), ("status", STATUS_NUMBERS)):
+            value = kwargs.get(field)
+            if isinstance(value, str):
+                kwargs[field] = numbers.get(value, kwargs.get(field))
+        super().__init__(*args, **kwargs)
+
+    @property
+    def audience_code(self):
+        return AUDIENCE_CODES.get(self.audience, "")
+
+    @property
+    def status_code(self):
+        return STATUS_CODES.get(self.status, "")
 
     class Meta:
         verbose_name = "إعلان"

@@ -78,7 +78,7 @@ class PurgeTests(TestCase):
         self.read_up_to(row.seq)
         call_command("purge_notices")
         self.assertFalse(Notice.objects.filter(pk=row.pk).exists())
-        self.assertEqual(Comment.objects.filter(entity="notice", entity_id=row.pk).count(), 1)
+        self.assertEqual(Comment.objects.filter(entity=4, entity_id=row.pk).count(), 1)
 
     def test_an_announcement_survives_its_notice(self):
         from announcement import services as announcement_services

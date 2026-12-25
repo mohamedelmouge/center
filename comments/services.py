@@ -1,13 +1,15 @@
 """Reading and writing comment threads."""
 from center.models.notice import Notice
 
+from .models import ENTITY_NUMBERS
 from .models import ROLE_CENTER
 from .models import ROLE_PARENT
 from .models import Comment
 
 
 def thread(entity, entity_id):
-    return Comment.objects.filter(entity=entity, entity_id=entity_id).select_related("author")
+    wanted = ENTITY_NUMBERS.get(str(entity).strip(), entity)
+    return Comment.objects.filter(entity=wanted, entity_id=entity_id).select_related("author")
 
 
 def threads_for_student(student):
@@ -30,7 +32,7 @@ def add(user, student, entity, entity_id, body, client_id=None, role=ROLE_PARENT
         if existing is not None:
             return existing, "duplicate"
     row = Comment.objects.create(
-        entity=entity,
+        entity=ENTITY_NUMBERS.get(str(entity).strip(), entity),
         entity_id=int(entity_id),
         student=student,
         author=user,

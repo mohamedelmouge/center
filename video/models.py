@@ -6,14 +6,16 @@ belongs to. A local file stays possible, so nothing that already exists breaks.
 """
 from django.db import models
 
-SOURCE_YOUTUBE = "youtube"
-SOURCE_FILE = "file"
-SOURCE_LINK = "link"
-SOURCE_CHOICES = [
-    (SOURCE_YOUTUBE, "يوتيوب (غير مدرج)"),
-    (SOURCE_FILE, "ملف على السيرفر"),
-    (SOURCE_LINK, "لينك خارجي"),
-]
+from center import labels
+
+# Numbers in the database; the words come from center/labels.json.
+SOURCE_YOUTUBE = 1
+SOURCE_FILE = 2
+SOURCE_LINK = 3
+SOURCE_KIND = "video_source"
+SOURCE_CHOICES = labels.choices(SOURCE_KIND)
+SOURCE_CODES = {SOURCE_YOUTUBE: "youtube", SOURCE_FILE: "file", SOURCE_LINK: "link"}
+SOURCE_NUMBERS = {code: number for number, code in SOURCE_CODES.items()}
 
 
 class Video(models.Model):
@@ -28,7 +30,7 @@ class Video(models.Model):
         related_name="videos",
         help_text="فاضي = لكل الطلبة. لو محدد، بيوصل لطلبة المادة دي وأولياء أمورهم بس.",
     )
-    source = models.CharField("المصدر", max_length=10, choices=SOURCE_CHOICES, default=SOURCE_YOUTUBE, db_index=True)
+    source = models.PositiveSmallIntegerField("المصدر", choices=SOURCE_CHOICES, default=SOURCE_YOUTUBE, db_index=True)
     youtube_id = models.CharField("معرّف يوتيوب", max_length=32, blank=True, db_index=True)
     url = models.URLField("لينك خارجي", max_length=500, blank=True)
     file = models.FileField("ملف", upload_to="videos/", blank=True)
@@ -37,6 +39,17 @@ class Video(models.Model):
     created_by = models.ForeignKey(
         "auth.User", verbose_name="أضافه", on_delete=models.SET_NULL, null=True, blank=True, related_name="videos"
     )
+
+    def __init__(self, *args, **kwargs):
+        source = kwargs.get("source")
+        if isinstance(source, str):
+            kwargs["source"] = SOURCE_NUMBERS.get(source, SOURCE_YOUTUBE)
+        super().__init__(*args, **kwargs)
+
+    @property
+    def source_code(self):
+        """The word the app and the old code use for the stored number."""
+        return SOURCE_CODES.get(self.source, "")
 
     class Meta:
         ordering = ("-created_at", "-id")

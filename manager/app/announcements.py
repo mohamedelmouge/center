@@ -5,6 +5,11 @@ from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_safe
 
 from announcement import services as announcement_services
+from announcement.models import AUDIENCE_CENTER
+from announcement.models import AUDIENCE_GROUP
+from announcement.models import AUDIENCE_NUMBERS
+from announcement.models import AUDIENCE_PARENTS
+from announcement.models import AUDIENCE_STUDENT
 from announcement.models import Announcement
 from api.json import error as _error
 from api.json import json_response as _json
@@ -17,10 +22,10 @@ def _row(row, with_readers=False):
         "id": row.pk,
         "title": row.title,
         "body": row.body,
-        "audience": row.audience,
+        "audience": row.audience_code,
         "group_id": row.group_id,
         "student_id": row.student_id,
-        "status": row.status,
+        "status": row.status_code,
         "publish_at": row.publish_at.isoformat() if row.publish_at else "",
         "created_at": row.created_at.isoformat() if row.created_at else "",
         "readers": announcement_services.reader_count(row),
@@ -54,11 +59,12 @@ def announcement_save(request):
         return _error("اكتب عنوان الإعلان.", 400, "missing_title")
     row.title = title[:160]
     row.body = str(body.get("body") or "")[:2000]
-    row.audience = str(body.get("audience") or "center")
+    raw_audience = str(body.get("audience") or "center").strip()
+    row.audience = AUDIENCE_NUMBERS.get(raw_audience, AUDIENCE_CENTER)
     group_id = body.get("group_id")
     student_id = body.get("student_id")
-    row.group_id = group_id if row.audience in ("group", "parents") else None
-    row.student_id = student_id if row.audience == "student" else None
+    row.group_id = group_id if row.audience in (AUDIENCE_GROUP, AUDIENCE_PARENTS) else None
+    row.student_id = student_id if row.audience == AUDIENCE_STUDENT else None
     when = str(body.get("publish_at") or "").strip()
     row.publish_at = parse_datetime(when) if when else None
     row.created_by = row.created_by or request.api_user
