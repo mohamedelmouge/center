@@ -87,6 +87,14 @@ def label(kind, value):
     raise ImproperlyConfigured(f"center/labels.json: مفيش معنى للقيمة {value} في {kind}")
 
 
+def choices(kind):
+    """The (number, word) pairs a model field offers, read from the dictionary."""
+    values = LABELS.get(kind)
+    if not values:
+        raise ImproperlyConfigured(f"center/labels.json: مفيش مجموعة اسمها {kind}")
+    return [(int(number), word) for number, word in sorted(values.items(), key=lambda row: int(row[0]))]
+
+
 def validate():
     """Every closed set a model offers has a number and a word."""
     _build_numbers()

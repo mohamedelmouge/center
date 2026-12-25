@@ -1,10 +1,16 @@
 from django.db import models
 
+from center import labels
+
 
 class Attendance(models.Model):
-    STATUS_PRESENT = "present"
-    STATUS_MAKEUP = "makeup"
-    STATUS_CHOICES = [(STATUS_PRESENT, "حضور"), (STATUS_MAKEUP, "تعويض")]
+    # Numbers in the database; the words come from center/labels.json.
+    STATUS_PRESENT = 1
+    STATUS_MAKEUP = 2
+    STATUS_KIND = "attendance.attendance.status"
+    # What the phone and the web forms say; the number is what is stored.
+    STATUS_CODES = {STATUS_PRESENT: "present", STATUS_MAKEUP: "makeup"}
+    STATUS_CHOICES = labels.choices(STATUS_KIND)
 
     student = models.ForeignKey("student.Student", verbose_name="الطالب", on_delete=models.CASCADE, related_name="attendance")
     group = models.ForeignKey("groupe.Group", verbose_name="المجموعة", on_delete=models.SET_NULL, null=True, blank=True, related_name="attendance")
@@ -17,7 +23,7 @@ class Attendance(models.Model):
     )
     date = models.DateField("التاريخ", db_index=True)
     time = models.TimeField("الوقت", null=True, blank=True)
-    status = models.CharField("الحالة", max_length=10, choices=STATUS_CHOICES, default=STATUS_PRESENT)
+    status = models.PositiveSmallIntegerField("الحالة", choices=STATUS_CHOICES, default=STATUS_PRESENT)
 
     class Meta:
         ordering = ("-date", "-time", "-id")
@@ -33,3 +39,13 @@ class Attendance(models.Model):
 
     def __str__(self):
         return f"{self.student} - {self.date}"
+
+    @property
+    def status_code(self):
+        """The word the app uses for the stored number."""
+        return self.STATUS_CODES.get(self.status, "")
+
+    @property
+    def status_label(self):
+        """The word for the stored number, read from the one dictionary."""
+        return labels.label(self.STATUS_KIND, self.status)

@@ -106,7 +106,7 @@ def _attendance_rows(student, limit=None):
         {
             "date": _date_payload(row.date),
             "group": row.group.name if row.group else "",
-            "status": row.status,
+            "status": row.status_code,
             "status_label": row.get_status_display(),
             "time": row.time.strftime("%H:%M") if row.time else "",
         }

@@ -144,7 +144,7 @@ def _attendance_row(record):
         "id": record.pk,
         "date": _date_payload(record.date),
         "group": record.group.name if record.group else "",
-        "status": record.status,
+        "status": record.status_code,
         "status_label": record.get_status_display(),
         "time": record.time.strftime("%H:%M") if record.time else "",
     }
@@ -183,7 +183,7 @@ def _roster_rows(group, day):
         row = _student_row(student, attended=attended.get(student.pk, 0), group=group)
         row.update(
             {
-                "status": record.status if record else "",
+                "status": record.status_code if record else "",
                 "status_label": record.get_status_display() if record else "",
                 "record_id": record.pk if record else None,
             }

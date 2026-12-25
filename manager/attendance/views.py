@@ -148,7 +148,11 @@ def group_sheet(request, pk):
 def group_mark(request, pk):
     group = get_object_or_404(Group, pk=pk)
     student = get_object_or_404(Student, pk=request.POST.get("student_id"))
-    status = request.POST.get("status") or Attendance.STATUS_PRESENT
+    # the page sends the word; the number is what gets stored
+    raw = (request.POST.get("status") or "").strip()
+    status = {code: number for number, code in Attendance.STATUS_CODES.items()}.get(
+        raw, Attendance.STATUS_PRESENT
+    )
     _record, created = services.mark_present(student, group, status=status)
     if created:
         messages.success(request, f"تم تسجيل حضور {student.name}")

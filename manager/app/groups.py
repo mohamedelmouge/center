@@ -133,7 +133,13 @@ def group_mark(request, pk):
     if student.group_id != group.pk:
         return _error("الطالب مش في المجموعة دي.", 400, "not_in_group")
 
-    status = str(body.get("status") or Attendance.STATUS_PRESENT).strip()
+    # the phone sends the word; the number is what gets stored
+    raw = body.get("status", Attendance.STATUS_CODES[Attendance.STATUS_PRESENT])
+    wanted = {code: number for number, code in Attendance.STATUS_CODES.items()}
+    try:
+        status = int(raw) if str(raw).strip().isdigit() else wanted[str(raw).strip()]
+    except KeyError:
+        return _invalid("حالة الحضور غير صحيحة")
     if status == Attendance.STATUS_MAKEUP:
         record, created = services.mark_makeup(student, group)
     elif status == Attendance.STATUS_PRESENT:
@@ -147,7 +153,7 @@ def group_mark(request, pk):
             "created": created,
             "record": {
                 "id": record.pk,
-                "status": record.status,
+                "status": record.status_code,
                 "status_label": record.get_status_display(),
             },
             "stats": services.group_stats(group),
