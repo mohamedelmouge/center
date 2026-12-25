@@ -35,6 +35,11 @@ class Student(models.Model):
     )
     paid_through = models.CharField("مدفوع حتى شهر", max_length=7, blank=True, help_text="YYYY-MM")
     active = models.BooleanField("نشط", default=True, db_index=True)
+    # The central account this student came from, when he joined through the
+    # platform rather than being typed in at the counter. Empty for a walk-in.
+    central_id = models.PositiveIntegerField(
+        "حساب المنصة", null=True, blank=True, db_index=True
+    )
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         verbose_name="حساب الدخول",

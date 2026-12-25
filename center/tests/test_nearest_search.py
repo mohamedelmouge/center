@@ -72,6 +72,13 @@ class NearestTests(TestCase):
         ordered = [row for _metres, row in search.nearest([missing, placed], *self.base)]
         self.assertEqual(ordered, [placed])
 
+    def test_the_label_is_metres_up_close_and_kilometres_further_out(self):
+        self.assertEqual(search.distance_label(340), "340 متر")
+        self.assertEqual(search.distance_label(999.4), "999 متر")
+        self.assertEqual(search.distance_label(1000), "1.0 كم")
+        self.assertEqual(search.distance_label(1240), "1.2 كم")
+        self.assertEqual(search.distance_label(None), "")
+
     def test_a_search_with_no_location_is_still_a_listing(self):
         self.center("near-000007", *self.base)
         self.assertEqual(search.cell_for(None, None), "")

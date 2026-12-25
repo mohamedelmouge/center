@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from control.models import CenterFile
-from control.models import CenterRequest
+from control.models import CenterRequest, EnrollmentRequest
 
 SLUG_ALPHABET = string.ascii_lowercase + string.digits
 SUFFIX_LENGTH = 6
@@ -141,3 +141,39 @@ def reject(request_row, decided_by=None):
     request_row.decided_by = _name_of(decided_by)
     request_row.save(update_fields=["state", "decided_at", "decided_by"])
     return request_row
+
+
+def approve_enrollment(row, manager_name=""):
+    """A center says yes: the student exists in that center's own file from now on.
+
+    The name and the phone are copied once, here. After this the center's row is
+    the center's own record and nothing syncs it back.
+    """
+    from student.models.student import Student
+    from center.services.codes import next_student_code
+
+    alias = alias_for(row.center.slug)
+    _register(alias, row.center.path)
+    code = next_student_code(using=alias)
+    student = Student.objects.using(alias).create(
+        code=code,
+        name=row.account.name,
+        phone=row.account.phone,
+        guardian_phone="",
+        central_id=row.account.pk,
+    )
+    # No class yet: the center puts him in one from its own screen, the same way
+    # it does for a walk-in it just typed in.
+    row.state = EnrollmentRequest.STATE_APPROVED
+    row.decided_at = timezone.now()
+    row.student_id = student.pk
+    row.save(update_fields=["state", "decided_at", "student_id"])
+    return student
+
+
+def reject_enrollment(row):
+    """A center says no. No reason is recorded, and the phone is told just that."""
+    row.state = EnrollmentRequest.STATE_REJECTED
+    row.decided_at = timezone.now()
+    row.save(update_fields=["state", "decided_at"])
+    return row

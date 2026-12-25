@@ -10,11 +10,19 @@ from payment.services import fee_for
 from payment.services import month_paid
 from payment.services import owed_month
 
-def next_student_code():
-    """Next free numeric code, starting from the center's configured first code."""
-    start = Center.get().code_start or 1
+def next_student_code(using=None):
+    """Next free numeric code, starting from the center's configured first code.
+
+    ``using`` names a center's own file when this runs for one center rather than
+    for the database this process happens to be on.
+    """
+    if using:
+        center = Center.objects.using(using).first()
+        start = (center.code_start if center is not None else 1) or 1
+    else:
+        start = Center.get().code_start or 1
     highest = start - 1
-    for code in Student.objects.values_list("code", flat=True):
+    for code in Student.objects.using(using).values_list("code", flat=True):
         try:
             highest = max(highest, int(str(code).strip()))
         except (TypeError, ValueError):

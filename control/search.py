@@ -34,6 +34,19 @@ def distance_m(lat1, lng1, lat2, lng2):
     return 2 * EARTH_RADIUS_M * math.asin(math.sqrt(a))
 
 
+def distance_label(metres):
+    """How far, the way he wants it read: metres up close, kilometres further out.
+
+    The maths never changes - this is only the words on the screen.
+    """
+    if metres is None:
+        return ""
+    metres = float(metres)
+    if metres < 1000:
+        return f"{int(round(metres))} متر"
+    return f"{metres / 1000:.1f} كم"
+
+
 def ring_cells(cell, ring):
     return h3.grid_disk(cell, ring)
 
