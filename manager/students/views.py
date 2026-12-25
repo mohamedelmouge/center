@@ -9,17 +9,26 @@ from center import services
 from center.access.guards import guarded
 from groupe.models.group import Group
 from student.models.student import Student
+from student.queries import list_queryset
 from center.views import _form_errors
 from student.forms import StudentForm
+
+PER_PAGE = 50
+
+
+def _page_number(raw):
+    """The page a screen asked for, one when it asked for nothing sensible."""
+    try:
+        return max(1, int(raw))
+    except (TypeError, ValueError):
+        return 1
+
 
 def students_page(request):
     query = request.GET.get("q", "").strip()
     group_id = request.GET.get("group", "")
-    students = (
-        Student.objects.select_related("group__subject", "group__stage")
-        .prefetch_related("enrollments__group__subject")
-        .order_by("name")
-    )
+    key = services.month_key()
+    students = list_queryset().order_by("name")
     if query:
         students = students.filter(
             Q(name__icontains=query)
@@ -29,11 +38,19 @@ def students_page(request):
         )
     if group_id:
         students = students.filter(enrollments__group_id=group_id, enrollments__active=True).distinct()
+    matched = students.count()
+    pages = max(1, -(-matched // PER_PAGE))
+    page = min(_page_number(request.GET.get("page")), pages)
+    start = (page - 1) * PER_PAGE
+    page_students = list(students[start:start + PER_PAGE])
+    # One query for what is paid this month, one for the attendance of the page.
+    paid = services.paid_pairs(page_students, key)
+    attended = services.attended_counts(page_students, key)
     rows = []
-    for student in students:
+    for student in page_students:
         groups = student.groups_list()
-        paid_rows = [services.month_paid(student, group=group) for group in groups]
-        values = [value for value in paid_rows if value is not None]
+        values = [services.paid_in(paid, student, group) for group in groups]
+        per = services.sessions_per_month(student)
         rows.append(
             {
                 "student": student,
@@ -41,18 +58,30 @@ def students_page(request):
                 "paid": all(values) if values else None,
                 "paid_count": sum(1 for value in values if value),
                 "paid_total": len(values),
-                "remaining": services.remaining_sessions(student),
-                "per": services.sessions_per_month(student),
+                "remaining": max(0, per - attended.get(student.pk, 0)),
+                "per": per,
             }
         )
     context = {
         "rows": rows,
         "query": query,
         "group_id": group_id,
-        "groups": Group.objects.all(),
+        "groups": Group.objects.select_related("subject").only("id", "subject__name"),
         "total": Student.objects.count(),
+        "matched": matched,
+        "page": page,
+        "pages": pages,
+        "per_page": PER_PAGE,
+        "page_numbers": _page_window(page, pages),
     }
     return render(request, "manager/students/students.html", context)
+
+
+def _page_window(page, pages, span=2):
+    """The page links to show: the page he is on and a couple either side."""
+    first = max(1, page - span)
+    last = min(pages, page + span)
+    return range(first, last + 1)
 
 
 def student_form(request, pk=None):

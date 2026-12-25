@@ -36,6 +36,11 @@ class Attendance(models.Model):
                 name="attendance_uniq_student_session",
             )
         ]
+        indexes = [
+            # a month of one student, and one day of one class
+            models.Index(fields=["student", "date"], name="attendance_student_date"),
+            models.Index(fields=["group", "date"], name="attendance_group_date"),
+        ]
 
     def __str__(self):
         return f"{self.student} - {self.date}"

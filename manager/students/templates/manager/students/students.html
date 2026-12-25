@@ -6,7 +6,7 @@
   <div class="card">
     <div class="card-head">
       <h2>شؤون الطلاب</h2>
-      <div class="row"><span class="sub">{{ total }} طالب في قاعدة البيانات</span><a class="btn btn-primary btn-sm" href="{% url 'student_new' %}">إضافة طالب جديد</a></div>
+      <div class="row"><span class="sub">{{ total }} طالب في قاعدة البيانات{% if matched != total %} · {{ matched }} مطابق{% endif %}</span><a class="btn btn-primary btn-sm" href="{% url 'student_new' %}">إضافة طالب جديد</a></div>
     </div>
     <div class="card-body">
       <form class="row" method="get" style="margin-bottom:12px">
@@ -49,6 +49,16 @@
           </tbody>
         </table>
       </div>
+      {% if pages > 1 %}
+      <div class="row" style="justify-content:center;gap:6px;margin-top:12px">
+        {% if page > 1 %}<a class="btn btn-sm" href="?q={{ query|urlencode }}&group={{ group_id }}&page={{ page|add:-1 }}">السابق</a>{% endif %}
+        {% for number in page_numbers %}
+          {% if number == page %}<span class="badge">{{ number }}</span>{% else %}<a class="btn btn-sm" href="?q={{ query|urlencode }}&group={{ group_id }}&page={{ number }}">{{ number }}</a>{% endif %}
+        {% endfor %}
+        {% if page < pages %}<a class="btn btn-sm" href="?q={{ query|urlencode }}&group={{ group_id }}&page={{ page|add:1 }}">التالي</a>{% endif %}
+      </div>
+      <div class="small muted" style="text-align:center;margin-top:6px">صفحة {{ page }} من {{ pages }} · {{ per_page }} طالب في الصفحة</div>
+      {% endif %}
     </div>
   </div>
 </div>

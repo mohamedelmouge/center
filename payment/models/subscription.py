@@ -29,6 +29,10 @@ class Subscription(models.Model):
 
     class Meta:
         ordering = ("-month", "student")
+        indexes = [
+            models.Index(fields=["month", "student"], name="sub_month_student"),
+            models.Index(fields=["month", "group"], name="sub_month_group"),
+        ]
         verbose_name = "اشتراك شهر"
         verbose_name_plural = "اشتراكات الشهور"
         constraints = [

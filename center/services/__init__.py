@@ -27,6 +27,7 @@ from center.services.codes import next_group_code
 from center.services.codes import next_student_code
 from center.services.codes import split_card
 from center.services.counts import counts
+from center.services.counts import dashboard_counts
 from center.services.counts import recent_activity
 from center.services.notices import purge_notices
 from center.services.notices import read_cursor
@@ -69,11 +70,14 @@ from money.services import day_revenue
 from money.services import expenses_of
 from money.services import net_of
 from money.services import revenue_of
+from payment.services import attended_counts
 from payment.services import attended_this_month
 from payment.services import collect_month
 from payment.services import fee_for
 from payment.services import month_paid
 from payment.services import monthly_fee
+from payment.services import paid_in
+from payment.services import paid_pairs
 from payment.services import owed_month
 from payment.services import remaining_sessions
 from payment.services import sessions_per_month

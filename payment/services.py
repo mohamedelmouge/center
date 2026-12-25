@@ -1,3 +1,6 @@
+from django.db.models import Count
+from django.db.models import Exists
+from django.db.models import OuterRef
 from django.db.models import Q
 from django.db.models import Sum
 
@@ -44,21 +47,52 @@ def fee_for(student, group=None):
     return ZERO
 
 
-def month_paid(student, key=None, group=None):
-    """Whether this month of this subject is paid.
+def paid_pairs(students, key=None):
+    """What is already paid this month for a list of students, in one query.
 
-    One month, one subject: a student in two subjects can have paid one of them
-    and not the other. Without a subject the answer is about his main one, and
-    a row recorded before subscriptions were split counts for it.
+    {student id: {subject id or None}} - a None subject is a row recorded
+    before subscriptions were split per subject.
     """
     key = month_key(key)
-    rows = Subscription.objects.filter(student=student, month=key)
+    paid = {}
+    rows = Subscription.objects.filter(student__in=students, month=key).values_list(
+        "student_id", "group_id"
+    )
+    for student_id, group_id in rows:
+        paid.setdefault(student_id, set()).add(group_id)
+    return paid
+
+
+def paid_in(paid, student, group=None):
+    """Whether ``paid_pairs`` says this month of this subject is paid.
+
+    One month, one subject: a student in two subjects can have paid one of them
+    and not the other. Without a subject any paid row answers for the month,
+    and a row recorded before subscriptions were split counts for his main one.
+    """
+    rows = paid.get(student.pk)
+    if not rows:
+        return False
+    if group is None:
+        return True
+    return group.pk in rows or (student.group_id == group.pk and None in rows)
+
+
+def month_paid(student, key=None, group=None):
+    """Whether this month of this subject is paid (see ``paid_in``)."""
+    return paid_in(paid_pairs([student], key), student, group)
+
+
+def attended_counts(students, key=None, group=None):
+    """Attendance this month for a list of students, in one query."""
+    first, last = month_bounds(key)
+    rows = Attendance.objects.filter(
+        student__in=students, date__gte=first, date__lte=last
+    )
     if group is not None:
-        match = Q(group=group)
-        if student.group_id and group.pk == student.group_id:
-            match |= Q(group__isnull=True)
-        rows = rows.filter(match)
-    return rows.exists()
+        rows = rows.filter(group=group)
+    rows = rows.values("student_id").annotate(total=Count("id"))
+    return {row["student_id"]: row["total"] for row in rows}
 
 
 def monthly_fee(student, group=None):
@@ -95,7 +129,24 @@ def unpaid_rows(key=None):
 
 
 def unpaid_count(key=None):
-    return len(unpaid_rows(key))
+    """How many subject-months are still unpaid, counted in the database.
+
+    The same question ``unpaid_rows`` answers, without building every row: a
+    dashboard number should not read the whole center.
+    """
+    key = month_key(key)
+    paid = Subscription.objects.filter(
+        month=key,
+        student=OuterRef("student_id"),
+        group=OuterRef("group_id"),
+        group__isnull=False,
+    )
+    return (
+        Enrollment.objects.filter(active=True, student__active=True)
+        .annotate(is_paid=Exists(paid))
+        .filter(is_paid=False)
+        .count()
+    )
 
 
 def owed_month(student, key=None):

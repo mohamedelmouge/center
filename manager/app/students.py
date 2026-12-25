@@ -12,6 +12,7 @@ from center.choices import SCHOOL_GRADES
 from groupe.models.group import Group
 from payment.models.payment import Payment
 from student.models.student import Student
+from student.queries import list_queryset
 from manager.app.base import MAX_LIST
 from manager.app.base import MONTH_RE
 from manager.app.base import _assistant
@@ -174,11 +175,7 @@ def students(request):
 
     key = services.month_key()
     query = str(request.GET.get("q") or "").strip()
-    rows = (
-        Student.objects.select_related("group", "group__stage", "group__teacher")
-        .prefetch_related("enrollments__group")
-        .order_by("name")
-    )
+    rows = list_queryset().order_by("name")
     scoped = _scoped_group_ids(request)
     if scoped is not None:
         rows = rows.filter(
@@ -202,13 +199,17 @@ def students(request):
         rows = rows.filter(enrollments__group_id=int(group_id), enrollments__active=True).distinct()
     students_list = list(rows[:MAX_LIST])
     attended = _attended_counts(students_list, key)
+    paid = services.paid_pairs(students_list, key)
     return _json(
         {
             "month": _month_payload(key),
             "query": query,
             "total": Student.objects.count(),
             "shown": len(students_list),
-            "rows": [_student_row(s, key, attended.get(s.pk, 0)) for s in students_list],
+            "rows": [
+                _student_row(s, key, attended.get(s.pk, 0), paid=paid)
+                for s in students_list
+            ],
         }
     )
 

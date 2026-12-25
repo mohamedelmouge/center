@@ -1,12 +1,9 @@
 from decimal import Decimal
 
-from django.db.models import Count
-
 from api.tokens import date_payload as _date_payload
 from api.tokens import money_payload as _money
 from center import access
 from center import services
-from attendance.models.attendance import Attendance
 
 def _strip_money(payload):
     """Drop every money figure from a payload, at any depth."""
@@ -31,17 +28,12 @@ def _manager_payload(user):
 
 def _attended_counts(students, key=None):
     """Attendance this month for a list of students, in one query."""
-    first, last = services.month_bounds(key)
-    rows = (
-        Attendance.objects.filter(student__in=students, date__gte=first, date__lte=last)
-        .values("student_id")
-        .annotate(total=Count("id"))
-    )
-    return {row["student_id"]: row["total"] for row in rows}
+    return services.attended_counts(students, key)
 
 
-def _subject_rows(student, key=None):
+def _subject_rows(student, key=None, paid=None):
     """Every subject this student is in, with what its month costs and whether it is paid."""
+    paid = services.paid_pairs([student], key) if paid is None else paid
     rows = []
     for enrollment in student.enrollments.all():
         if not enrollment.active or not enrollment.group_id:
@@ -54,7 +46,7 @@ def _subject_rows(student, key=None):
                 "name": group.name,
                 "due": _money(enrollment.due),
                 "per": group.sessions_per_month,
-                "paid": services.month_paid(student, key, group),
+                "paid": services.paid_in(paid, student, group),
                 "main": group.pk == student.group_id,
             }
         )
@@ -62,13 +54,14 @@ def _subject_rows(student, key=None):
     return rows
 
 
-def _student_row(student, key=None, attended=None, group=None):
-    subjects = _subject_rows(student, key)
+def _student_row(student, key=None, attended=None, group=None, paid=None):
+    paid = services.paid_pairs([student], key) if paid is None else paid
+    subjects = _subject_rows(student, key, paid)
     group = group or student.group
     per = group.sessions_per_month if group else 0
     if attended is None:
         attended = services.attended_this_month(student, key, group)
-    paid = services.month_paid(student, key, group) if group else services.month_paid(student, key)
+    paid_month = services.paid_in(paid, student, group)
     return {
         "id": student.pk,
         "code": student.code,
@@ -92,7 +85,7 @@ def _student_row(student, key=None, attended=None, group=None):
         "subject_count": len(subjects),
         "paid_through": student.paid_through or "",
         "paid_through_label": services.month_label(student.paid_through) if student.paid_through else "",
-        "paid": paid,
+        "paid": paid_month,
         "attended": attended,
         "per": per,
         "remaining": max(0, per - attended),

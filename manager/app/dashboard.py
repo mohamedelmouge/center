@@ -7,9 +7,6 @@ from api.tokens import center_payload as _center_payload
 from api.tokens import date_payload as _date_payload
 from api.tokens import money_payload as _money
 from center import services
-from attendance.models.attendance import Attendance
-from groupe.models.group import Group
-from student.models.student import Student
 from manager.app.base import _assistant
 from manager.app.base import _group_in_scope
 from manager.app.base import api_manager
@@ -44,12 +41,7 @@ def home(request):
             "revenue": _money(revenue["total"]),
             "expenses": _money(expenses["total"]),
             "net": _money(revenue["total"] - expenses["total"]),
-            "counts": {
-                "students": Student.objects.filter(active=True).count(),
-                "groups": Group.objects.count(),
-                "present_today": Attendance.objects.filter(date=day).count(),
-                "unpaid": services.unpaid_count(key),
-            },
+            "counts": services.dashboard_counts(key, day),
             "groups": [
                 _group_payload(group, day)
                 for group in services.groups_today(day)

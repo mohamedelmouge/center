@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from center.models.reference import Reference
+from center.services import refs
 
 def js_weekday(value):
     """Weekday index with Sunday = 0, matching how the days are stored."""
@@ -41,11 +42,7 @@ def month_bounds(key):
 def month_label(key=None):
     key = month_key(key)
     year, _, month = key.partition("-")
-    name = (
-        Reference.objects.filter(kind=Reference.KIND_MONTH, key=month)
-        .values_list("label", flat=True)
-        .first()
-    )
+    name = refs.label(Reference.KIND_MONTH, month)
     return f"{name or month} {year}".strip()
 
 
@@ -53,21 +50,12 @@ def date_label(value):
     if not value:
         return "—"
     key = value.strftime("%m")
-    name = (
-        Reference.objects.filter(kind=Reference.KIND_MONTH, key=key)
-        .values_list("label", flat=True)
-        .first()
-    )
+    name = refs.label(Reference.KIND_MONTH, key)
     return f"{value.day} {name or key} {value.year}"
 
 
 def weekday_label(index):
-    row = (
-        Reference.objects.filter(kind=Reference.KIND_WEEKDAY, key=str(index))
-        .values_list("label", flat=True)
-        .first()
-    )
-    return row or ""
+    return refs.label(Reference.KIND_WEEKDAY, index)
 
 
 def month_after(key):

@@ -28,6 +28,10 @@ class Enrollment(models.Model):
                 fields=["student", "group"], name="uniq_enrollment_student_group"
             )
         ]
+        indexes = [
+            models.Index(fields=["group", "active"], name="enroll_group_active"),
+            models.Index(fields=["student", "active"], name="enroll_student_active"),
+        ]
 
     def __str__(self):
         return f"{self.student} — {self.group}"

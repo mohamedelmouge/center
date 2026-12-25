@@ -3,9 +3,6 @@ import logging
 from django.shortcuts import render
 
 from center import services
-from attendance.models.attendance import Attendance
-from groupe.models.group import Group
-from student.models.student import Student
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +11,7 @@ def dashboard(request):
     day = services.today()
     revenue = services.revenue_of(key)
     expenses = services.expenses_of(key)
+    numbers = services.dashboard_counts(key, day)
     groups = list(services.groups_today(day))
     rows = [{"group": group, "stats": services.group_stats(group, day)} for group in groups]
     context = {
@@ -22,10 +20,10 @@ def dashboard(request):
         "net": revenue["total"] - expenses["total"],
         "group_rows": rows,
         "recent": services.recent_activity(limit=6),
-        "students_count": Student.objects.filter(active=True).count(),
-        "groups_count": Group.objects.count(),
-        "present_today": Attendance.objects.filter(date=day).count(),
-        "unpaid_count": services.unpaid_count(key),
+        "students_count": numbers["students"],
+        "groups_count": numbers["groups"],
+        "present_today": numbers["present_today"],
+        "unpaid_count": numbers["unpaid"],
         "month_key": key,
         "assistants_today": services.assistants_overview(day=day, key=key),
     }

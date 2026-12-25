@@ -12,23 +12,27 @@ class Student(models.Model):
     SCHOOL_STAGE_CHOICES = SCHOOL_STAGE_CHOICES
 
     code = models.CharField("الكود", max_length=30, unique=True)
-    name = models.CharField("الاسم", max_length=120)
+    name = models.CharField("الاسم", max_length=120, db_index=True)
     school_stage = models.PositiveSmallIntegerField(
         "المرحلة الدراسية",
         choices=SCHOOL_STAGE_CHOICES,
         null=True,
         blank=True,
+        db_index=True,
         help_text="ابتدائي / إعدادي / ثانوي. اختيارية، والطلاب القدام بيفضلوا فاضيين.",
     )
     school_grade = models.PositiveSmallIntegerField(
         "السنة الدراسية",
         null=True,
         blank=True,
+        db_index=True,
         help_text="السنة جوه المرحلة: 1 لـ6 في الابتدائي، و1 لـ3 في الإعدادي والثانوي.",
     )
     group = models.ForeignKey("groupe.Group", verbose_name="المجموعة", on_delete=models.SET_NULL, null=True, blank=True, related_name="students")
-    phone = models.CharField("موبايل الطالب", max_length=30, blank=True)
-    guardian_phone = models.CharField("موبايل ولي الأمر", max_length=30, blank=True)
+    phone = models.CharField("موبايل الطالب", max_length=30, blank=True, db_index=True)
+    guardian_phone = models.CharField(
+        "موبايل ولي الأمر", max_length=30, blank=True, db_index=True
+    )
     paid_through = models.CharField("مدفوع حتى شهر", max_length=7, blank=True, help_text="YYYY-MM")
     active = models.BooleanField("نشط", default=True, db_index=True)
     user = models.OneToOneField(
@@ -46,6 +50,10 @@ class Student(models.Model):
         ordering = ("name",)
         verbose_name = "طالب"
         verbose_name_plural = "الطلاب"
+        indexes = [
+            # the stage and the year are always filtered together
+            models.Index(fields=["school_stage", "school_grade"], name="student_stage_grade"),
+        ]
 
     def __str__(self):
         return self.name
@@ -96,11 +104,22 @@ class Student(models.Model):
             return [self.group]
         return rows
 
+    def active_enrollments(self):
+        """His active subjects, from a prefetch when the screen already read them.
+
+        A list that shows thirty students asks this thirty times; reading it
+        again from the database each time is what made that list slow.
+        """
+        cached = getattr(self, "_prefetched_objects_cache", {}).get("enrollments")
+        if cached is not None:
+            return [row for row in cached if row.active]
+        return list(self.enrollments.filter(active=True).select_related("group"))
+
     @property
     def monthly_due(self):
         """What this student's month costs in total: every subject added up."""
-        rows = self.enrollments.filter(active=True).select_related("group")
-        if not rows.exists():
+        rows = self.active_enrollments()
+        if not rows:
             return self.main_due
         return sum((row.due for row in rows), Decimal("0"))
 
