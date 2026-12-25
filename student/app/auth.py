@@ -8,6 +8,7 @@ from django.views.decorators.http import require_safe
 
 from api.json import error as _error
 from api.json import json_response as _json
+from api.tokens import account_fail_key as _account_fail_key
 from api.session import login_form
 from api.session import open_session
 from api.session import sign_in
@@ -100,8 +101,10 @@ def login(request):
     if error is not None:
         if error.status_code == 401:
             _record_failure(key)
+            _record_failure(_account_fail_key(number))
         return error
-    return sign_in(user, key, {"student": _student_payload(student)})
+    return sign_in(user, key, {"student": _student_payload(student)},
+                   account_key=_account_fail_key(number))
 
 
 @csrf_exempt

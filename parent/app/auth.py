@@ -8,6 +8,7 @@ from django.views.decorators.http import require_safe
 
 from api.json import error as _error
 from api.json import json_response as _json
+from api.tokens import account_fail_key as _account_fail_key
 from api.session import login_form
 from api.session import open_session
 from api.session import sign_in
@@ -51,8 +52,9 @@ def login(request):
         return error
     user = authenticate(request, username=phone, password=password)
     if user is None or getattr(user, "parent_profile", None) is None:
-        return sign_in_failed(key, "الرقم أو كلمة السر غلط.")
-    return sign_in(user, key, {"children": parent_services.child_rows(user)})
+        return sign_in_failed(key, "الرقم أو كلمة السر غلط.", account_key=_account_fail_key(phone))
+    return sign_in(user, key, {"children": parent_services.child_rows(user)},
+                    account_key=_account_fail_key(phone))
 
 
 @csrf_exempt

@@ -9,6 +9,9 @@ from django.utils import timezone
 from api.devices_guard import guard as _device_guard
 from api.json import error as _error
 from api.models.token import ApiToken
+from api.tokens import ACCOUNT_FAIL_LIMIT
+from api.tokens import FAIL_LIMIT
+from api.tokens import account_fail_key as _account_fail_key
 from api.tokens import slide_expiry
 from api.tokens import token_from as _token_from
 
@@ -76,10 +79,12 @@ def login_form(request, fields, missing_message):
     key = _fail_key(request, handle)
     if cache.get(key, 0) >= FAIL_LIMIT:
         return "", "", "", _error("محاولات دخول كتير. استنى ربع ساعة وجرب تاني.", 429, "too_many")
+    if cache.get(_account_fail_key(handle), 0) >= ACCOUNT_FAIL_LIMIT:
+        return "", "", "", _error("محاولات دخول كتير على الحساب ده. استنى ربع ساعة وجرب تاني.", 429, "too_many")
     return handle, password, key, None
 
 
-def sign_in(user, fail_key, payload):
+def sign_in(user, fail_key, payload, account_key=None):
     """Clear the failure count, issue a token, and answer with the app's payload."""
     from django.core.cache import cache
 
@@ -88,6 +93,8 @@ def sign_in(user, fail_key, payload):
     from api.tokens import issue_token
 
     cache.delete(fail_key)
+    if account_key:
+        cache.delete(account_key)
     token = issue_token(user)
     body = dict(payload)
     body["token"] = token
@@ -95,9 +102,11 @@ def sign_in(user, fail_key, payload):
     return _json(body)
 
 
-def sign_in_failed(fail_key, message, code="bad_credentials"):
+def sign_in_failed(fail_key, message, code="bad_credentials", account_key=None):
     """Count the miss and answer in the app's usual shape."""
     from api.tokens import record_failure as _record_failure
 
     _record_failure(fail_key)
+    if account_key:
+        _record_failure(account_key)
     return _error(message, 401, code)

@@ -6,6 +6,7 @@ from django.views.decorators.http import require_safe
 
 from api.json import error as _error
 from api.json import json_response as _json
+from api.tokens import account_fail_key as _account_fail_key
 from api.session import login_form
 from api.session import sign_in
 from api.session import sign_in_failed
@@ -44,13 +45,14 @@ def login(request):
     if user is None:
         if get_user_model().objects.filter(username=username, is_active=False).exists():
             return _error("الحساب موقوف. كلّم مدير السنتر.", 403, "suspended")
-        return sign_in_failed(key, "اسم المستخدم أو كلمة السر غلط.")
+        return sign_in_failed(key, "اسم المستخدم أو كلمة السر غلط.", account_key=_account_fail_key(username))
     if not user.is_active:
         return _error("الحساب موقوف. كلّم مدير السنتر.", 403, "suspended")
     if access.role_of(user) not in (access.ROLE_MANAGER, access.ROLE_ASSISTANT):
         # Right password, wrong app: this is the student's account.
         return _error("الحساب ده حساب طالب. التطبيق ده لإدارة السنتر.", 403, "not_manager")
-    return sign_in(user, key, {"manager": _manager_payload(user)})
+    return sign_in(user, key, {"manager": _manager_payload(user)},
+                    account_key=_account_fail_key(username))
 
 
 @csrf_exempt

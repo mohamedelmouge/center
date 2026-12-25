@@ -19,6 +19,10 @@ MAX_DAYS = int(os.environ.get("SM_TOKEN_MAX_DAYS", "120"))
 
 FAIL_LIMIT = 8
 
+# The same attempt counted per account, without the address: guessing one
+# manager's password from many machines never trips the per-address counter.
+ACCOUNT_FAIL_LIMIT = 25
+
 
 FAIL_WINDOW = 15 * 60
 
