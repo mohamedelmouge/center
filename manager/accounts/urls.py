@@ -1,7 +1,17 @@
 from django.urls import path
 
 from center.access.guards import management_required
-from manager.accounts.views import account_create, account_delete, account_password, account_toggle, accounts_page, assistant_create, assistant_toggle
+from manager.accounts.views import (
+    account_create,
+    account_delete,
+    account_password,
+    account_toggle,
+    accounts_page,
+    assistant_create,
+    assistant_toggle,
+    login_log,
+    logout_everywhere,
+)
 
 
 urlpatterns = [
@@ -12,4 +22,6 @@ urlpatterns = [
     path("manage/accounts/password/", management_required(account_password), name="account_password"),
     path("manage/accounts/toggle/", management_required(account_toggle), name="account_toggle"),
     path("manage/accounts/delete/", management_required(account_delete), name="account_delete"),
+    path("manage/accounts/log/", management_required(login_log), name="login_log"),
+    path("manage/accounts/logout-all/", management_required(logout_everywhere), name="logout_everywhere"),
 ]

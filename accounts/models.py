@@ -1,0 +1,64 @@
+"""What happened at the door: every sign-in attempt, kept where he can read it."""
+from django.conf import settings
+from django.db import models
+
+from center import labels
+
+
+class LoginEvent(models.Model):
+    """One sign-in attempt - the good ones and the refused ones.
+
+    A refused attempt may have no account behind it (a mistyped name, or someone
+    guessing), so the handle is kept as it was typed and the account is optional.
+    """
+
+    ROLE_MANAGER = 1
+    ROLE_ASSISTANT = 2
+    ROLE_STUDENT = 3
+    ROLE_PARENT = 4
+    ROLE_UNKNOWN = 5
+    ROLE_KIND = "login_role"
+    ROLE_CHOICES = labels.choices(ROLE_KIND)
+
+    RESULT_OK = 1
+    RESULT_FAILED = 2
+    RESULT_KIND = "login_result"
+    RESULT_CHOICES = labels.choices(RESULT_KIND)
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="الحساب",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="login_events",
+    )
+    handle = models.CharField("الاسم اللي اتكتب", max_length=120, blank=True)
+    role = models.PositiveSmallIntegerField(
+        "الدور", choices=ROLE_CHOICES, default=ROLE_UNKNOWN, db_index=True
+    )
+    result = models.PositiveSmallIntegerField("النتيجة", choices=RESULT_CHOICES, db_index=True)
+    reason = models.CharField("السبب", max_length=40, blank=True)
+    ip = models.CharField("العنوان", max_length=45, blank=True)
+    device = models.CharField("الجهاز", max_length=120, blank=True)
+    at = models.DateTimeField("الوقت", auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ("-at", "-id")
+        verbose_name = "محاولة دخول"
+        verbose_name_plural = "سجل الدخول"
+
+    def __str__(self):
+        return f"{self.handle} — {self.result}"
+
+    @property
+    def role_label(self):
+        return labels.label(self.ROLE_KIND, self.role)
+
+    @property
+    def result_label(self):
+        return labels.label(self.RESULT_KIND, self.result)
+
+    @property
+    def ok(self):
+        return self.result == self.RESULT_OK

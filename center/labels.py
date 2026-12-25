@@ -59,6 +59,8 @@ FIELD_KINDS = {
     "comments.comment.author_role": "comment_author_role",
     "announcement.announcement.audience": "announcement_audience",
     "announcement.announcement.status": "announcement_status",
+    "accounts.loginevent.role": "login_role",
+    "accounts.loginevent.result": "login_result",
     "money.category.kind": "money_kind",
     "center.notice.kind": "notice_kind",
     "attendance.syncmark.outcome": "sync_outcome",

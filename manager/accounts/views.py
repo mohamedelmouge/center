@@ -6,6 +6,8 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
+from center.access.guards import guarded
+
 from assistant.forms import AssistantForm
 from center.access.guards import management_required
 from center.models.center import Center
@@ -172,4 +174,33 @@ def assistant_toggle(request):
     profile.user.save(update_fields=["is_active"])
     state = "مفتوح" if profile.user.is_active else "موقوف"
     messages.success(request, f"حساب المساعد {profile.user.username} بقى {state}")
+    return redirect("accounts")
+
+
+def login_log(request):
+    """Every sign-in attempt, the good ones and the refused ones."""
+    from accounts import services as account_services
+
+    rows = list(account_services.recent(300))
+    return render(
+        request,
+        "manager/accounts/login_log.html",
+        {
+            "rows": rows,
+            "refused": sum(1 for row in rows if not row.ok),
+        },
+    )
+
+
+@require_POST
+@guarded
+def logout_everywhere(request):
+    """End every session this account has, on every phone and browser."""
+    from accounts import services as account_services
+
+    counts = account_services.logout_everywhere(request.user)
+    messages.success(
+        request,
+        f"تم إنهاء كل الجلسات: {counts['tokens']} مفتاح تطبيق و{counts['sessions']} جلسة متصفح.",
+    )
     return redirect("accounts")

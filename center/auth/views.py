@@ -8,6 +8,7 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
+from accounts import services as account_services
 from center.access.roles import NO_ROLE_MESSAGE
 from center.access.roles import ROLE_MANAGER
 from center.access.roles import ROLE_STUDENT
@@ -77,6 +78,7 @@ def login_view(request):
                     error = "الحساب موقوف. كلّم إدارة السنتر."
                 else:
                     _record_failure(key)
+                    account_services.record_failed(username, request)
                     error = "اسم المستخدم أو كلمة المرور غلط."
             elif not user.is_active:
                 error = "الحساب موقوف. كلّم إدارة السنتر."
@@ -86,6 +88,7 @@ def login_view(request):
                     error = NO_ROLE_MESSAGE
                 else:
                     cache.delete(key)
+                    account_services.record_ok(username, user, request)
                     login(request, user)
                     target = _safe_next(request)
                     if target and (

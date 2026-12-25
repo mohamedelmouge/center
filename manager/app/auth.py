@@ -8,6 +8,7 @@ from api.json import error as _error
 from api.json import json_response as _json
 from api.tokens import account_fail_key as _account_fail_key
 from api.session import login_form
+from accounts import services as account_services
 from api.session import sign_in
 from api.session import sign_in_failed
 from api.tokens import center_payload as _center_payload
@@ -16,6 +17,7 @@ from center import services
 from center.models.center import Center
 from payment.models.payment import Payment
 from student.models.student import Student
+from manager.app.base import _body
 from manager.app.base import api_manager
 from manager.app.payload import _manager_payload
 
@@ -45,12 +47,14 @@ def login(request):
     if user is None:
         if get_user_model().objects.filter(username=username, is_active=False).exists():
             return _error("الحساب موقوف. كلّم مدير السنتر.", 403, "suspended")
+        account_services.record_failed(username, request)
         return sign_in_failed(key, "اسم المستخدم أو كلمة السر غلط.", account_key=_account_fail_key(username))
     if not user.is_active:
         return _error("الحساب موقوف. كلّم مدير السنتر.", 403, "suspended")
     if access.role_of(user) not in (access.ROLE_MANAGER, access.ROLE_ASSISTANT):
         # Right password, wrong app: this is the student's account.
         return _error("الحساب ده حساب طالب. التطبيق ده لإدارة السنتر.", 403, "not_manager")
+    account_services.record_ok(username, user, request)
     return sign_in(user, key, {"manager": _manager_payload(user)},
                     account_key=_account_fail_key(username))
 
@@ -59,6 +63,11 @@ def login(request):
 @require_http_methods(["POST"])
 @api_manager
 def logout(request):
+    """End this session - or every session this account has, when he asks."""
+    body = _body(request) or {}
+    if str(body.get("all") or "").lower() in ("1", "true", "yes", "all"):
+        account_services.logout_everywhere(request.api_user)
+        return _json({"ok": True, "all": True})
     request.api_token.delete()
     return _json({"ok": True})
 
@@ -69,6 +78,7 @@ def me(request):
     return _json(
         {
             "manager": _manager_payload(request.api_user),
+            "permissions": account_services.permissions_for(request.api_user),
             "center": _center_payload(),
             "counts": services.counts(),
             # The choices the forms offer come from the model, so the app never

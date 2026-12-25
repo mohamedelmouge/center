@@ -1,0 +1,35 @@
+{% extends "center/base.html" %}
+{% block heading %}سجل الدخول{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="card">
+    <div class="card-head">
+      <h2>سجل الدخول</h2>
+      <div class="row">
+        <span class="sub">{{ rows|length }} محاولة · {{ refused }} مرفوضة</span>
+        <form class="inline" method="post" action="{% url 'logout_everywhere' %}" onsubmit="return confirm('إنهاء كل الجلسات على كل الأجهزة؟');">
+          {% csrf_token %}<button class="btn btn-sm btn-danger" type="submit">إنهاء كل الجلسات</button>
+        </form>
+      </div>
+    </div>
+    <div class="card-body tight table-wrap">
+      <table class="t">
+        <thead><tr><th>الوقت</th><th>الاسم</th><th>الدور</th><th>النتيجة</th><th>الجهاز</th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="num">{{ row.at|date:"Y-m-d H:i" }}</td>
+            <td>{{ row.handle }}{% if row.user %} · {{ row.user.get_full_name|default:row.user.username }}{% endif %}</td>
+            <td>{{ row.role_label }}</td>
+            <td>{% if row.ok %}<span class="badge ok">{{ row.result_label }}</span>{% else %}<span class="badge bad">{{ row.result_label }}</span>{% endif %}</td>
+            <td class="small muted">{{ row.device|truncatechars:40 }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5"><div class="empty">مفيش محاولات دخول مسجّلة لسه.</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

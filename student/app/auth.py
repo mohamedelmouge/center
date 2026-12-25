@@ -9,6 +9,7 @@ from django.views.decorators.http import require_safe
 from api.json import error as _error
 from api.json import json_response as _json
 from api.tokens import account_fail_key as _account_fail_key
+from accounts import services as account_services
 from api.session import login_form
 from api.session import open_session
 from api.session import sign_in
@@ -102,7 +103,9 @@ def login(request):
         if error.status_code == 401:
             _record_failure(key)
             _record_failure(_account_fail_key(number))
+            account_services.record_failed(number, request)
         return error
+    account_services.record_ok(number, user, request)
     return sign_in(user, key, {"student": _student_payload(student)},
                    account_key=_account_fail_key(number))
 
