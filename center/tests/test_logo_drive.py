@@ -8,6 +8,7 @@ upload takes the first one off Drive, so no orphan is left on either side.
 import io
 import shutil
 import tempfile
+import unittest
 from pathlib import Path
 from unittest import mock
 
@@ -238,3 +239,70 @@ class DriveStatusTests(TestCase):
                 ready, reason = drive.status()
         self.assertFalse(ready)
         self.assertEqual(reason, drive.NO_FOLDER)
+
+
+class DriveCallTests(TestCase):
+    """The calls this program makes to Drive, pinned so a library upgrade cannot change them."""
+
+    def setUp(self):
+        self.info = {"client_email": "logo@project.iam.gserviceaccount.com", "private_key": "key"}
+        override = override_settings(CENTER_DRIVE={"credentials": "{}", "folder_id": "folder-1"})
+        override.enable()
+        self.addCleanup(override.disable)
+
+    @unittest.skipUnless(drive._installed(), "the Google library is an optional install")
+    def test_one_upload_names_its_folder_and_makes_the_file_readable(self):
+        asked = {}
+
+        class Files:
+            def create(self, body, media_body, fields):
+                asked["body"] = body
+                asked["media"] = media_body
+                asked["fields"] = fields
+                return self
+
+            def execute(self):
+                return {"id": "file-9"}
+
+        class Permissions:
+            def create(self, fileId, body, fields):
+                asked["permission"] = (fileId, body)
+                return self
+
+            def execute(self):
+                return {"id": "perm-1"}
+
+        class Service:
+            def files(self):
+                return Files()
+
+            def permissions(self):
+                return Permissions()
+
+        with mock.patch("center.theme.drive._service", return_value=Service()):
+            with mock.patch("center.theme.drive.credentials_info", return_value=self.info):
+                got = drive.upload("center-1-small.png", b"png-bytes")
+
+        self.assertEqual(got["id"], "file-9")
+        self.assertEqual(got["link"], "https://lh3.googleusercontent.com/d/file-9=w512")
+        self.assertEqual(asked["body"], {"name": "center-1-small.png", "parents": ["folder-1"]})
+        self.assertEqual(asked["permission"], ("file-9", {"role": "reader", "type": "anyone"}))
+
+    @unittest.skipUnless(drive._installed(), "the Google library is an optional install")
+    def test_a_file_that_is_already_gone_counts_as_deleted(self):
+        class Gone(Exception):
+            resp = type("Resp", (), {"status": 404})()
+
+        class Files:
+            def delete(self, fileId):
+                return self
+
+            def execute(self):
+                raise Gone("not found")
+
+        class Service:
+            def files(self):
+                return Files()
+
+        with mock.patch("center.theme.drive._service", return_value=Service()):
+            self.assertTrue(drive.delete("file-9"))

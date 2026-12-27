@@ -40,7 +40,7 @@ class Command(BaseCommand):
         center = Center.get()
         report = theme_logo.stored(center)
         self.stdout.write("اللوجو دلوقتي: %s" % report["message"])
-        if report["error"]:
+        if report["where"] == "server" and report["error"]:
             self.stdout.write("آخر خطأ: %s" % report["error"])
 
         if not options["publish"]:
