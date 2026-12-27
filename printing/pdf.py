@@ -36,17 +36,14 @@ def _hex(value):
 
 
 def _logo_reader(center):
-    urls = theme_logo.urls(center)
-    if not urls:
+    """The logo as the page draws it: from this machine, or from its Drive copy."""
+    if not theme_logo.urls(center):
         return None
-    from django.conf import settings
-    import os
-
-    path = os.path.join(str(settings.MEDIA_ROOT), center.logo_large_name or "")
-    if not os.path.exists(path):
+    data = theme_logo.image_for_print(center)
+    if not data:
         return None
     try:
-        return ImageReader(path)
+        return ImageReader(io.BytesIO(data))
     except Exception:
         return None
 

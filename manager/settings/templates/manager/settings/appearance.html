@@ -78,7 +78,17 @@
             <button class="btn btn-ghost" type="submit">امسح اللوجو</button>
           </form>
           {% endif %}
-          <p class="field-hint">PNG أو JPG أو WebP، أقصى 2 ميجا. البرنامج بيعمل نسختين: صغيرة للشريط وكبيرة للطباعة.</p>
+          {% if logo_store.where == "drive" %}
+          <p class="field-hint ok">اللوجو على الدرايف، والنسخة اللي على السيرفر اتمسحت خلاص.</p>
+          {% elif logo_store.where == "server" %}
+          <div class="alert err small">
+            اللوجو على السيرفر بس، والشاشات بتقراه من هنا.
+            {% if logo_store.error %}<br><bdi dir="auto">{{ logo_store.error }}</bdi>{% endif %}
+          </div>
+          {% elif not drive_ready.0 %}
+          <p class="field-hint">الدرايف مش متظبط على السيرفر ده (<bdi dir="auto">{{ drive_ready.1 }}</bdi>)، فاللوجو هيتحفظ على السيرفر بس.</p>
+          {% endif %}
+          <p class="field-hint">PNG أو JPG أو WebP، أقصى 2 ميجا. البرنامج بيعمل نسختين: صغيرة للشريط وكبيرة للطباعة، وبعد ما الدرايف يستلمهم بينمسحوا من السيرفر.</p>
         </div>
       </div>
     </div>

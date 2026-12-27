@@ -42,3 +42,6 @@
 .preview-actions { display: flex; gap: 8px; }
 .preview-btn { padding: 10px 16px; border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 13px; }
 .preview-btn.ghost { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
+
+/* The logo is on Drive and the copy here is gone: good news, said quietly. */
+.field-hint.ok { color: var(--success); }

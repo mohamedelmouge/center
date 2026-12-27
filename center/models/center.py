@@ -34,6 +34,15 @@ class Center(models.Model):
     logo_small_name = models.CharField("اللوجو الصغير", max_length=120, blank=True)
     logo_large_name = models.CharField("اللوجو الكبير", max_length=120, blank=True)
 
+    # The copy on Drive, which is the one the screens use. The two files on this
+    # server are only kept while Drive has not taken them.
+    logo_drive_small_id = models.CharField("ملف اللوجو الصغير على الدرايف", max_length=120, blank=True)
+    logo_drive_large_id = models.CharField("ملف اللوجو الكبير على الدرايف", max_length=120, blank=True)
+    logo_drive_small_url = models.URLField("لينك اللوجو الصغير", max_length=300, blank=True)
+    logo_drive_large_url = models.URLField("لينك اللوجو الكبير", max_length=300, blank=True)
+    logo_drive_saved_at = models.DateTimeField("وقت الحفظ على الدرايف", null=True, blank=True)
+    logo_drive_error = models.CharField("سبب فشل الرفع على الدرايف", max_length=300, blank=True)
+
     class Meta:
         verbose_name = "بيانات السنتر"
         verbose_name_plural = "بيانات السنتر"

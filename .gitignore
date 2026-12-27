@@ -24,3 +24,7 @@ android/assets/shared/
 
 # uploaded files: logos and generated print documents
 media/
+
+# the server's own key to Google Drive - never in the repo
+*service-account*.json
+drive-service-account.json

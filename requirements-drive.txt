@@ -1,0 +1,4 @@
+# The Drive side of the logo upload. Optional: without these the program still
+# runs, and a logo stays on the server instead of going to Drive.
+google-api-python-client>=2.100
+google-auth>=2.20

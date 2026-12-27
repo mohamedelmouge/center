@@ -31,6 +31,7 @@ from student.models.student import Student
 from center.views import _form_errors
 from manager.apps.views import _release
 from manager.apps.views import _student_release
+from center.theme import drive as theme_drive
 from center.theme import logo as theme_logo
 from center.theme import palette as theme_palette
 from manager.settings.forms import AppearanceForm
@@ -290,7 +291,13 @@ def appearance_page(request):
             upload = form.cleaned_data.get("logo")
             if upload:
                 theme_logo.save(center, upload)
-                messages.success(request, "تم حفظ اللوجو والألوان")
+                if center.logo_drive_error:
+                    messages.warning(
+                        request,
+                        "اللوجو اتحفظ على السيرفر. الدرايف مش متظبط، والسبب مكتوب تحت في بطاقة اللوجو.",
+                    )
+                else:
+                    messages.success(request, "تم حفظ اللوجو على الدرايف")
             elif form.cleaned_data.get("remove_logo"):
                 theme_logo.remove(center)
                 messages.success(request, "تم مسح اللوجو")
@@ -307,6 +314,9 @@ def appearance_page(request):
         "palettes": theme_palette.PALETTES,
         "theme_css": theme_palette.css_text(chosen),
         "logo": theme_logo.urls(center),
+        "logo_store": theme_logo.stored(center),
+        "drive_ready": theme_drive.status(),
+        "drive_account": theme_drive.account_email(),
         "heading": "الشكل واللوجو",
     }
     return render(request, "manager/settings/appearance.html", context)
