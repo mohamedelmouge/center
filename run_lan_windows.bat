@@ -32,13 +32,29 @@ if errorlevel 1 goto :pipfail
 ".venv\Scripts\python.exe" manage.py migrate --noinput
 if errorlevel 1 goto :migratefail
 
+rem عنوان الجهاز على الواي فاي: بيتقري من الجهاز نفسه، مش مكتوب في الملف.
+rem الأفضلية لـ 192.168.x ثم 10.x ثم 172.16-31، لأن عناوين WSL وHyper-V بتطلع
+rem في نفس القايمة وبتضلّل (زي 172.18.128.1) ومش بتوصل من الموبايل.
+set "LANIP="
+for /f "usebackq delims=" %%i in (`".venv\Scripts\python.exe" tools\lan_address.py`) do set "LANIP=%%i"
+
 echo.
 echo ================================================================
 echo   Server address on this network (one of these IPv4 lines):
 echo.
 ipconfig | findstr /i "IPv4"
 echo.
-echo   In the phone app type it like:  http://192.168.1.10:8000
+if defined LANIP (
+  echo   Use this one:   http://%LANIP%:8000
+  echo   ^(that is this computer on the Wi-Fi; the virtual adapters -
+  echo    WSL, Hyper-V, VirtualBox - are the ones to ignore^)
+) else (
+  echo   Use the IPv4 line that starts with 192.168. or 10. and add :8000
+  echo   The virtual adapters ^(WSL, Hyper-V^) are the ones to ignore.
+)
+echo.
+echo   In the phone app, type it in the "server address" box like:
+echo       http://%LANIP%:8000
 echo   The phone and this computer must be on the same Wi-Fi.
 echo   If Windows asks about the firewall, allow PRIVATE networks.
 echo   Keep this window open. Press Ctrl+C to stop the server.

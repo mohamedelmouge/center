@@ -13,10 +13,10 @@ other devices, so this module is stricter than the local one:
   machine's own addresses, and anything in SM_ALLOWED_HOSTS.
 """
 import os
-import socket
 
 from . import *  # noqa: F401,F403
 from smart_center_app import instance
+from smart_center_app import lan_address
 
 DEBUG = False
 
@@ -31,22 +31,7 @@ if instance.refused(SECRET_KEY):
 
 def _own_addresses():
     """This machine's own addresses on its networks, without sending anything."""
-    found = set()
-    try:
-        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        try:
-            probe.connect(("192.0.2.1", 9))  # TEST-NET-1: no packet leaves the box
-            found.add(probe.getsockname()[0])
-        finally:
-            probe.close()
-    except OSError:
-        pass
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            found.add(info[4][0])
-    except OSError:
-        pass
-    return {address for address in found if address and address != "0.0.0.0"}
+    return set(lan_address.own_addresses())
 
 
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", "[::1]", "::1"]

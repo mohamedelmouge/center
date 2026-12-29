@@ -180,3 +180,42 @@ class NetworkStartCheckTests(SimpleTestCase):
         self.assertEqual(
             self.check(["manage.py", "migrate"], instance.PUBLISHED_DEV_KEY), []
         )
+
+
+class LanAddressTests(SimpleTestCase):
+    """The address printed for the phone is the machine's real one, not a constant."""
+
+    def choose(self, addresses):
+        from smart_center_app import lan_address
+
+        return lan_address.choose(addresses)
+
+    def test_a_home_router_address_beats_a_virtual_adapter(self):
+        self.assertEqual(
+            self.choose(["172.18.128.1", "192.168.1.5", "127.0.0.1"]), "192.168.1.5"
+        )
+
+    def test_the_order_does_not_depend_on_where_it_appears_in_the_list(self):
+        self.assertEqual(
+            self.choose(["172.18.128.1", "10.0.0.7", "192.168.1.5"]), "192.168.1.5"
+        )
+
+    def test_a_ten_network_beats_a_virtual_one(self):
+        self.assertEqual(self.choose(["172.18.128.1", "10.0.0.7"]), "10.0.0.7")
+
+    def test_a_virtual_only_machine_still_gets_an_address(self):
+        self.assertEqual(self.choose(["172.18.128.1", "127.0.0.1"]), "172.18.128.1")
+
+    def test_loopback_and_self_assigned_are_never_chosen(self):
+        self.assertEqual(self.choose(["127.0.0.1", "169.254.10.4", "0.0.0.0"]), "")
+
+    def test_no_addresses_at_all_is_empty(self):
+        self.assertEqual(self.choose([]), "")
+
+    def test_the_banner_reads_this_machine(self):
+        from smart_center_app import lan_address
+
+        best = lan_address.best()
+        self.assertIsInstance(best, str)
+        if best:
+            self.assertNotIn(best, ("0.0.0.0", "127.0.0.1"))
