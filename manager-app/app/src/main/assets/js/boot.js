@@ -36,12 +36,6 @@
       checkUpdate();
       refreshSnapshot(function (ok) {
         if (ok) { runSync(); return; }  // whatever was queued while offline goes now
-        if (state.server !== ServerAddr.DEFAULT) {
-          // The server may have moved back to its own default address.
-          state.server = ServerAddr.DEFAULT;
-          store(KEY_SERVER, state.server);
-          refreshSnapshot(function (okAgain) { if (okAgain) { runSync(); } });
-        }
       });
       return;
     }
@@ -58,9 +52,18 @@
 
     wire();
 
-    // The server refuses a phone it has not approved, so registration comes
-    // before the sign-in form. A phone with no connection goes straight on:
-    // the form reports the connection itself.
+    // No address is built into the app: a fresh install asks for one, and
+    // nothing else happens until a server answers.
+    SM.wireServerSetup(continueWithServer);
+    if (!state.server) {
+      SM.showServerSetup('');
+      return;
+    }
+    continueWithServer(state.server);
+  }
+
+  // Everything that needs an address starts here.
+  function continueWithServer() {
     SM.ensureDevice(state.server, 'manager', versionCode(), versionName(), resume);
   }
 

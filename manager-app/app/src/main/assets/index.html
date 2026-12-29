@@ -9,6 +9,41 @@
 </head>
 <body>
 
+<!-- ==================== server address (first launch) ==================== -->
+<section id="server-setup" class="login" hidden>
+  <div class="login-inner">
+    <div class="login-brand">
+      <div class="login-mark">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 17.5h.01"/>
+        </svg>
+      </div>
+      <div>
+        <h1>عنوان السنتر</h1>
+        <p class="muted">اكتب عنوان اللابتوب اللي شغّال عليه البرنامج</p>
+      </div>
+    </div>
+    <form id="server-form" class="card form" novalidate>
+      <label class="field">
+        <span class="field-label">عنوان السيرفر</span>
+        <input id="server-input" type="url" inputmode="url" dir="ltr" placeholder="http://192.168.1.10:8000" autocomplete="url" spellcheck="false">
+        <span class="field-hint">زي http://192.168.1.10:8000 — البرنامج لازم يكون شغّال، والموبايل على نفس الواي فاي.</span>
+      </label>
+      <div id="server-error" class="alert bad" hidden></div>
+      <button id="server-save" class="btn primary block" type="submit">تحقق واحفظ</button>
+      <button id="scan-setup-btn" class="btn block" type="button">امسح كود السيرفر</button>
+      <details class="help">
+        <summary>إزاي أعرف العنوان؟</summary>
+        <ol>
+          <li>على اللابتوب، شغّل البرنامج وافتحه مرة واحدة من المتصفح.</li>
+          <li>افتح موجه الأوامر واكتب <code dir="ltr">ipconfig</code> (ويندوز) أو <code dir="ltr">ifconfig</code> (لينكس/ماك).</li>
+          <li>خد رقم <b>IPv4</b> بتاع شبكة الواي فاي، وحطه هنا: <code dir="ltr">http://192.168.1.10:8000</code></li>
+        </ol>
+      </details>
+    </form>
+  </div>
+</section>
+
 <!-- ======================= sign in ======================= -->
 <section id="login" class="login">
   <div class="login-inner">
@@ -27,7 +62,7 @@
     <form id="login-form" class="card form" novalidate>
       <div class="field">
         <span class="field-label">عنوان السيرفر</span>
-        <div id="server-shown" class="small" dir="ltr" style="padding:8px 0">http://192.168.1.6:8000</div>
+        <div id="server-shown" class="small" dir="ltr" style="padding:8px 0">—</div>
         <span class="field-hint">العنوان بيتغيّر من السيرفر بس. لو نقلت السيرفر، امسح كود السيرفر من إعدادات السنتر.</span>
         <button id="scan-server-btn" class="btn small" type="button">امسح كود السيرفر</button>
       </div>
@@ -155,6 +190,7 @@
 <script src="app.js"></script>
 <script src="js/core.js"></script>
 <script src="js/util.js"></script>
+<script src="js/server-setup.js"></script>
 <script src="js/offline-ui.js"></script>
 <script src="shared/http.js"></script>
 <script src="js/chrome.js"></script>

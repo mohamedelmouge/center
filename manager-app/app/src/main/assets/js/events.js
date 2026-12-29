@@ -220,10 +220,14 @@
       state.scanTarget = '';
       var address = ServerAddr.fromCode(result.code);
       if (!address) { toast('الكود ده مش كود سيرفر'); return; }
-      state.server = address;
-      store(KEY_SERVER, address);
-      paintServerShown();
-      toast('عنوان السيرفر اتغيّر: ' + address);
+      // A scanned code is checked the same way a typed one is: it is only kept
+      // when a center's server answers there.
+      SM.saveServer(address, function (saved) {
+        if ($('server-input')) { $('server-input').value = saved; }
+        paintServerShown();
+        toast('عنوان السيرفر اتحفظ: ' + saved);
+        if (state.afterServerSave) { state.afterServerSave(saved); }
+      });
       return;
     }
     var input = $('scan-code') || $('pay-code');

@@ -8,6 +8,7 @@ harness.report(harness.run({
     'renderAttendance', 'renderGrades', 'renderPayments', 'renderCard', 'renderVideos', 'renderExams', 'openExam', 'submitExam', 'examMove', 'bindGo',
     'esc', 'api', 'checkUpdate', 'showUpdateBanner',
     'openCenters', 'closeCenters', 'renderCenters', 'pickCenter',
-    'teacherMode', 'doTeacherLogin', 'openTeacher', 'renderTeacher', 'changePassword', 'signOutTeacher'],
+    'teacherMode', 'doTeacherLogin', 'openTeacher', 'renderTeacher', 'changePassword', 'signOutTeacher',
+    'showServerSetup', 'wireServerSetup'],
   globals: ['Offline']
 }));

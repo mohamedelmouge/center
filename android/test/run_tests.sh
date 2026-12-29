@@ -8,3 +8,4 @@ node test/screens_test.js
 node test/exam_test.js
 node test/centers_test.js
 node test/teacher_test.js
+node test/server_test.js

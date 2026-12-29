@@ -85,6 +85,19 @@
       tabs[i].onclick = function () { openTab(this.getAttribute('data-tab')); };
     }
 
+    // No address is built into the app: a fresh install asks for one and does
+    // not go further until the server answers.
+    if (SM.server.needsSetup()) {
+      SM.wireServerSetup(begin);
+      SM.showServerSetup('');
+      return;
+    }
+    SM.wireServerSetup(begin);
+    begin();
+  }
+
+  // Everything that needs a server address starts here.
+  function begin() {
     // The server refuses a phone it has not approved, so registration comes
     // first; the sign-in form reports a connection problem by itself.
     SM.ensureDevice(state.server, 'student', versionCode(), versionName(), function () {

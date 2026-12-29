@@ -1,7 +1,8 @@
-/* The server address: one built-in default, changed only by the server itself. */
+/* The server address: none is built in. A fresh install asks for one and the
+   app keeps it; the server can move it later through its own settings. */
 (function (root) {
   'use strict';
-  var DEFAULT = 'http://192.168.1.6:8000';
+  var DEFAULT = '';
 
   function clean(value) {
     var text = String(value == null ? '' : value).trim();
@@ -12,7 +13,14 @@
     return text;
   }
 
-  function resolve(stored) { return clean(stored) || DEFAULT; }
+  function resolve(stored) { return clean(stored); }
+
+  // Any of the app's doors answers this with its own name, so the app can tell
+  // a center's server from a web page on the same network.
+  function looksLikeServer(body) {
+    var apps = { manager: 1, student: 1, teacher: 1 };
+    return !!(body && body.api === 1 && apps[String(body.app || '')]);
+  }
   function fromSnapshot(snapshot) {
     var data = snapshot || {};
     return clean(data.server_base || data.server || '');
@@ -22,5 +30,8 @@
     return match ? clean(match[1]) : '';
   }
 
-  root.ServerAddr = { DEFAULT: DEFAULT, clean: clean, resolve: resolve, fromSnapshot: fromSnapshot, fromCode: fromCode };
+  root.ServerAddr = {
+    DEFAULT: DEFAULT, clean: clean, resolve: resolve, fromSnapshot: fromSnapshot,
+    fromCode: fromCode, looksLikeServer: looksLikeServer
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
