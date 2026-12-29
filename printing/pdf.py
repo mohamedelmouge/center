@@ -10,11 +10,42 @@ from __future__ import annotations
 import io
 
 import arabic_reshaper
-from bidi.algorithm import get_display
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.units import mm
-from reportlab.lib.utils import ImageReader
-from reportlab.pdfgen import canvas
+
+# The reordering step is optional: python-bidi ships a compiled module, and a
+# Windows machine with Application Control can refuse to load it. When that
+# happens our own pure-Python reordering does the same job, and BIDI_BACKEND
+# says which one is running.
+try:  # pragma: no cover - depends on the machine
+    from bidi.algorithm import get_display as _native_display
+except Exception as _error:  # ImportError, or a DLL the machine's policy blocks
+    _native_display = None
+    _BIDI_ERROR = f"{type(_error).__name__}: {_error}"
+else:
+    _BIDI_ERROR = ""
+
+from printing.bidi import get_display as _own_display
+
+BIDI_BACKEND = "native" if _native_display is not None else "own"
+
+# reportlab imports Pillow unconditionally, and Pillow is a compiled package that
+# a locked-down Windows machine can refuse to load. The engine is therefore
+# optional at import time: the app starts without it, and only a print asks for
+# it, with a plain message when it is not there.
+try:  # pragma: no cover - depends on the machine
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.units import mm
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+except Exception as _error:  # ImportError, or a DLL the machine's policy blocks
+    A4 = None
+    mm = 1.0
+    ImageReader = None
+    canvas = None
+    _PDF_ERROR = f"{type(_error).__name__}: {_error}"
+else:
+    _PDF_ERROR = ""
+
+PDF_BACKEND = "reportlab" if canvas is not None else "unavailable"
 
 from center.models.center import Center
 from center.theme import logo as theme_logo
@@ -23,6 +54,43 @@ from printing import fonts
 
 CARD_SIZE = (85 * mm, 54 * mm)      # the student card, credit-card shaped
 RECEIPT_SIZE = (80 * mm, 200 * mm)  # the small roll printers
+
+
+class PdfUnavailable(Exception):
+    """The PDF engine cannot be loaded on this machine."""
+
+
+def pdf_note():
+    """One line about the PDF engine: empty when it is there, why when it is not."""
+    if canvas is not None:
+        return ""
+    return (
+        "الطبع مش متاح على الجهاز ده: reportlab/Pillow مش بيتحمّلوا (" + _PDF_ERROR + "). "
+        "الشاشات كلها شغالة، بس مفيش PDF بيتولد."
+    )
+
+
+def engine():
+    """The drawing engine, or a message a manager can read."""
+    if canvas is None:
+        raise PdfUnavailable(pdf_note())
+
+
+def bidi_note():
+    """Which reordering is in use, and why, in one line. Empty when native."""
+    if _native_display is not None:
+        return ""
+    return (
+        "python-bidi مش متاح على الجهاز ده (" + _BIDI_ERROR + ")، "
+        "فترتيب العربي في الـPDF بيحصل بحسابنا في printing/bidi.py."
+    )
+
+
+def get_display(text):
+    """Turn a line around for the page, with the native library or our own code."""
+    if _native_display is not None:
+        return _native_display(text)
+    return _own_display(text)
 
 
 def shaped(text):
@@ -48,6 +116,30 @@ def _logo_reader(center):
         return None
 
 
+def _draw_qr(page, matrix, left, bottom, box):
+    """The QR as filled squares, drawn straight onto the page.
+
+    No image library and no bitmap: the matrix is the same one the screen's SVG
+    is built from, so the printed code and the scanned code are one code.
+    """
+    quiet = 4
+    modules = len(matrix) + quiet * 2
+    cell = box / float(modules)
+    page.setFillColorRGB(0, 0, 0)
+    for y, row in enumerate(matrix):
+        for x, filled in enumerate(row):
+            if not filled:
+                continue
+            page.rect(
+                left + (x + quiet) * cell,
+                bottom + box - (y + quiet + 1) * cell,
+                cell,
+                cell,
+                stroke=0,
+                fill=1,
+            )
+
+
 def _header(pdf, center, palette, width, height, title):
     pdf.setFillColorRGB(*_hex(palette.primary))
     pdf.rect(0, height - 26 * mm, width, 26 * mm, stroke=0, fill=1)
@@ -61,7 +153,9 @@ def _header(pdf, center, palette, width, height, title):
     pdf.drawRightString(width - 28 * mm if logo else width - 12 * mm, height - 21 * mm, shaped(title))
 
 
-def document(title, lines, size=A4, footer=""):
+def document(title, lines, size=None, footer=""):
+    engine()
+    size = size or A4
     """A one-page document: the center's head, then lines of text."""
     center = Center.get()
     palette = theme_palette.for_center(center)
@@ -89,6 +183,7 @@ def document(title, lines, size=A4, footer=""):
 
 
 def test_page():
+    engine()
     """The page the test button sends: says what it is, so nobody wonders."""
     center = Center.get()
     return document(
@@ -103,6 +198,7 @@ def test_page():
 
 
 def card_page(student, subject, barcodes=()):
+    engine()
     """The student's card: name, code, and a real QR per subject.
 
     The QR is the same code the scanner reads on screen (``code#group``), drawn
@@ -120,14 +216,12 @@ def card_page(student, subject, barcodes=()):
     page.setFillColorRGB(*_hex(palette.primary))
     page.rect(width - 6 * _mm, 0, 6 * _mm, height, stroke=0, fill=1)
 
-    from barcode.qr.image import qr_image
+    from barcode.qr.encoder import qr_matrix
 
     slot = 0
     for entry in barcodes:
-        image = qr_image(entry["code"], module_px=4)
-        reader = ImageReader(image)
         box = 20 * _mm
-        page.drawImage(reader, 6 * _mm + slot * (box + 3 * _mm), 6 * _mm, box, box, mask=None)
+        _draw_qr(page, qr_matrix(entry["code"]), 6 * _mm + slot * (box + 3 * _mm), 6 * _mm, box)
         page.setFillColorRGB(*_hex("#1b2430"))
         page.setFont(fonts.regular(), 7)
         page.drawString(6 * _mm + slot * (box + 3 * _mm), 3 * _mm, shaped(entry["label"][:18]))

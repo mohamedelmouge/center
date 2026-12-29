@@ -76,7 +76,14 @@ def print_card(request, pk):
     from student.models.student import Student
 
     student = _get(Student, pk=pk)
-    job = services.print_document(documents.card(student), "كارت %s" % student.name, document_type="card")
+    from printing import pdf
+
+    try:
+        document = documents.card(student)
+    except pdf.PdfUnavailable as problem:
+        messages.error(request, str(problem))
+        return redirect(request.META.get("HTTP_REFERER") or "printers")
+    job = services.print_document(document, "كارت %s" % student.name, document_type="card")
     _report(request, job)
     return redirect(request.META.get("HTTP_REFERER") or "printers")
 
@@ -91,8 +98,15 @@ def print_statement(request, pk):
     from student.models.student import Student
 
     student = _get(Student, pk=pk)
+    from printing import pdf
+
+    try:
+        document = documents.statement(student, center_services.month_key())
+    except pdf.PdfUnavailable as problem:
+        messages.error(request, str(problem))
+        return redirect(request.META.get("HTTP_REFERER") or "printers")
     job = services.print_document(
-        documents.statement(student, center_services.month_key()),
+        document,
         "كشف %s" % student.name,
         document_type="report",
     )

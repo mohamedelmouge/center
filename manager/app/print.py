@@ -16,13 +16,23 @@ from api.json import json_response as _json
 from manager.app.base import _body
 from manager.app.base import api_manager
 from printing import documents
+from printing import pdf
 from printing import services
 from printing.models.job import PrintJob
 from printing.models.printer import Printer
 
 
 def _document(kind, pk):
-    """The PDF for one document, or (None, error message)."""
+    """The PDF for one document, or (None, message for the phone)."""
+    try:
+        return _build_document(kind, pk)
+    except pdf.PdfUnavailable as problem:
+        # The machine cannot draw a PDF (reportlab/Pillow will not load). The
+        # phone gets a sentence it can show, not a broken request.
+        return None, str(problem)
+
+
+def _build_document(kind, pk):
     from payment.models.payment import Payment
     from student.models.student import Student
 

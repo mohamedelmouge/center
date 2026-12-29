@@ -22,9 +22,12 @@ from django.utils import timezone
 
 from center.theme import drive
 
+# Pillow is a compiled package: on a Windows machine whose Application Control
+# policy blocks its DLLs the import itself fails. The logo screen then says so
+# in plain words instead of the app refusing to start.
 try:
     from PIL import Image
-except ImportError:                      # pragma: no cover - Pillow is a requirement
+except Exception:                        # ImportError, or a blocked DLL
     Image = None
 
 MAX_BYTES = 2 * 1024 * 1024
@@ -62,7 +65,7 @@ def problems(upload):
     if getattr(upload, "content_type", "") not in ALLOWED:
         found.append("الملف لازم يكون صورة PNG أو JPG أو WebP.")
     if Image is None:
-        found.append("معالجة الصور مش متاحة على السيرفر ده.")
+        found.append("معالجة الصور مش متاحة على السيرفر ده (Pillow مش بيتحمّل هنا).")
         return found
     try:
         upload.seek(0)

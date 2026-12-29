@@ -13,8 +13,18 @@ from pathlib import Path
 
 from django.conf import settings
 
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
+# The font table lives in reportlab, which is optional at import time on a
+# machine that blocks its compiled dependency. Without it, printing reports a
+# plain message instead of the app refusing to start.
+try:  # pragma: no cover - depends on the machine
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+except Exception as _error:  # ImportError, or a DLL the machine's policy blocks
+    pdfmetrics = None
+    TTFont = None
+    _FONT_ERROR = f"{type(_error).__name__}: {_error}"
+else:
+    _FONT_ERROR = ""
 
 REGULAR = "CenterArabic"
 BOLD = "CenterArabic-Bold"
@@ -39,9 +49,22 @@ def _resolve(path):
     return from_project if from_project.exists() else None
 
 
+def available():
+    """Whether the font table can be used at all on this machine."""
+    return pdfmetrics is not None
+
+
+def note():
+    if pdfmetrics is not None:
+        return ""
+    return "خط الطبع مش متاح: reportlab مش بيتحمّل (" + _FONT_ERROR + ")."
+
+
 def regular():
     """The name of the registered Arabic-capable font."""
     global _registered
+    if pdfmetrics is None:
+        raise RuntimeError(note())
     if _registered is not None:
         return _registered
     override = os.environ.get("SM_PDF_FONT", "")

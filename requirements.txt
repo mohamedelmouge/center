@@ -1,4 +1,7 @@
 Django>=5.2,<6.0
+# Pillow و reportlab و python-bidi فيهم كود مترجم. لو جهاز (ويندوز بقفل Application
+# Control مثلاً) رفض يحمّلهم: البرنامج بيفتح ويشتغل، البحث بيرجع لحساب المسافة بتاعنا،
+# وترتيب العربي في الـPDF بيحصل بـ printing/bidi.py. الطبع نفسه محتاج reportlab+Pillow.
 Pillow>=10.0
 reportlab>=4.0
 arabic-reshaper>=3.0
