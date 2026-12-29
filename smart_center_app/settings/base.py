@@ -10,6 +10,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 SECRET_KEY = os.environ.get("SM_SECRET_KEY", "dev-only-insecure-key-change-before-deploying")
 DEBUG = os.environ.get("SM_DEBUG", "1") == "1"
+# Who hands back the stylesheets: the program itself while he runs it on his own
+# machine (DEBUG on, or the network launcher with DEBUG off), and the front
+# server in production. See smart_center_app/serving.py.
+SERVE_STATIC_FILES = DEBUG
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("SM_ALLOWED_HOSTS", "*").split(",") if h.strip()]
 
 MIDDLEWARE = [

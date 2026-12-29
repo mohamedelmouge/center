@@ -6,6 +6,8 @@ other devices, so this module is stricter than the local one:
 
 * DEBUG is off: a failure on an API path answers with a plain error page, never
   a technical traceback on a student's phone;
+* the stylesheets and the center's logo are served by the program itself, since
+  turning DEBUG off also turns off Django's own static handling;
 * the secret key is this install's own, made on first run and kept in a file
   next to the program - never the placeholder that is printed in this public
   repository;
@@ -19,6 +21,10 @@ from smart_center_app import instance
 from smart_center_app import lan_address
 
 DEBUG = False
+
+# DEBUG off also turns off Django's own static handling, and this program is the
+# web server here: without this the panel arrives without its stylesheet.
+SERVE_STATIC_FILES = True
 
 SECRET_KEY = instance.secret_key(BASE_DIR)
 if instance.refused(SECRET_KEY):

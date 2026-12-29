@@ -1,7 +1,7 @@
 """Root URLs: every area is mounted here, one line per app."""
-from django.conf import settings
-from django.conf.urls.static import static
 from django.urls import include, path
+
+from smart_center_app import serving
 
 urlpatterns = [
     path("", include("api.urls")),
@@ -21,5 +21,7 @@ urlpatterns = [
     path("", include("video.urls")),
 ]
 
-if settings.DEBUG:                      # the center's logo, served by the dev server
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# The stylesheets and the center's uploaded logo. The program hands them back
+# while it is the web server itself, which is how he runs it; in production the
+# front server owns the folders and these routes answer 404.
+urlpatterns += serving.urls()

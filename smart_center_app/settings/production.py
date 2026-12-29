@@ -12,6 +12,9 @@ from . import *  # noqa: F401,F403
 from smart_center_app import instance
 
 DEBUG = False
+# The front server hands back the stylesheets and the uploads here, so the
+# program's own routes for them answer 404.
+SERVE_STATIC_FILES = False
 SECRET_KEY = instance.secret_key(BASE_DIR)  # his own key, from the environment or the key file
 if instance.refused(SECRET_KEY):
     raise RuntimeError(

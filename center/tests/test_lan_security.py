@@ -68,6 +68,12 @@ class LanSettingsTests(SimpleTestCase):
     def test_debug_is_off_so_no_traceback_reaches_a_phone(self):
         self.assertFalse(self.module.DEBUG)
 
+    def test_the_program_hands_back_its_own_stylesheets(self):
+        # DEBUG off also switches off Django's own static handling, and in this
+        # mode the program is the web server: without this the panel arrives
+        # as raw HTML in his browser.
+        self.assertTrue(self.module.SERVE_STATIC_FILES)
+
     def test_the_hosts_are_named_never_a_wildcard(self):
         self.assertNotIn("*", self.module.ALLOWED_HOSTS)
         self.assertIn("127.0.0.1", self.module.ALLOWED_HOSTS)
