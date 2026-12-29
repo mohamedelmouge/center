@@ -18,6 +18,9 @@ VERSION_CODE="${VERSION_CODE:-7}"
 VERSION_NAME="${VERSION_NAME:-1.6}"
 # the app must know its own version before the assets are packaged
 sed -i "s/var APP_VERSION_CODE = [0-9]*;/var APP_VERSION_CODE = ${VERSION_CODE};/; s/var APP_VERSION_NAME = .*/var APP_VERSION_NAME = '${VERSION_NAME}';/" app/src/main/assets/app.js
+# the APK's own manifest must carry the version too: without it a phone
+# refuses the update as the same version it already has
+sed -i "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"${VERSION_CODE}\"/; s/android:versionName=\"[^\"]*\"/android:versionName=\"${VERSION_NAME}\"/" app/src/main/AndroidManifest.xml
 
 # Code 128 decoding for the card scanner (Apache-2.0, ZXing core).
 # Downloaded once into build/libs and checked against the pinned hash.
@@ -62,6 +65,7 @@ sed 's|<manifest |<manifest package="eg.smartmanager.manager" |' \
   --java build/gen \
   --min-sdk-version 21 \
   --target-sdk-version "${PLATFORM_API:-34}" \
+  --replace-version \
   --version-code "$VERSION_CODE" \
   --version-name "$VERSION_NAME" \
   build/res.zip

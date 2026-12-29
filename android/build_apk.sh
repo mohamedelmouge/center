@@ -19,6 +19,9 @@ VERSION_NAME="${VERSION_NAME:-1.2}"
 # the app must know its own version before the assets are packaged, so it can
 # compare itself with what the server publishes
 sed -i "s/var APP_VERSION_CODE = [0-9]*;/var APP_VERSION_CODE = ${VERSION_CODE};/; s/var APP_VERSION_NAME = .*/var APP_VERSION_NAME = '${VERSION_NAME}';/" assets/app.js
+# the APK's own manifest must carry the version too: without it a phone
+# refuses the update as the same version it already has
+sed -i "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"${VERSION_CODE}\"/; s/android:versionName=\"[^\"]*\"/android:versionName=\"${VERSION_NAME}\"/" AndroidManifest.xml
 
 # shared web code lives once, at the repo root, and is copied in for the build
 SHARED="$(cd .. && pwd)/shared/web"
@@ -44,6 +47,7 @@ echo "1/6 aapt2 compile + link"
   --java build/gen \
   --min-sdk-version 21 \
   --target-sdk-version "${PLATFORM_API:-34}" \
+  --replace-version \
   --version-code "$VERSION_CODE" \
   --version-name "$VERSION_NAME" \
   build/res.zip
