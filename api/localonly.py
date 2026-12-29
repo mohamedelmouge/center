@@ -12,7 +12,39 @@ import ipaddress
 from django.conf import settings
 from django.http import HttpResponse
 
+from smart_center_app import lan_address
+
 OPEN_PREFIXES = ("/api/", "/play/", "/thumb/", "/static/", "/media/", "/healthz")
+
+
+def _own_addresses():
+    """This machine's own IPv4 addresses, so a request from it is recognised."""
+    found = set()
+    for item in lan_address.own_addresses():
+        try:
+            found.add(ipaddress.ip_address(item))
+        except ValueError:
+            continue
+    return found
+
+
+def _host_is_this_machine(request):
+    """Whether the Host header names this machine (its LAN address or loopback)."""
+    try:
+        host = request.get_host()
+    except Exception:  # DisallowedHost and friends: not ours to judge here
+        return False
+    host = (host or "").strip().lower()
+    if host.startswith("["):                 # [::1]:8000
+        host = host.split("]")[0].lstrip("[")
+    elif host.count(":") == 1:
+        host = host.split(":")[0]
+    if host in ("localhost", "127.0.0.1", "::1"):
+        return True
+    try:
+        return ipaddress.ip_address(host) in _own_addresses()
+    except ValueError:
+        return False
 
 
 def _allowed_ips():
@@ -45,6 +77,12 @@ class LocalOnlyMiddleware:
             address = None
         if address is not None:
             if address.is_loopback or address in _allowed_ips():
+                return self.get_response(request)
+            # The manager sitting at the server and typing its LAN address in his
+            # own browser: the request comes from this machine to this machine,
+            # even though the source address is the LAN one. A phone on the same
+            # network has a different source address, so it stays refused.
+            if address in _own_addresses() and _host_is_this_machine(request):
                 return self.get_response(request)
         return _refused()
 

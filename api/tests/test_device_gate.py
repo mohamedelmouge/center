@@ -1,5 +1,6 @@
 """The device gate: nothing talks to the server without an approved phone."""
 import json
+from unittest import mock
 from decimal import Decimal
 
 from django.test import Client, TestCase, override_settings
@@ -125,3 +126,39 @@ class WebPanelIsLocalOnlyTests(TestCase):
 
     def test_the_api_stays_open_to_the_lan(self):
         self.assertEqual(self.client.get("/api/ping/", REMOTE_ADDR="192.168.1.50").status_code, 200)
+
+
+class PanelFromTheServerItselfTests(TestCase):
+    """Sitting at the server and opening its LAN address is still "the machine itself"."""
+
+    def setUp(self):
+        self.own = ["192.168.1.5", "172.18.128.1"]
+        patcher = mock.patch.object(
+            __import__("smart_center_app.lan_address", fromlist=["own_addresses"]),
+            "own_addresses",
+            lambda: list(self.own),
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def get(self, remote, host):
+        return self.client.get("/manage/", REMOTE_ADDR=remote, HTTP_HOST=host)
+
+    def test_loopback_with_the_lan_address_in_the_browser_is_allowed(self):
+        self.assertNotEqual(self.get("127.0.0.1", "192.168.1.5:8000").status_code, 403)
+
+    def test_the_machine_itself_using_its_own_lan_address_is_allowed(self):
+        self.assertNotEqual(self.get("192.168.1.5", "192.168.1.5:8000").status_code, 403)
+
+    def test_a_phone_on_the_same_network_is_still_refused(self):
+        response = self.get("192.168.1.20", "192.168.1.5:8000")
+        self.assertEqual(response.status_code, 403)
+        self.assertContains(response, "لوحة الإدارة مش متاحة من الشبكة", status_code=403)
+
+    def test_this_machine_but_a_foreign_host_is_refused(self):
+        self.assertEqual(self.get("192.168.1.5", "example.com").status_code, 403)
+
+    def test_a_virtual_adapter_address_does_not_open_the_panel(self):
+        # 172.18.128.1 is one of this machine's addresses, but a phone cannot
+        # reach it; it must not become a way in either.
+        self.assertEqual(self.get("192.168.1.20", "172.18.128.1:8000").status_code, 403)
