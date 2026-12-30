@@ -39,7 +39,7 @@
     </form>
 
     <div class="auth-foot">
-      <span class="small muted">نسيت كلمة المرور؟ الإدارة هي اللي بتغيّرها من شاشة «حسابات الطلاب».</span>
+      <span class="small muted">نسيت كلمة المرور؟ <a href="{% url 'self_reset' %}">استرجعها بكود الاسترجاع</a>. ولو لسه مفيش حساب: <a href="{% url 'self_signup' %}">اعمل حساب جديد</a>.</span>
     </div>
   </div>
 </div>

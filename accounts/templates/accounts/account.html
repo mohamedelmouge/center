@@ -1,0 +1,84 @@
+{% load static %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حسابي — {{ center.name|default:"إدارة السنتر" }}</title>
+<link rel="stylesheet" href="{% static 'center/base.css' %}">
+<link rel="stylesheet" href="{% static 'center/forms.css' %}">
+<link rel="stylesheet" href="{% static 'center/portal.css' %}">
+</head>
+<body class="auth-body">
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5-8 4.5-8-4.5L12 3Z"/><path d="m4 12 8 4.5 8-4.5"/><path d="m4 16.5 8 4.5 8-4.5"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">{{ request.user.get_username }}</div>
+        <div class="brand-sub">حسابك في {{ center.name|default:"السنتر" }}</div>
+      </div>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}err{% else %}ok{% endif %}" style="margin-bottom:10px">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+
+    {% if pending %}
+      <div class="alert ok">
+        طلبك وصل ({{ pending.get_role_display }}). مستني موافقة الإدارة. أول ما توافق هتشوف شاشتك على طول.
+      </div>
+    {% elif decided and decided.status == 'rejected' %}
+      <div class="alert err">
+        الإدارة رفضت الطلب الأخير. تقدر تبعت طلب تاني لو البيانات اتظبطت.
+      </div>
+    {% else %}
+      <p class="small muted" style="margin:0 0 10px">
+        حسابك شغال، بس لسه مش مربوط بالسنتر، فمش شايف أي بيانات. اختار انت مين وقدّم طلب،
+        والإدارة هي اللي توافق.
+      </p>
+      <form method="post" action="{% url 'self_link' %}" class="form-grid">
+        {% csrf_token %}
+        <div class="field">
+          <label for="id_role">أنا</label>
+          <select name="role" id="id_role" required>
+            <option value="student">طالب</option>
+            <option value="teacher">مدرس</option>
+            <option value="assistant">مساعد على الاستقبال</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="id_target">كود الطالب أو اسمك في السنتر</label>
+          <input type="text" name="target" id="id_target" maxlength="120" autocapitalize="off">
+          <div class="help">الطالب: كود الطالب اللي الإدارة مدياهوله. المدرس: الاسم اللي مسجل بيه في السنتر.</div>
+        </div>
+        <div class="field">
+          <label for="id_note">ملاحظة (اختياري)</label>
+          <input type="text" name="note" id="id_note" maxlength="200">
+        </div>
+        <button class="btn btn-primary" type="submit">ابعت الطلب</button>
+      </form>
+    {% endif %}
+
+    <div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap">
+      <a class="btn" href="{% url 'self_password' %}">تغيير كلمة المرور</a>
+      <form method="post" action="{% url 'self_new_code' %}" class="row" style="gap:6px">
+        {% csrf_token %}
+        <input type="password" name="current" placeholder="كلمة المرور الحالية" autocomplete="current-password" style="max-width:180px">
+        <button class="btn" type="submit">كود استرجاع جديد</button>
+      </form>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button class="btn" type="submit">خروج</button>
+      </form>
+    </div>
+    <p class="small muted" style="margin:12px 0 0">
+      كود الاسترجاع هو اللي بيرجّعك لو نسيت كلمة المرور. لو ضاع، اعمل واحد جديد من هنا واحفظه.
+    </p>
+  </div>
+</div>
+</body>
+</html>

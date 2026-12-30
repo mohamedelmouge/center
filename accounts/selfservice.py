@@ -1,0 +1,292 @@
+"""Accounts people make for themselves, and the link the center approves.
+
+The rules here:
+
+* anybody can make an account with a username and a password the manager never
+  sees, and nobody needs the manager to exist first;
+* an account on its own reads nothing - being linked to the center is a separate
+  step, and the link is the center's decision;
+* the password can be changed from inside the account, and reset with the
+  recovery code the account holder keeps: no manager, no email.
+"""
+import secrets
+
+from django import forms
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth import login
+from django.contrib.auth.hashers import check_password
+from django.contrib.auth.hashers import make_password
+from django.db import transaction
+from django.shortcuts import redirect
+from django.shortcuts import render
+from django.views.decorators.http import require_POST
+
+from accounts.models import AccountRequest
+from accounts.models import AccountSecurity
+from center.access.roles import ROLE_ASSISTANT
+from center.access.roles import ROLE_MANAGER
+from center.access.roles import ROLE_STUDENT
+from center.access.roles import ROLE_TEACHER
+from center.access.roles import role_of
+from center.models.center import Center
+
+
+def _landing_for(role):
+    if role == ROLE_MANAGER:
+        return "dashboard"
+    if role == ROLE_TEACHER:
+        return "teacher_home"
+    if role == ROLE_STUDENT:
+        return "student_home"
+    return "self_account"
+
+
+def _validate_password(value, user=None):
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError as DjangoValidationError
+
+    try:
+        validate_password(value, user)
+    except DjangoValidationError as error:
+        raise forms.ValidationError(list(error.messages))
+
+
+class SignupForm(forms.Form):
+    """A person makes his own account: no manager, no center, just a login."""
+
+    name = forms.CharField(label="الاسم", max_length=120, required=False)
+    username = forms.CharField(label="اسم المستخدم", max_length=150)
+    password1 = forms.CharField(label="كلمة المرور", widget=forms.PasswordInput)
+    password2 = forms.CharField(label="تأكيد كلمة المرور", widget=forms.PasswordInput)
+
+    def clean_username(self):
+        username = (self.cleaned_data.get("username") or "").strip()
+        if len(username) < 3:
+            raise forms.ValidationError("اسم المستخدم 3 حروف على الأقل")
+        if get_user_model().objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("اسم المستخدم ده محجوز، اختار غيره")
+        return username
+
+    def clean(self):
+        cleaned = super().clean()
+        first = cleaned.get("password1")
+        second = cleaned.get("password2")
+        if first and second and first != second:
+            self.add_error("password2", "كلمتا المرور مش متطابقتين")
+        if first:
+            _validate_password(first, get_user_model()(username=cleaned.get("username") or ""))
+        return cleaned
+
+
+class RecoverForm(forms.Form):
+    """A forgotten password, reset with the account's own recovery code."""
+
+    username = forms.CharField(label="اسم المستخدم", max_length=150)
+    code = forms.CharField(label="كود الاسترجاع", max_length=40)
+    password1 = forms.CharField(label="كلمة المرور الجديدة", widget=forms.PasswordInput)
+    password2 = forms.CharField(label="تأكيد كلمة المرور", widget=forms.PasswordInput)
+
+    def clean(self):
+        cleaned = super().clean()
+        first = cleaned.get("password1")
+        second = cleaned.get("password2")
+        if first and second and first != second:
+            self.add_error("password2", "كلمتا المرور مش متطابقتين")
+        if first:
+            _validate_password(first, get_user_model()(username=cleaned.get("username") or ""))
+        return cleaned
+
+
+class ChangePasswordForm(forms.Form):
+    """Changing a password from inside the account: the old one is required."""
+
+    current = forms.CharField(label="كلمة المرور الحالية", widget=forms.PasswordInput)
+    password1 = forms.CharField(label="كلمة المرور الجديدة", widget=forms.PasswordInput)
+    password2 = forms.CharField(label="تأكيد كلمة المرور الجديدة", widget=forms.PasswordInput)
+
+    def clean(self):
+        cleaned = super().clean()
+        first = cleaned.get("password1")
+        second = cleaned.get("password2")
+        if first and second and first != second:
+            self.add_error("password2", "كلمتا المرور مش متطابقتين")
+        if first:
+            _validate_password(first, getattr(self, "user", None))
+        return cleaned
+
+
+class LinkForm(forms.Form):
+    """Asking this center to link the account, in one role."""
+
+    role = forms.ChoiceField(
+        label="أنا",
+        choices=[
+            (AccountRequest.ROLE_STUDENT, "طالب"),
+            (AccountRequest.ROLE_TEACHER, "مدرس"),
+            (AccountRequest.ROLE_ASSISTANT, "مساعد على الاستقبال"),
+        ],
+    )
+    target = forms.CharField(
+        label="كود الطالب أو اسمك في السنتر",
+        max_length=120,
+        required=False,
+        help_text="الطالب: كود الطالب اللي الإدارة مدياهوله. المدرس: الاسم اللي مسجل بيه في السنتر.",
+    )
+    note = forms.CharField(label="ملاحظة (اختياري)", max_length=200, required=False)
+
+
+def _store_recovery(user):
+    """Give the account a fresh recovery code and return it in clear, once."""
+    code = secrets.token_hex(4).upper()
+    row, _created = AccountSecurity.objects.get_or_create(user=user)
+    row.recovery_hash = make_password(code)
+    row.save(update_fields=["recovery_hash"])
+    return f"{code[:4]}-{code[4:]}"
+
+
+def _recovery_matches(user, code):
+    row = AccountSecurity.objects.filter(user=user).first()
+    if row is None or not row.recovery_hash:
+        return False
+    return check_password((code or "").strip().upper(), row.recovery_hash)
+
+
+def signup_view(request):
+    """Make an account: a username and a password the person chooses himself."""
+    if role_of(request.user) is not None:
+        return redirect(_landing_for(role_of(request.user)))
+    form = SignupForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            user = get_user_model().objects.create_user(
+                username=form.cleaned_data["username"],
+                password=form.cleaned_data["password1"],
+                first_name=(form.cleaned_data.get("name") or "")[:150],
+            )
+            code = _store_recovery(user)
+        login(request, user)
+        return render(request, "accounts/reset_done.html", {"code": code, "regenerated": False})
+    return render(request, "accounts/signup.html", {"form": form, "center": Center.get()})
+
+
+def account_home(request):
+    """The account's own page: what it is, and how to join this center."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    role = role_of(request.user)
+    if role is not None:
+        return redirect(_landing_for(role))
+    pending = (
+        AccountRequest.objects.filter(user=request.user, status=AccountRequest.STATUS_PENDING)
+        .first()
+    )
+    decided = (
+        AccountRequest.objects.filter(user=request.user)
+        .exclude(status=AccountRequest.STATUS_PENDING)
+        .first()
+    )
+    return render(
+        request,
+        "accounts/account.html",
+        {
+            "pending": pending,
+            "decided": decided,
+            "form": LinkForm(),
+            "center": Center.get(),
+        },
+    )
+
+
+@require_POST
+def account_link(request):
+    """Ask this center to link the account. The manager approves it."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    if role_of(request.user) is not None:
+        messages.info(request, "حسابك مربوط بالسنتر بالفعل.")
+        return redirect("self_account")
+    form = LinkForm(request.POST)
+    if not form.is_valid():
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
+        return redirect("self_account")
+    if AccountRequest.objects.filter(
+        user=request.user, status=AccountRequest.STATUS_PENDING
+    ).exists():
+        messages.info(request, "عندك طلب مستني موافقة الإدارة بالفعل.")
+        return redirect("self_account")
+    AccountRequest.objects.create(
+        user=request.user,
+        role=form.cleaned_data["role"],
+        target=(form.cleaned_data.get("target") or "").strip()[:120],
+        note=(form.cleaned_data.get("note") or "").strip()[:200],
+    )
+    messages.success(
+        request, "تم إرسال الطلب. الإدارة هتوافق عليه، وبعدها هتشوف شاشتك على طول."
+    )
+    return redirect("self_account")
+
+
+def account_change_password(request):
+    """Change your own password. Any signed-in account, whatever its role."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    form = ChangePasswordForm(request.POST or None)
+    form.user = request.user
+    if request.method == "POST" and form.is_valid():
+        if not request.user.check_password(form.cleaned_data["current"]):
+            messages.error(request, "كلمة المرور الحالية غلط.")
+        else:
+            request.user.set_password(form.cleaned_data["password1"])
+            request.user.save(update_fields=["password"])
+            login(request, request.user)
+            messages.success(request, "تم تغيير كلمة المرور.")
+            return redirect(_landing_for(role_of(request.user)))
+    return render(
+        request,
+        "accounts/account_password.html",
+        {"form": form, "center": Center.get()},
+    )
+
+
+def account_reset(request):
+    """A forgotten password, with the account's own recovery code."""
+    if request.user.is_authenticated:
+        return redirect("self_account")
+    form = RecoverForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = (
+            get_user_model()
+            .objects.filter(username__iexact=(form.cleaned_data.get("username") or "").strip())
+            .first()
+        )
+        if user is None or not _recovery_matches(user, form.cleaned_data.get("code")):
+            messages.error(request, "اسم المستخدم أو كود الاسترجاع غلط.")
+        else:
+            user.set_password(form.cleaned_data["password1"])
+            user.save(update_fields=["password"])
+            code = _store_recovery(user)  # a new code each time
+            return render(request, "accounts/reset_done.html", {"code": code})
+    return render(
+        request,
+        "accounts/account_reset.html",
+        {"form": form, "center": Center.get()},
+    )
+
+
+@require_POST
+def account_new_code(request):
+    """Show a fresh recovery code to the account holder.
+
+    The current password is asked for first: a phone left open must not be
+    enough to mint a code that takes the account over for good.
+    """
+    if not request.user.is_authenticated:
+        return redirect("login")
+    if not request.user.check_password((request.POST.get("current") or "").strip()):
+        messages.error(request, "كلمة المرور الحالية غلط، فالكود مابتغيرش.")
+        return redirect("self_account")
+    code = _store_recovery(request.user)
+    return render(request, "accounts/reset_done.html", {"code": code, "regenerated": True})

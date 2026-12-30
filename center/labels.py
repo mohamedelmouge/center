@@ -58,6 +58,8 @@ FIELD_KINDS = {
     "comments.comment.entity": "comment_entity",
     "comments.comment.author_role": "comment_author_role",
     "announcement.announcement.audience": "announcement_audience",
+    "accounts.accountrequest.role": "account_request_role",
+    "accounts.accountrequest.status": "account_request_status",
     "announcement.announcement.status": "announcement_status",
     "accounts.loginevent.role": "login_role",
     "control.centerrequest.state": "request_state",

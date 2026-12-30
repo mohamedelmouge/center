@@ -4,6 +4,7 @@ from django.urls import include, path
 from smart_center_app import serving
 
 urlpatterns = [
+    path("", include("accounts.urls")),
     path("", include("api.urls")),
     path("", include("assistant.urls")),
     path("", include("control.urls")),

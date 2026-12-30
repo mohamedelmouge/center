@@ -10,6 +10,12 @@ class Center(models.Model):
     code_start = models.PositiveIntegerField("أول كود للطلاب", default=1001)
     phone_code = models.CharField("كود الدولة للموبايل", max_length=6, default="20")
     demo_data = models.BooleanField("بيانات تجريبية محمّلة", default=False)
+    demo_password = models.CharField(
+        "كلمة مرور الحسابات التجريبية",
+        max_length=40,
+        blank=True,
+        help_text="بتتولد مع البيانات التجريبية، وبتظهر للمدير في شاشة الحسابات.",
+    )
     api_base = models.CharField(
         "عنوان السيرفر للتطبيق",
         max_length=120,

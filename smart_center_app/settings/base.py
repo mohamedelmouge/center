@@ -8,13 +8,43 @@ from .apps import INSTALLED_APPS  # noqa: F401
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-SECRET_KEY = os.environ.get("SM_SECRET_KEY", "dev-only-insecure-key-change-before-deploying")
-DEBUG = os.environ.get("SM_DEBUG", "1") == "1"
-# Who hands back the stylesheets: the program itself while he runs it on his own
-# machine (DEBUG on, or the network launcher with DEBUG off), and the front
-# server in production. See smart_center_app/serving.py.
-SERVE_STATIC_FILES = DEBUG
-ALLOWED_HOSTS = [h.strip() for h in os.environ.get("SM_ALLOWED_HOSTS", "*").split(",") if h.strip()]
+# This install's own signing key: made on the first run and kept in
+# instance_secret.key next to the program (gitignored). The repository is public,
+# so the key that used to sit here is a placeholder nobody signs with.
+from smart_center_app import instance  # noqa: E402
+
+try:
+    SECRET_KEY = instance.secret_key(BASE_DIR)
+except OSError:  # a read-only folder: a key that lasts as long as this process
+    import secrets as _secrets
+
+    SECRET_KEY = _secrets.token_urlsafe(50)
+
+# Debug pages are for local work, and they are asked for by name.
+DEBUG = os.environ.get("SM_DEBUG", "0") == "1"
+
+# The program is its own web server here, so it hands back the stylesheets even
+# with DEBUG off. See smart_center_app/serving.py.
+SERVE_STATIC_FILES = True
+
+
+def _own_addresses():
+    """This machine's own addresses, so a phone on the same wifi gets in."""
+    from smart_center_app import lan_address
+
+    return sorted(lan_address.own_addresses())
+
+
+_hosts_from_env = os.environ.get("SM_ALLOWED_HOSTS", "").strip()
+if _hosts_from_env:
+    ALLOWED_HOSTS = [h.strip() for h in _hosts_from_env.split(",") if h.strip()]
+else:
+    # Named hosts, never "*": the loopback names and this machine's own
+    # addresses. A stranger's domain pointed here is refused.
+    ALLOWED_HOSTS = ["127.0.0.1", "localhost", "[::1]", "::1"]
+    for _address in _own_addresses():
+        if _address not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_address)
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

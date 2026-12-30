@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 
 from center.access.guards import guarded
 
+from accounts.models import AccountRequest
 from assistant.forms import AssistantForm
 from center.access.guards import management_required
 from center.models.center import Center
@@ -16,6 +17,88 @@ from assistant.models.assistant import Assistant
 from student.models.student import Student
 from student.account.forms import StudentAccountForm
 from student.account.forms import StudentPasswordForm
+
+def _link_student(account_request):
+    student = (
+        Student.objects.filter(code__iexact=account_request.target.strip()).first()
+        if account_request.target.strip()
+        else None
+    )
+    if student is None:
+        return "مفيش طالب بالكود ده."
+    if student.user_id and student.user_id != account_request.user_id:
+        return "الطالب ده مربوط بحساب تاني بالفعل. افصل القديم الأول."
+    student.user = account_request.user
+    student.save(update_fields=["user"])
+    return ""
+
+
+def _link_teacher(account_request):
+    from teacher.models import Teacher
+
+    name = account_request.target.strip()
+    if not name:
+        return "الطلب مش فيه اسم المدرس."
+    teacher = Teacher.objects.filter(name__iexact=name).first()
+    if teacher is None:
+        teacher = Teacher.objects.create(name=name)
+    if teacher.user_id and teacher.user_id != account_request.user_id:
+        return "المدرس ده مربوط بحساب تاني بالفعل."
+    teacher.user = account_request.user
+    teacher.save(update_fields=["user"])
+    return ""
+
+
+def _link_assistant(account_request):
+    if Assistant.objects.filter(user=account_request.user).exists():
+        return "الحساب مساعد بالفعل."
+    Assistant.objects.create(user=account_request.user)
+    return ""
+
+
+LINKERS = {
+    AccountRequest.ROLE_STUDENT: _link_student,
+    AccountRequest.ROLE_TEACHER: _link_teacher,
+    AccountRequest.ROLE_ASSISTANT: _link_assistant,
+}
+
+
+@require_POST
+@management_required
+def request_approve(request, pk):
+    """Approve a link request: this is what opens the center's data to it."""
+    from django.utils import timezone
+
+    row = get_object_or_404(AccountRequest, pk=pk)
+    if row.status != AccountRequest.STATUS_PENDING:
+        messages.info(request, "الطلب ده اتقرر فيه خلاص.")
+        return redirect("accounts")
+    with transaction.atomic():
+        problem = LINKERS[row.role](row)
+        if problem:
+            messages.error(request, problem)
+            return redirect("accounts")
+        row.status = AccountRequest.STATUS_APPROVED
+        row.decided_at = timezone.now()
+        row.decided_by = request.user
+        row.save(update_fields=["status", "decided_at", "decided_by"])
+    messages.success(request, f"تم ربط حساب {row.user.get_username()} ك{row.get_role_display()}.")
+    return redirect("accounts")
+
+
+@require_POST
+@management_required
+def request_reject(request, pk):
+    from django.utils import timezone
+
+    row = get_object_or_404(AccountRequest, pk=pk)
+    row.status = AccountRequest.STATUS_REJECTED
+    row.decided_at = timezone.now()
+    row.decided_by = request.user
+    row.save(update_fields=["status", "decided_at", "decided_by"])
+    messages.success(request, f"تم رفض طلب {row.user.get_username()}.")
+    return redirect("accounts")
+
 
 @management_required
 def accounts_page(request):
@@ -31,15 +114,17 @@ def accounts_page(request):
             }
         )
     center = Center.get()
-    demo_password = ""
-    if center.demo_data:
-        from center.demo import DEMO_PASSWORD
-
-        demo_password = DEMO_PASSWORD
+    demo_password = center.demo_password if center.demo_data else ""
+    link_requests = list(
+        AccountRequest.objects.filter(status=AccountRequest.STATUS_PENDING)
+        .select_related("user")
+        .order_by("created_at")
+    )
     return render(
         request,
         "manager/accounts/accounts.html",
         {
+            "link_requests": link_requests,
             "rows": rows,
             "with_account": sum(1 for row in rows if row["account"]),
             "suspended": sum(1 for row in rows if row["account"] and not row["active"]),

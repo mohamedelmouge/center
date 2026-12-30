@@ -225,3 +225,35 @@ class LanAddressTests(SimpleTestCase):
         self.assertIsInstance(best, str)
         if best:
             self.assertNotIn(best, ("0.0.0.0", "127.0.0.1"))
+
+
+class DefaultSettingsTests(SimpleTestCase):
+    """The settings a plain `update_windows.bat` runs are the strict ones too.
+
+    That launcher does not name a settings module, so it gets
+    ``smart_center_app.settings`` - these checks keep that path from drifting
+    back to a published key, DEBUG on, or a wildcard host.
+    """
+
+    def setUp(self):
+        self.text = (BASE_DIR / "smart_center_app" / "settings" / "base.py").read_text(
+            encoding="utf-8"
+        )
+
+    def test_the_published_key_is_never_used(self):
+        self.assertNotIn(instance.PUBLISHED_DEV_KEY, self.text)
+        self.assertIn("instance.secret_key", self.text)
+
+    def test_debug_is_off_unless_he_asks_for_it(self):
+        self.assertIn('os.environ.get("SM_DEBUG", "0")', self.text)
+
+    def test_the_hosts_are_never_a_wildcard(self):
+        self.assertNotIn('"SM_ALLOWED_HOSTS", "*"', self.text)
+        self.assertIn("127.0.0.1", self.text)
+
+    def test_the_stylesheets_are_served_with_debug_off(self):
+        self.assertIn("SERVE_STATIC_FILES = True", self.text)
+
+    def test_the_update_launcher_runs_the_default_settings(self):
+        text = (BASE_DIR / "update_windows.bat").read_text(encoding="utf-8", errors="replace")
+        self.assertNotIn("DJANGO_SETTINGS_MODULE", text)

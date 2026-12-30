@@ -20,7 +20,15 @@ from money.models.revenue import Revenue
 from teacher.models import Teacher
 from student.models.student import Student
 
-DEMO_PASSWORD = "demo1234"
+def _demo_password():
+    """A fresh password for the demo logins, made when they are created.
+
+    Kept on the center row and shown to the manager, so it is never a fixed
+    string anybody could read out of the code.
+    """
+    import secrets
+
+    return secrets.token_urlsafe(6)
 
 
 def _weekday_ref(day):
@@ -149,6 +157,11 @@ def load_demo_data():
     Expense.objects.create(date=today.replace(day=8), title="كهرباء ومياه", amount=Decimal(610), category=Category.for_name("فواتير", Category.KIND_EXPENSE))
     Revenue.objects.create(date=today.replace(day=2), title="بيع مذكرة الرياضيات", amount=Decimal(300), category=Category.for_name("مذكرات", Category.KIND_REVENUE))
 
+    demo_password = _demo_password()
+    center = Center.get()
+    center.demo_password = demo_password
+    center.save(update_fields=["demo_password"])
+
     accounts = 0
     for student in students:
         if student.user_id:
@@ -157,7 +170,7 @@ def load_demo_data():
             continue
         user = get_user_model().objects.create_user(
             username=student.code,
-            password=DEMO_PASSWORD,
+            password=demo_password,
             first_name=student.name[:150],
         )
         student.user = user
@@ -168,5 +181,5 @@ def load_demo_data():
     return (
         f"{counts['groups']} مجموعات، {counts['students']} طالب، "
         f"{counts['attendance']} سجل حضور، {counts['payments']} دفعة، "
-        f"{accounts} حساب دخول للطلاب (كلمة المرور {DEMO_PASSWORD})"
+        f"{accounts} حساب دخول للطلاب (كلمة المرور {demo_password})"
     )

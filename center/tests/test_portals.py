@@ -14,7 +14,6 @@ from django.urls import reverse
 
 from center import services
 from center.auth.views import FAIL_LIMIT
-from center.demo import DEMO_PASSWORD
 from attendance.models.attendance import Attendance
 from center.models.center import Center
 from exam.models.exam import Exam
@@ -629,9 +628,11 @@ class DemoAccountTests(PortalBase):
         self.assertTrue(Center.get().demo_data)
         self.assertEqual(User.objects.filter(student_profile__isnull=False).count(), Student.objects.count())
         demo_student = Student.objects.order_by("code").first()
+        demo_password = Center.get().demo_password
+        self.assertTrue(demo_password)
         client = Client()
         response = client.post(
-            reverse("login"), {"username": demo_student.code, "password": DEMO_PASSWORD}
+            reverse("login"), {"username": demo_student.code, "password": demo_password}
         )
         self.assertEqual(response["Location"], reverse("student_home"))
         body = client.get(reverse("student_home")).content.decode()

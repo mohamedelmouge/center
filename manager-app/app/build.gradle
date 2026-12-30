@@ -14,6 +14,19 @@ def appVersionName = "3.0"
 // machine's own debug key, which installs only after an uninstall.
 def centerKeystore = file(System.getenv("CENTER_KEYSTORE") ?: "$rootDir/keystore/manager-app.keystore")
 
+// Its passwords are not in the repo: keystore.properties next to the key (never
+// committed), or the environment when building somewhere else.
+def keystoreProps = new Properties()
+def keystorePropsFile = file(System.getenv("CENTER_KEYSTORE_PROPERTIES") ?: "$rootDir/keystore/keystore.properties")
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def signingValue = { String name, String envName ->
+    def value = System.getenv(envName)
+    if (value) { return value }
+    return keystoreProps.getProperty(name) ?: ""
+}
+
 android {
     namespace 'eg.smartmanager.manager'
     compileSdk 34
@@ -28,11 +41,21 @@ android {
 
     signingConfigs {
         if (centerKeystore.exists()) {
+            def storePass = signingValue("storePassword", "CENTER_STORE_PASSWORD")
+            def keyPass = signingValue("keyPassword", "CENTER_KEY_PASSWORD")
+            def keyName = signingValue("keyAlias", "CENTER_KEY_ALIAS")
+            if (!storePass || !keyPass) {
+                throw new GradleException(
+                    "The signing key is in place but its password is not. " +
+                    "Put storePassword=, keyPassword= and keyAlias= in " +
+                    "manager-app/keystore/keystore.properties (never commit that file), " +
+                    "or set CENTER_STORE_PASSWORD and CENTER_KEY_PASSWORD.")
+            }
             center {
                 storeFile centerKeystore
-                storePassword System.getenv("CENTER_STORE_PASSWORD") ?: "managerapp"
-                keyAlias System.getenv("CENTER_KEY_ALIAS") ?: "managerapp"
-                keyPassword System.getenv("CENTER_KEY_PASSWORD") ?: "managerapp"
+                storePassword storePass
+                keyAlias keyName ?: "managerapp"
+                keyPassword keyPass
             }
         }
     }

@@ -1,0 +1,174 @@
+"""Accounts people make for themselves, and the link the center approves."""
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+
+from accounts.models import AccountRequest, AccountSecurity
+from center.models.center import Center
+from groupe.models.group import Group
+from groupe.models.subject import Subject
+from student.models.student import Student
+from teacher.models import Teacher
+
+User = get_user_model()
+
+
+class SelfServiceBase(TestCase):
+    def setUp(self):
+        Center.objects.create(name="سنتر النور", currency="ج.م")
+        self.subject = Subject.objects.create(name="رياضيات")
+        self.group = Group.objects.create(name="رياضيات أ", subject=self.subject)
+        self.teacher = Teacher.objects.create(name="أ. سامي", subject=self.subject)
+        self.student = Student.objects.create(name="علي", code="1001", group=self.group)
+
+    def signup(self, username="sara", password="Strong!2026", name="سارة"):
+        return self.client.post(
+            "/signup/",
+            {"username": username, "password1": password, "password2": password, "name": name},
+        )
+
+    def manager_client(self):
+        manager = User.objects.create_user(username="boss", password="Manager!2026")
+        manager.is_staff = True
+        manager.save(update_fields=["is_staff"])
+        client = self.client_class()
+        client.force_login(manager)
+        return client
+
+
+class SignupTests(SelfServiceBase):
+    def test_a_person_makes_his_own_account(self):
+        response = self.signup()
+        self.assertEqual(response.status_code, 200)
+        user = User.objects.get(username="sara")
+        self.assertTrue(user.check_password("Strong!2026"))
+        self.assertFalse(user.is_staff)
+        self.assertTrue(AccountSecurity.objects.filter(user=user).exists())
+
+    def test_the_new_account_lands_on_its_own_page(self):
+        self.signup()
+        response = self.client.get("/account/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "مش مربوط بالسنتر")
+
+    def test_a_taken_username_is_refused(self):
+        User.objects.create_user(username="sara", password="Whatever!2026")
+        self.signup()
+        self.assertEqual(User.objects.filter(username__iexact="sara").count(), 1)
+
+    def test_an_unlinked_account_reads_nothing(self):
+        self.signup()
+        for path in ("/manage/", "/manage/accounts/", "/student/", "/teacher/"):
+            self.assertIn(self.client.get(path).status_code, (302, 403), path)
+
+
+class LinkRequestTests(SelfServiceBase):
+    def setUp(self):
+        super().setUp()
+        self.signup()
+        self.account = User.objects.get(username="sara")
+
+    def test_a_student_asks_and_the_manager_approves(self):
+        self.client.post("/account/link/", {"role": "student", "target": "1001"})
+        row = AccountRequest.objects.get(user=self.account)
+        self.assertEqual(row.status, AccountRequest.STATUS_PENDING)
+
+        panel = self.manager_client()
+        self.assertContains(panel.get("/manage/accounts/"), "sara")
+        panel.post("/manage/requests/%d/approve/" % row.pk)
+
+        row.refresh_from_db()
+        self.student.refresh_from_db()
+        self.assertEqual(row.status, AccountRequest.STATUS_APPROVED)
+        self.assertEqual(self.student.user_id, self.account.pk)
+        self.assertEqual(self.client.get("/student/").status_code, 200)
+        self.assertEqual(self.client.get("/manage/").status_code, 403)
+
+    def test_a_wrong_student_code_is_not_approved(self):
+        self.client.post("/account/link/", {"role": "student", "target": "9999"})
+        row = AccountRequest.objects.get(user=self.account)
+        self.manager_client().post("/manage/requests/%d/approve/" % row.pk)
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccountRequest.STATUS_PENDING)
+
+    def test_a_teacher_gets_his_page_and_only_his_classes(self):
+        other_subject = Subject.objects.create(name="فيزياء")
+        other_group = Group.objects.create(name="فيزياء أ", subject=other_subject)
+        other_teacher = Teacher.objects.create(name="أ. منى", subject=other_subject)
+        other_group.teacher = other_teacher
+        other_group.save(update_fields=["teacher"])
+        self.group.teacher = self.teacher
+        self.group.save(update_fields=["teacher"])
+
+        self.client.post("/account/link/", {"role": "teacher", "target": "أ. سامي"})
+        row = AccountRequest.objects.get(user=self.account)
+        self.manager_client().post("/manage/requests/%d/approve/" % row.pk)
+
+        self.teacher.refresh_from_db()
+        self.assertEqual(self.teacher.user_id, self.account.pk)
+        self.assertEqual(self.client.get("/teacher/").status_code, 200)
+
+    def test_a_rejected_request_leaves_the_account_unlinked(self):
+        self.client.post("/account/link/", {"role": "student", "target": "1001"})
+        row = AccountRequest.objects.get(user=self.account)
+        self.manager_client().post("/manage/requests/%d/reject/" % row.pk)
+        row.refresh_from_db()
+        self.student.refresh_from_db()
+        self.assertEqual(row.status, AccountRequest.STATUS_REJECTED)
+        self.assertIsNone(self.student.user_id)
+        self.assertEqual(self.client.get("/student/").status_code, 403)
+
+    def test_only_a_manager_can_decide(self):
+        self.client.post("/account/link/", {"role": "student", "target": "1001"})
+        row = AccountRequest.objects.get(user=self.account)
+        response = self.client.post("/manage/requests/%d/approve/" % row.pk)
+        self.assertEqual(response.status_code, 403)
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccountRequest.STATUS_PENDING)
+
+
+class PasswordTests(SelfServiceBase):
+    def setUp(self):
+        super().setUp()
+        self.signup()
+        self.account = User.objects.get(username="sara")
+
+    def test_the_holder_changes_his_own_password(self):
+        self.client.post(
+            "/account/password/",
+            {"current": "Strong!2026", "password1": "Another!2026", "password2": "Another!2026"},
+        )
+        self.account.refresh_from_db()
+        self.assertTrue(self.account.check_password("Another!2026"))
+
+    def test_the_wrong_current_password_changes_nothing(self):
+        self.client.post(
+            "/account/password/",
+            {"current": "nope", "password1": "Another!2026", "password2": "Another!2026"},
+        )
+        self.account.refresh_from_db()
+        self.assertTrue(self.account.check_password("Strong!2026"))
+
+    def test_the_recovery_code_resets_a_forgotten_password(self):
+        from django.contrib.auth.hashers import make_password
+
+        row = AccountSecurity.objects.get(user=self.account)
+        row.recovery_hash = make_password("AAAA-BBBB")
+        row.save(update_fields=["recovery_hash"])
+        self.client.logout()
+        response = self.client.post(
+            "/account/reset/",
+            {
+                "username": "sara",
+                "code": "AAAA-BBBB",
+                "password1": "Reset!2026",
+                "password2": "Reset!2026",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.account.refresh_from_db()
+        self.assertTrue(self.account.check_password("Reset!2026"))
+
+    def test_a_new_recovery_code_needs_the_current_password(self):
+        before = AccountSecurity.objects.get(user=self.account).recovery_hash
+        self.client.post("/account/new-code/", {"current": "nope"})
+        self.assertEqual(AccountSecurity.objects.get(user=self.account).recovery_hash, before)

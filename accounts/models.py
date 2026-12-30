@@ -97,3 +97,84 @@ class PasswordState(models.Model):
 
     def __str__(self):
         return f"{self.user} — {'لازم يتغير' if self.must_change else 'تمام'}"
+
+
+class AccountRequest(models.Model):
+    """A person asking this center to link the account he made for himself.
+
+    The account exists on its own before this row: it is the center's approval
+    that opens its data. Until then the account reads nothing.
+    """
+
+    ROLE_STUDENT = "student"
+    ROLE_TEACHER = "teacher"
+    ROLE_ASSISTANT = "assistant"
+    ROLE_CHOICES = [
+        (ROLE_STUDENT, "طالب"),
+        (ROLE_TEACHER, "مدرس"),
+        (ROLE_ASSISTANT, "مساعد على الاستقبال"),
+    ]
+
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_REJECTED = "rejected"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "مستني موافقة"),
+        (STATUS_APPROVED, "تمت الموافقة"),
+        (STATUS_REJECTED, "مرفوض"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="الحساب",
+        on_delete=models.CASCADE,
+        related_name="account_requests",
+    )
+    role = models.CharField("عايز يكون", max_length=20, choices=ROLE_CHOICES)
+    target = models.CharField("كود الطالب أو اسمه في السنتر", max_length=120, blank=True)
+    note = models.CharField("ملاحظة", max_length=200, blank=True)
+    status = models.CharField(
+        "الحالة", max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True
+    )
+    created_at = models.DateTimeField("الوقت", auto_now_add=True, db_index=True)
+    decided_at = models.DateTimeField("وقت القرار", null=True, blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="قررها",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="account_requests_decided",
+    )
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+        verbose_name = "طلب ربط حساب"
+        verbose_name_plural = "طلبات ربط الحسابات"
+
+    def __str__(self):
+        return f"{self.user} — {self.get_role_display()}"
+
+
+class AccountSecurity(models.Model):
+    """The recovery code an account keeps, stored hashed.
+
+    It is the only way back into an account whose password is forgotten, and it
+    needs no manager and no email.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        verbose_name="الحساب",
+        on_delete=models.CASCADE,
+        related_name="account_security",
+    )
+    recovery_hash = models.CharField("كود الاسترجاع (مشفّر)", max_length=128, blank=True)
+    created_at = models.DateTimeField("الوقت", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "كود استرجاع"
+        verbose_name_plural = "أكواد الاسترجاع"
+
+    def __str__(self):
+        return f"كود {self.user}"

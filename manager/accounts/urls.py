@@ -13,11 +13,15 @@ from manager.accounts.views import (
     logout_everywhere,
     account_reset,
     my_password,
+    request_approve,
+    request_reject,
 )
 
 
 urlpatterns = [
     path("manage/accounts/", management_required(accounts_page), name="accounts"),
+    path("manage/requests/<int:pk>/approve/", request_approve, name="request_approve"),
+    path("manage/requests/<int:pk>/reject/", request_reject, name="request_reject"),
     path("manage/accounts/assistant/", management_required(assistant_create), name="assistant_create"),
     path("manage/accounts/assistant/toggle/", management_required(assistant_toggle), name="assistant_toggle"),
     path("manage/accounts/create/", management_required(account_create), name="account_create"),

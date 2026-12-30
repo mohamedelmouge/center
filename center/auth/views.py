@@ -46,7 +46,10 @@ def _landing_for(role):
         return "dashboard"
     if role == ROLE_TEACHER:
         return "teacher_home"
-    return "student_home"
+    if role == ROLE_STUDENT:
+        return "student_home"
+    # signed in but not linked to this center yet: its own page, and nothing else
+    return "self_account"
 
 
 def _any_manager_exists():
@@ -89,20 +92,17 @@ def login_view(request):
                 error = "الحساب موقوف. كلّم إدارة السنتر."
             else:
                 role = role_of(user)
-                if role is None:
-                    error = NO_ROLE_MESSAGE
-                else:
-                    cache.delete(key)
-                    account_services.record_ok(username, user, request)
-                    login(request, user)
-                    target = _safe_next(request)
-                    if target and (
-                        (role == ROLE_MANAGER and target.startswith("/manage/"))
-                        or (role == ROLE_STUDENT and target.startswith("/student/"))
-                        or (role == ROLE_TEACHER and target.startswith("/teacher/"))
-                    ):
-                        return redirect(target)
-                    return redirect(_landing_for(role))
+                cache.delete(key)
+                account_services.record_ok(username, user, request)
+                login(request, user)
+                target = _safe_next(request)
+                if role is not None and target and (
+                    (role == ROLE_MANAGER and target.startswith("/manage/"))
+                    or (role == ROLE_STUDENT and target.startswith("/student/"))
+                    or (role == ROLE_TEACHER and target.startswith("/teacher/"))
+                ):
+                    return redirect(target)
+                return redirect(_landing_for(role))
         else:
             error = "اكتب اسم المستخدم وكلمة المرور."
     return render(

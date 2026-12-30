@@ -105,7 +105,7 @@ printf '%s' "$REPORTS" | jq -c '{month: .month.label, revenue: .revenue.total.la
 
 say "a student token cannot use the management API"
 SLOGIN=$(curl -s -X POST $BASE/api/login/ -H 'Content-Type: application/json' \
-  -d '{"code":"1001","password":"demo1234"}')
+  -d "{\"code\":\"1001\",\"password\":\"${DEMO_PASSWORD:?set DEMO_PASSWORD to the demo student password shown on the accounts screen}\"}")
 STOKEN=$(printf '%s' "$SLOGIN" | jq -r .token)
 check "student signed in to their own app" "$([ ${#STOKEN} -gt 20 ] && echo yes || echo no)" "yes"
 SCODE=$(curl -s -o /dev/null -w '%{http_code}' $BASE/api/manage/home/ -H "Authorization: Bearer $STOKEN")
