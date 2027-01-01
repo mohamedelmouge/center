@@ -28,7 +28,9 @@ def attendance_scan_bulk(request):
     codes = body.get("codes")
     if not isinstance(codes, list) or not codes:
         return _error("ابعت قائمة أكواد.", 400, "empty")
-    answer = services.scan_many([str(code) for code in codes])
+    assistant = _assistant(request)
+    allowed = assistant.group_ids() if assistant is not None else None
+    answer = services.scan_many([str(code) for code in codes], allowed_group_ids=allowed)
     rows = [
         {
             "code": row["code"],

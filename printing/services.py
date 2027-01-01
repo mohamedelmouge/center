@@ -36,7 +36,7 @@ def print_document(document, title, document_type="", printer=None):
 
     # keep the page with the job: if the printer is not reachable from here, a
     # device on the center's network can still send it
-    job.document.save("%s.pdf" % (title[:40] or "print"), ContentFile(document), save=False)
+    job.document.save("%s/%s.pdf" % (_folder(), title[:40] or "print"), ContentFile(document), save=False)
     try:
         ipp.send(target, title, document)
     except ipp.PrintError as problem:
@@ -65,6 +65,13 @@ def test_print(printer):
     return print_document(pdf.test_page(), "ورقة تجربة", document_type="", printer=printer)
 
 
+def _folder():
+    """One folder per center, so a shared media folder does not mix them."""
+    from control import current
+
+    return current.get_alias() or "local"
+
+
 def recent(limit=20):
     return PrintJob.objects.all()[:limit]
 
@@ -85,7 +92,7 @@ def queue_document(document, title, document_type="", requested_by=""):
         status=PrintJob.QUEUED,
         requested_by=requested_by,
     )
-    job.document.save("%s.pdf" % (title[:40] or "print"), ContentFile(document), save=False)
+    job.document.save("%s/%s.pdf" % (_folder(), title[:40] or "print"), ContentFile(document), save=False)
     job.save()
     return job
 

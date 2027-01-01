@@ -34,6 +34,14 @@ def _save_paper(request, exam):
     action = (request.POST.get("action") or "add").strip()
     if action == "add":
         question = get_object_or_404(Question, pk=request.POST.get("question"))
+        # The screen only offers this group's questions and the active general
+        # ones; a POST has to hold to the same rule.
+        if not question.active:
+            messages.error(request, "السؤال ده مش مفعّل.")
+            return redirect("exam_builder", pk=exam.pk)
+        if exam.group_id and question.group_id and question.group_id != exam.group_id:
+            messages.error(request, "السؤال ده لمجموعة تانية.")
+            return redirect("exam_builder", pk=exam.pk)
         points = _points(request.POST.get("points"), question.points)
         order = (exam.paper.count() or 0) + 1
         PaperQuestion.objects.get_or_create(

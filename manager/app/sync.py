@@ -9,6 +9,7 @@ from assistant.app.payload import _touch_device
 from center import services
 from groupe.models.group import Group
 from center.models.notice import Notice
+from manager.app.base import _assistant
 from manager.app.base import _body
 from manager.app.base import _invalid
 from manager.app.base import _scoped_group_ids
@@ -47,7 +48,11 @@ def sync_marks(request):
         return _invalid("لازم تبعت قايمة تسجيلات.")
     if len(marks) > 500:
         return _invalid("عدد التسجيلات كبير. ابعتهم على دفعات.")
-    results = services.sync_marks(marks, device=str(body.get("device") or ""))
+    assistant = _assistant(request)
+    allowed = assistant.group_ids() if assistant is not None else None
+    results = services.sync_marks(
+        marks, device=str(body.get("device") or ""), allowed_group_ids=allowed
+    )
     synced = sum(1 for row in results if row["outcome"] == "synced")
     duplicated = sum(1 for row in results if row["outcome"] == "duplicate")
     rejected = [row for row in results if row["outcome"] == "rejected"]

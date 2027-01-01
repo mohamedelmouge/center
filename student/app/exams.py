@@ -34,16 +34,25 @@ def _body(request):
     return data if isinstance(data, dict) else None
 
 
+def _group_ids_of(student):
+    """Every class this student sits in: his main one plus his enrollments."""
+    from student.models.enrollment import Enrollment
+
+    ids = set(Enrollment.objects.filter(student=student, active=True).values_list("group_id", flat=True))
+    if student.group_id:
+        ids.add(student.group_id)
+    return ids
+
+
 def _exams_for(student):
     """The online exams this student may sit: his class, open or not yet closed."""
     from django.utils import timezone
 
     now = timezone.now()
     rows = Exam.objects.filter(mode=ONLINE, paper__isnull=False).distinct()
-    if student.group_id:
-        rows = rows.filter(group_id=student.group_id)
-    else:
-        rows = rows.filter(pk__in=[])
+    # every subject he sits in, not only his main one
+    group_ids = set(_group_ids_of(student))
+    rows = rows.filter(group_id__in=group_ids) if group_ids else rows.filter(pk__in=[])
     attempts = {row.exam_id: row for row in Attempt.objects.filter(student=student)}
     out = []
     for exam in rows.order_by("opens_at", "date", "id"):
@@ -76,7 +85,7 @@ def exams(request):
 def exam_start(request, pk):
     student = request.api_student
     exam = get_object_or_404(Exam, pk=pk)
-    if exam.group_id and exam.group_id != student.group_id:
+    if exam.group_id and exam.group_id not in _group_ids_of(student):
         return _error("الامتحان ده مش لمجموعتك.", 403, "not_your_group")
     try:
         attempt = start_attempt(exam, student)

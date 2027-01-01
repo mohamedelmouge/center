@@ -22,6 +22,17 @@ class Payment(models.Model):
     amount = models.DecimalField("المبلغ", max_digits=10, decimal_places=2, default=Decimal("0"))
     kind = models.PositiveSmallIntegerField("النوع", choices=KIND_CHOICES, default=KIND_MONTH, db_index=True)
     note = models.CharField("ملاحظة", max_length=200, blank=True)
+    # The month this money paid for. It is what makes collecting the same month
+    # twice correct the row instead of adding a second one, and what lets
+    # deleting the payment take the month back off "paid".
+    subscription = models.ForeignKey(
+        "payment.Subscription",
+        verbose_name="الاشتراك",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="payments",
+    )
 
     class Meta:
         ordering = ("-date", "-id")

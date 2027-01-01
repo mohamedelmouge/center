@@ -17,9 +17,9 @@ def center_context(request):
         center = None
     role = role_of(getattr(request, "user", None))
     if role == ROLE_STUDENT:
-        items = _mark_active(student_nav_items(), getattr(request, "path", ""))
+        items = _mark_active(student_nav_items(request), getattr(request, "path", ""))
     elif role == ROLE_MANAGER:
-        items = _mark_active(manager_nav_items(), getattr(request, "path", ""))
+        items = _mark_active(manager_nav_items(request), getattr(request, "path", ""))
     else:
         items = []
     profile = student_profile(getattr(request, "user", None))

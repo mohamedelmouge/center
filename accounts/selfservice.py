@@ -286,8 +286,17 @@ def account_change_password(request):
 
 
 def _reset_key(request, username):
+    """One counter per center, per address, per username.
+
+    Usernames are only unique inside a center, so a counter without the center
+    would let eight wrong codes typed in one center lock a same-named account
+    in another.
+    """
+    from control import current
+
     ip = request.META.get("REMOTE_ADDR", "")
-    return f"reset-fail:{ip}:{(username or '').strip().lower()}"
+    center = current.get_alias() or "local"
+    return f"reset-fail:{center}:{ip}:{(username or '').strip().lower()}"
 
 
 def _too_many_resets(key):

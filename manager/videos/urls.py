@@ -10,6 +10,6 @@ urlpatterns = [
     path("manage/videos/add/", management_required(video_add), name="video_add"),
     path("manage/videos/<int:pk>/toggle/", management_required(video_toggle), name="video_toggle"),
     path("manage/videos/<int:pk>/delete/", management_required(video_delete), name="video_delete"),
-    path("manage/videos/upload/", views.video_upload, name="video_upload"),
-    path("manage/videos/<int:pk>/youtube/", views.video_to_youtube, name="video_to_youtube"),
+    path("manage/videos/upload/", management_required(views.video_upload), name="video_upload"),
+    path("manage/videos/<int:pk>/youtube/", management_required(views.video_to_youtube), name="video_to_youtube"),
 ]

@@ -13,6 +13,7 @@ from payment.models.payment import Payment
 from student.models.student import Student
 from manager.app.base import MAX_LIST
 from manager.app.base import MONTH_RE
+from manager.app.base import _assistant
 from manager.app.base import _body
 from manager.app.base import _group_in_scope
 from manager.app.base import _invalid
@@ -87,11 +88,25 @@ def payment_collect(request):
         group = Group.objects.filter(pk=raw_group).first()
         if group is None:
             return _invalid("المادة مش موجودة")
+        # the subject has to be one this account may work on, and one the
+        # student actually sits in
+        if not _group_in_scope(request, group):
+            return _error("المادة دي مش من فصول الحساب ده.", 403, "assistant_scope")
+        from groupe.services import is_enrolled
 
-    try:
-        amount = _parse_money(body, "amount", "المبلغ", services.fee_for(student, group))
-    except ValueError as exc:
-        return _invalid(str(exc))
+        if not is_enrolled(student, group):
+            return _invalid("الطالب مش متسجل في المادة دي.")
+
+    assistant = _assistant(request)
+    if assistant is not None:
+        # The counter takes the subject's own price. The amount is not his to
+        # choose: a typed figure could mark a month paid for one pound.
+        amount = services.fee_for(student, group)
+    else:
+        try:
+            amount = _parse_money(body, "amount", "المبلغ", services.fee_for(student, group))
+        except ValueError as exc:
+            return _invalid(str(exc))
 
     _subscription, payment = services.collect_month(student, key=key, amount=amount, group=group)
     return _json(
@@ -100,7 +115,8 @@ def payment_collect(request):
             "message": (
                 f"تم تحصيل اشتراك {services.month_label(key)}"
                 + (f" — {group.name}" if group is not None else "")
-                + f" من {student.name}: {services.format_money(payment.amount)}"
+                + f" من {student.name}"
+                + ("" if assistant is not None else f": {services.format_money(payment.amount)}")
             ),
             "payment": _payment_row(payment),
             "student": _student_row(student),

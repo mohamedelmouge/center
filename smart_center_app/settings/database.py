@@ -18,6 +18,12 @@ DATABASES = {
             # transaction that starts by reading and then writes has to upgrade,
             # and SQLite refuses that upgrade at once rather than waiting - which
             # is the "database is locked" a class sitting at the same time hits.
+            #
+            # This is also what keeps two decisions on the same row apart: SQLite
+            # ignores select_for_update (its has_select_for_update is False), so
+            # the read-then-write in manager/accounts/views.py is serialised by
+            # this mode and busy_timeout, not by the lock hint. Do not drop
+            # IMMEDIATE without giving that code another way to serialise.
             "transaction_mode": "IMMEDIATE",
             "init_command": (
                 "PRAGMA journal_mode=WAL;"

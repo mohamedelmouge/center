@@ -77,11 +77,20 @@ class Question(models.Model):
         if not right:
             return False
         if self.kind == TRUE_FALSE:
-            return _as_bool(mine) == _as_bool(right)
+            given_value = _as_bool(mine)
+            # An empty or unrecognised answer is not "false": it is no answer at
+            # all, and must never score against a key that says false.
+            return given_value is not None and given_value == _as_bool(right)
         if self.kind == MCQ:
             return mine == right
         return mine.casefold() == right.casefold()
 
 
 def _as_bool(value):
-    return str(value).strip().casefold() in ("true", "1", "صح", "نعم", "yes", "t")
+    """True, False, or None when the text is not an answer at all."""
+    text = str(value or "").strip().casefold()
+    if text in ("true", "1", "صح", "نعم", "yes", "t"):
+        return True
+    if text in ("false", "0", "خطأ", "غلط", "لا", "no", "f"):
+        return False
+    return None

@@ -63,7 +63,18 @@ def payment_collect(request):
 @require_POST
 @guarded
 def payment_delete(request, pk):
-    payment = get_object_or_404(Payment, pk=pk)
-    payment.delete()
-    messages.success(request, "تم حذف الدفعة")
+    from django.db import transaction
+
+    from payment import services as payment_services
+
+    payment = get_object_or_404(Payment.objects.select_related("subscription", "student"), pk=pk)
+    student = payment.student
+    subscription = payment.subscription
+    with transaction.atomic():
+        payment.delete()
+        # The money is gone, so the month it paid for cannot stay "paid".
+        if subscription is not None:
+            subscription.delete()
+        payment_services.recompute_paid_through(student)
+    messages.success(request, "تم حذف الدفعة، والشهر رجع غير مدفوع")
     return redirect("payments")

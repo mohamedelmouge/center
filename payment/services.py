@@ -30,6 +30,9 @@ def sessions_per_month(student, group=None):
 
 
 def remaining_sessions(student, key=None, group=None):
+    # The allowance is the subject's, so the count has to be the subject's too:
+    # a student in two subjects used to lose the other subject's lessons here.
+    group = group if group is not None else student.group
     per = sessions_per_month(student, group)
     return max(0, per - attended_this_month(student, key, group))
 
@@ -193,17 +196,49 @@ def collect_month(student, key=None, amount=None, when=None, group=None):
         subscription.paid_on = when
         subscription.save(update_fields=["amount", "paid_on"])
     subject = f" — {group.name}" if group is not None else ""
-    payment = Payment.objects.create(
-        student=student,
-        date=when,
-        amount=amount or ZERO,
-        kind=Payment.KIND_MONTH,
-        note=f"اشتراك شهر {month_label(key)}{subject}",
-    )
+    note = f"اشتراك شهر {month_label(key)}{subject}"
+    # One payment per collected month: collecting the same month again corrects
+    # the row (a mistyped amount, a second tap, a retry from the phone) instead
+    # of adding a second payment that would double the day's revenue.
+    payment = Payment.objects.filter(subscription=subscription).first()
+    if payment is None:
+        # a month collected before payments were linked to their subscription
+        payment = Payment.objects.filter(
+            subscription__isnull=True,
+            student=student,
+            kind=Payment.KIND_MONTH,
+            note=note,
+        ).first()
+    if payment is None:
+        payment = Payment.objects.create(
+            student=student,
+            date=when,
+            amount=amount or ZERO,
+            kind=Payment.KIND_MONTH,
+            note=note,
+            subscription=subscription,
+        )
+    else:
+        payment.student = student
+        payment.date = when
+        payment.amount = amount or ZERO
+        payment.note = note
+        payment.subscription = subscription
+        payment.save(update_fields=["student", "date", "amount", "note", "subscription"])
     if not student.paid_through or student.paid_through < key:
         student.paid_through = key
         student.save(update_fields=["paid_through"])
     return subscription, payment
+
+
+def recompute_paid_through(student):
+    """Set ``paid_through`` from the subscriptions that are still there."""
+    last = (
+        Subscription.objects.filter(student=student).order_by("-month").values_list("month", flat=True).first()
+    )
+    student.paid_through = last or ""
+    student.save(update_fields=["paid_through"])
+    return student.paid_through
 
 
 def student_paid_total(student):

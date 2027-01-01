@@ -61,10 +61,19 @@ class Exam(models.Model):
         return True
 
     def deadline_from(self, started_at):
-        """When a sitting that began at `started_at` must be handed in."""
+        """When a sitting that began at `started_at` must be handed in.
+
+        A duration of zero means what the form says it means: no clock. The
+        sitting then ends when the manager closes the exam, and a sitting with
+        neither a duration nor a closing time gets a horizon far enough away
+        that the countdown on the phone never reaches it - the row still holds
+        a real datetime, so nothing downstream has to know about "no deadline".
+        """
         from datetime import timedelta
 
-        deadline = started_at + timedelta(minutes=self.duration_minutes or 0)
+        if not self.duration_minutes:
+            return self.closes_at or (started_at + timedelta(days=365 * 10))
+        deadline = started_at + timedelta(minutes=self.duration_minutes)
         if self.closes_at and self.closes_at < deadline:
             return self.closes_at
         return deadline

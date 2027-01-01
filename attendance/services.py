@@ -8,6 +8,7 @@ from attendance.models.attendance import Attendance
 from attendance.models.syncmark import SyncMark
 from groupe.models.group import Group
 from student.models.student import Student
+from center.services.codes import card_lookup
 from center.services.codes import resolve_card
 from center.services.codes import split_card
 from center.services.dates import now_time
@@ -85,10 +86,11 @@ BULK_STATUS_LABELS = {
     "no_group": "مش متسجل في أي مادة",
     "empty": "كود فاضي",
     "error": "حصلت مشكلة",
+    "out_of_scope": "مش من فصول الحساب ده",
 }
 
 
-def scan_many(raw_codes, day=None, slot=1):
+def scan_many(raw_codes, day=None, slot=1, allowed_group_ids=None):
     """Record a whole queue of scanned cards in one pass.
 
     The manager scans the cards of a group one after the other; each code gets
@@ -108,6 +110,18 @@ def scan_many(raw_codes, day=None, slot=1):
             results.append({"code": code, "status": "already", "label": BULK_STATUS_LABELS["already"]})
             continue
         seen.add(key)
+        if allowed_group_ids is not None:
+            peek = card_lookup(code)
+            group = peek.get("group")
+            if group is not None and group.pk not in allowed_group_ids:
+                results.append(
+                    {
+                        "code": code,
+                        "status": "out_of_scope",
+                        "label": BULK_STATUS_LABELS["out_of_scope"],
+                    }
+                )
+                continue
         answer = scan_student(code, day=day, slot=slot)
         row = {"code": code, "status": answer.get("status"), "label": BULK_STATUS_LABELS.get(answer.get("status"), "")}
         student = answer.get("student")
@@ -140,7 +154,7 @@ def _reject(client_id, reason, **extra):
     return result
 
 
-def sync_marks(items, device=""):
+def sync_marks(items, device="", allowed_group_ids=None):
     """Record attendance marks a phone made while it had no server.
 
     One result per item, always with an outcome of synced, duplicate or rejected.
@@ -154,11 +168,11 @@ def sync_marks(items, device=""):
         if not isinstance(item, dict):
             results.append(_reject("", "bad_item"))
             continue
-        results.append(_sync_one(item, device))
+        results.append(_sync_one(item, device, allowed_group_ids))
     return results
 
 
-def _sync_one(item, device=""):
+def _sync_one(item, device="", allowed_group_ids=None):
     client_id = str(item.get("client_id") or "").strip()[:64]
     if not client_id:
         return _reject("", "missing_client_id")
@@ -192,6 +206,9 @@ def _sync_one(item, device=""):
         group = student.group
         if group is None:
             return _reject(client_id, "no_group", student=student.name)
+
+    if allowed_group_ids is not None and group.pk not in allowed_group_ids:
+        return _reject(client_id, "out_of_scope", student=student.name, group=group.name)
 
     try:
         day = date.fromisoformat(str(item.get("date") or "")[:10])
