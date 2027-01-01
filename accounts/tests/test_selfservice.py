@@ -182,7 +182,7 @@ class RealRecoveryFlowTests(SelfServiceBase):
 
         response = self.signup()
         page = response.content.decode()
-        match = re.search(r"([0-9A-F]{4}-[0-9A-F]{4})", page)
+        match = re.search(r"([0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4})", page)
         self.assertIsNotNone(match, page[:400])
         shown = match.group(1)
         self.assertIn("-", shown)
@@ -275,3 +275,90 @@ class DecisionTests(SelfServiceBase):
         row.refresh_from_db()
         self.assertEqual(row.status, AccountRequest.STATUS_PENDING)
         self.assertFalse(Teacher.objects.filter(name="أ. مش موجود").exists())
+
+
+class RecoveryCodeStrengthTests(SelfServiceBase):
+    """A code has to be long enough that guessing it is pointless, and the form
+    has to stop answering long before a guess could land."""
+
+    def test_the_code_is_long_and_readable(self):
+        import re
+
+        page = self.signup().content.decode()
+        shown = re.search(r"\b([0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4})\b", page)
+        self.assertIsNotNone(shown, page[:400])
+        code = shown.group(1)
+        self.assertEqual(len(code.replace("-", "")), 12)
+        # no look-alike characters: nothing a person could misread as 0, O, 1 or I
+        for bad in ("0", "O", "1", "I"):
+            self.assertNotIn(bad, code)
+
+    def test_a_wrong_code_is_refused(self):
+        self.signup()
+        self.client.logout()
+        self.client.post(
+            "/account/reset/",
+            {"username": "sara", "code": "AAAA-BBBB-CCCC", "password1": "Reset!2026", "password2": "Reset!2026"},
+        )
+        account = User.objects.get(username="sara")
+        self.assertTrue(account.check_password("Strong!2026"))
+
+    def test_the_reset_form_stops_answering_after_too_many_wrong_codes(self):
+        from django.contrib.auth.hashers import make_password
+        from django.core.cache import cache
+        from center.auth.limits import FAIL_LIMIT
+
+        cache.clear()
+        self.signup()
+        row = AccountSecurity.objects.get(user__username="sara")
+        row.recovery_hash = make_password("RIGHTCODE234")
+        row.save(update_fields=["recovery_hash"])
+        self.client.logout()
+
+        for _ in range(FAIL_LIMIT):
+            self.client.post(
+                "/account/reset/",
+                {"username": "sara", "code": "WRONG2345678", "password1": "Reset!2026", "password2": "Reset!2026"},
+            )
+        # even the right code is refused now, until the window passes
+        response = self.client.post(
+            "/account/reset/",
+            {"username": "sara", "code": "RIGHTCODE234", "password1": "Reset!2026", "password2": "Reset!2026"},
+        )
+        self.assertContains(response, "محاولات كتير")
+        account = User.objects.get(username="sara")
+        self.assertTrue(account.check_password("Strong!2026"))
+
+
+class LockedDecisionTests(SelfServiceBase):
+    def setUp(self):
+        super().setUp()
+        self.signup()
+        self.account = User.objects.get(username="sara")
+        self.client.post("/account/link/", {"role": "student", "target": "1001"})
+        self.row = AccountRequest.objects.get(user=self.account)
+
+    def test_the_decision_reads_the_row_under_a_lock(self):
+        from unittest import mock
+
+        from accounts.models import AccountRequest as Model
+
+        real = Model.objects.select_for_update
+        calls = []
+
+        def spy(*args, **kwargs):
+            calls.append(True)
+            return real(*args, **kwargs)
+
+        panel = self.manager_client()
+        with mock.patch.object(Model.objects, "select_for_update", side_effect=spy):
+            panel.post("/manage/requests/%d/approve/" % self.row.pk)
+        self.assertTrue(calls, "the request row is not read with select_for_update")
+
+    def test_two_approvals_link_the_student_once(self):
+        panel = self.manager_client()
+        panel.post("/manage/requests/%d/approve/" % self.row.pk)
+        panel.post("/manage/requests/%d/approve/" % self.row.pk)
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.user_id, self.account.pk)
+        self.assertEqual(AccountRequest.objects.filter(user=self.account).count(), 1)

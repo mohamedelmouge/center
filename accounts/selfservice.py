@@ -17,6 +17,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth import login
 from django.contrib.auth.hashers import check_password
 from django.contrib.auth.hashers import make_password
+from django.core.cache import cache
 from django.db import transaction
 from django.shortcuts import redirect
 from django.shortcuts import render
@@ -31,6 +32,8 @@ from center.access.roles import ROLE_PARENT
 from center.access.roles import ROLE_STUDENT
 from center.access.roles import ROLE_TEACHER
 from center.access.roles import role_of
+from center.auth.limits import FAIL_LIMIT
+from center.auth.limits import FAIL_WINDOW
 from center.models.center import Center
 
 
@@ -149,6 +152,12 @@ class LinkForm(forms.Form):
     note = forms.CharField(label="ملاحظة (اختياري)", max_length=200, required=False)
 
 
+# The alphabet a recovery code is drawn from: no 0/O and no 1/I, so a person
+# reading it off a screen cannot mix them up.
+CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+CODE_LENGTH = 12  # 12 characters of this alphabet is about 60 bits
+
+
 def _normalise_code(value):
     """The code as it is compared: no dash, no spaces, upper case.
 
@@ -160,11 +169,12 @@ def _normalise_code(value):
 
 def _store_recovery(user):
     """Give the account a fresh recovery code and return it in clear, once."""
-    code = secrets.token_hex(4).upper()
+    code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
     row, _created = AccountSecurity.objects.get_or_create(user=user)
     row.recovery_hash = make_password(_normalise_code(code))
     row.save(update_fields=["recovery_hash"])
-    return f"{code[:4]}-{code[4:]}"
+    # three groups of four: easy to read out, easy to type
+    return "-".join(code[index:index + 4] for index in range(0, CODE_LENGTH, 4))
 
 
 def _recovery_matches(user, code):
@@ -275,20 +285,52 @@ def account_change_password(request):
     )
 
 
+def _reset_key(request, username):
+    ip = request.META.get("REMOTE_ADDR", "")
+    return f"reset-fail:{ip}:{(username or '').strip().lower()}"
+
+
+def _too_many_resets(key):
+    return cache.get(key, 0) >= FAIL_LIMIT
+
+
+def _record_reset_failure(key):
+    try:
+        cache.add(key, 0, FAIL_WINDOW)
+        cache.incr(key)
+    except ValueError:  # expired between add and incr
+        cache.set(key, 1, FAIL_WINDOW)
+
+
 def account_reset(request):
-    """A forgotten password, with the account's own recovery code."""
+    """A forgotten password, with the account's own recovery code.
+
+    A code is a secret like a password, so a wrong one counts: after
+    ``FAIL_LIMIT`` tries from the same address the form stops answering for
+    ``FAIL_WINDOW``, which is what makes guessing a code pointless.
+    """
     if request.user.is_authenticated:
         return redirect("self_account")
     form = RecoverForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
+        key = _reset_key(request, form.cleaned_data.get("username"))
+        if _too_many_resets(key):
+            messages.error(request, "محاولات كتير. استنى ربع ساعة وجرب تاني.")
+            return render(
+                request,
+                "accounts/account_reset.html",
+                {"form": RecoverForm(), "center": Center.get()},
+            )
         user = (
             get_user_model()
             .objects.filter(username__iexact=(form.cleaned_data.get("username") or "").strip())
             .first()
         )
         if user is None or not _recovery_matches(user, form.cleaned_data.get("code")):
+            _record_reset_failure(key)
             messages.error(request, "اسم المستخدم أو كود الاسترجاع غلط.")
         else:
+            cache.delete(key)
             user.set_password(form.cleaned_data["password1"])
             user.save(update_fields=["password"])
             code = _store_recovery(user)  # a new code each time

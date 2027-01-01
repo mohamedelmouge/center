@@ -71,11 +71,14 @@ def request_approve(request, pk):
     """Approve a link request: this is what opens the center's data to it."""
     from django.utils import timezone
 
-    row = get_object_or_404(AccountRequest, pk=pk)
-    if row.status != AccountRequest.STATUS_PENDING:
-        messages.info(request, "الطلب ده اتقرر فيه خلاص.")
-        return redirect("accounts")
+    # The row is read and written inside one transaction and held with a row
+    # lock, so two decisions arriving together cannot both act on it: the second
+    # one waits, then sees the status the first one wrote.
     with transaction.atomic():
+        row = get_object_or_404(AccountRequest.objects.select_for_update(), pk=pk)
+        if row.status != AccountRequest.STATUS_PENDING:
+            messages.info(request, "الطلب ده اتقرر فيه خلاص.")
+            return redirect("accounts")
         problem = LINKERS[row.role](row)
         if problem:
             messages.error(request, problem)
@@ -93,14 +96,15 @@ def request_approve(request, pk):
 def request_reject(request, pk):
     from django.utils import timezone
 
-    row = get_object_or_404(AccountRequest, pk=pk)
-    if row.status != AccountRequest.STATUS_PENDING:
-        messages.info(request, "الطلب ده اتقرر فيه خلاص.")
-        return redirect("accounts")
-    row.status = AccountRequest.STATUS_REJECTED
-    row.decided_at = timezone.now()
-    row.decided_by = request.user
-    row.save(update_fields=["status", "decided_at", "decided_by"])
+    with transaction.atomic():
+        row = get_object_or_404(AccountRequest.objects.select_for_update(), pk=pk)
+        if row.status != AccountRequest.STATUS_PENDING:
+            messages.info(request, "الطلب ده اتقرر فيه خلاص.")
+            return redirect("accounts")
+        row.status = AccountRequest.STATUS_REJECTED
+        row.decided_at = timezone.now()
+        row.decided_by = request.user
+        row.save(update_fields=["status", "decided_at", "decided_by"])
     messages.success(request, f"تم رفض طلب {row.user.get_username()}.")
     return redirect("accounts")
 
