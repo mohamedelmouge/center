@@ -136,14 +136,23 @@ def setup_view(request):
     form = ManagerSetupForm(request.POST or None)
     if request.method == "POST":
         if form.is_valid():
-            user = get_user_model().objects.create_user(
-                username=form.cleaned_data["username"],
-                password=form.cleaned_data["password1"],
-                first_name=form.cleaned_data.get("name") or "",
-            )
-            user.is_staff = True
-            user.is_superuser = True
-            user.save(update_fields=["is_staff", "is_superuser", "first_name"])
+            from django.db import transaction
+
+            with transaction.atomic():
+                # Asked again inside the transaction: two setup pages submitted
+                # at the same moment on a brand-new install both passed the check
+                # above and both made a manager.
+                if _any_manager_exists():
+                    messages.info(request, "في حساب إدارة بالفعل. سجّل الدخول بيه.")
+                    return redirect("login")
+                user = get_user_model().objects.create_user(
+                    username=form.cleaned_data["username"],
+                    password=form.cleaned_data["password1"],
+                    first_name=form.cleaned_data.get("name") or "",
+                )
+                user.is_staff = True
+                user.is_superuser = True
+                user.save(update_fields=["is_staff", "is_superuser", "first_name"])
             login(request, user)
             messages.success(request, "تم إنشاء حساب الإدارة. ابدأ من الإعدادات.")
             return redirect("dashboard")

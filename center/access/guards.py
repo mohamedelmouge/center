@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 import logging
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import redirect
 from django.shortcuts import render
@@ -52,6 +53,11 @@ def guarded(view):
         try:
             return view(request, *args, **kwargs)
         except Http404:
+            raise
+        except PermissionDenied:
+            # a refusal is answered as one. Turning it into a redirect would hide
+            # the refusal behind a friendly message and land the visitor on a page
+            # they never asked for.
             raise
         except Exception:
             logger.exception("view %s failed", view.__name__)
