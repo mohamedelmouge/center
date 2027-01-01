@@ -115,6 +115,32 @@ def can_watch(student, video):
     return VideoGrant.objects.filter(student=student, video=video).exists()
 
 
+def may_fetch_file(user, path):
+    """Whether this account may be handed the video file at this media path.
+
+    The library only ever names a file to someone entitled to it, so a direct
+    request for /media/videos/<file> has to answer the same question: a video
+    belongs to a subject, and knowing its file name is not a right to it.
+    """
+    video = Video.objects.filter(file=path).select_related("group").first()
+    if video is None:
+        return False
+    if user.is_staff:
+        return True
+    student = getattr(user, "student_profile", None)
+    if student is not None:
+        return can_watch(student, video)
+    assistant = getattr(user, "assistant_profile", None)
+    if assistant is not None:
+        return assistant.sees_group(video.group)
+    parent = getattr(user, "parent_profile", None)
+    if parent is not None:
+        for link in parent.links.all():
+            if can_watch(link.student, video):
+                return True
+    return False
+
+
 def library_for(student):
     """Everything this student may watch: his subjects' videos plus his grants.
 

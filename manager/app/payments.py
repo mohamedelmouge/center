@@ -84,20 +84,27 @@ def payment_collect(request):
 
     group = student.group
     raw_group = body.get("group_id", None)
-    if raw_group not in (None, "", 0, "0"):
+    named = raw_group not in (None, "", 0, "0")
+    if named:
         group = Group.objects.filter(pk=raw_group).first()
         if group is None:
             return _invalid("المادة مش موجودة")
-        # the subject has to be one this account may work on, and one the
-        # student actually sits in
-        if not _group_in_scope(request, group):
-            return _error("المادة دي مش من فصول الحساب ده.", 403, "assistant_scope")
+
+    assistant = _assistant(request)
+    # The subject that is actually charged - named by the phone, or taken from
+    # the student when the phone left it out - has to be one this account may
+    # work on, and one the student really sits in. The default is checked too:
+    # a student who sits in an assistant's class and in another one would
+    # otherwise have his payment land on the other class, at that class's price,
+    # just because the phone did not name a subject.
+    if named or (assistant is not None and assistant.group_ids()):
         from groupe.services import is_enrolled
 
+        if not _group_in_scope(request, group):
+            return _error("المادة دي مش من فصول الحساب ده.", 403, "assistant_scope")
         if not is_enrolled(student, group):
             return _invalid("الطالب مش متسجل في المادة دي.")
 
-    assistant = _assistant(request)
     if assistant is not None:
         # The counter takes the subject's own price. The amount is not his to
         # choose: a typed figure could mark a month paid for one pound.

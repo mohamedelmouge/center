@@ -46,7 +46,9 @@ def uploaded_file(request, path):
     The logo is what the sign-in screen shows, so it stays open. Everything
     else is not public: a printed statement carries a student's name, code and
     what he owes, so it is the manager's alone, and only from the center that
-    printed it. A video file needs an account, any role.
+    printed it. A video file belongs to a subject: a signed-in account gets it
+    only when it is entitled to that video, the same question the lesson list
+    answers, because the file name is not a right to the lesson.
     """
     _refuse_when_the_front_server_owns_the_files()
     head, _, rest = path.partition("/")
@@ -57,6 +59,10 @@ def uploaded_file(request, path):
             raise Http404("مش موجود")
     elif head == "videos":
         if not request.user.is_authenticated:
+            raise Http404("مش موجود")
+        from video.services import may_fetch_file
+
+        if not may_fetch_file(request.user, path):
             raise Http404("مش موجود")
     return serve_from_folder(request, path, document_root=settings.MEDIA_ROOT)
 

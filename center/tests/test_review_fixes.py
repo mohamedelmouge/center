@@ -290,9 +290,14 @@ class MediaTests(TwoGroupsBase):
         self.write("logo/center.png", b"\x89PNG\r\n\x1a\n")
         self.assertEqual(self.client.get("/media/logo/center.png").status_code, 200)
 
-    def test_a_video_file_needs_an_account(self):
+    def test_a_video_file_needs_an_account_and_a_right_to_it(self):
         self.write("videos/lesson.mp4", b"data")
         self.assertEqual(self.client.get("/media/videos/lesson.mp4").status_code, 404)
+        from video.models import SOURCE_FILE, Video
+
+        Video.objects.create(
+            title="درس", group=self.group, source=SOURCE_FILE, file="videos/lesson.mp4"
+        )
         client = Client()
         client.force_login(self.student_user)
         self.assertEqual(client.get("/media/videos/lesson.mp4").status_code, 200)
