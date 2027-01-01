@@ -209,3 +209,26 @@ class RefusalIsNotARedirectTests(TestCase):
 
         with self.assertRaises(Http404):
             guards.guarded(missing)(request)
+
+
+class OneParentGetterTests(TestCase):
+    """The parent door uses the one profile getter, and it catches only the missing row."""
+
+    def test_the_parent_door_has_no_second_copy_of_the_getter(self):
+        from parent import access
+
+        from center.access import roles
+
+        self.assertIs(access.parent_profile, roles.parent_profile)
+
+    def test_a_database_error_is_not_read_as_no_parent(self):
+        from parent.access import parent_profile
+
+        user = User.objects.create_user(username="p2", password="pass-1234")
+
+        def broken(self):
+            raise ValueError("the database went away")
+
+        with mock.patch.object(User, "parent_profile", new=property(broken)):
+            with self.assertRaises(ValueError):
+                parent_profile(user)

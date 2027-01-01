@@ -6,16 +6,8 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
 
+from center.access.roles import parent_profile
 from center.access.roles import role_of
-
-
-def parent_profile(user):
-    if not user or not user.is_authenticated:
-        return None
-    try:
-        return user.parent_profile
-    except Exception:
-        return None
 
 
 def parent_required(view):
