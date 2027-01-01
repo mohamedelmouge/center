@@ -140,7 +140,7 @@ def exam_submit(request, pk):
     attempt.refresh_from_db()
     return _json({
         "submitted": True,
-        "status": attempt.status,
+        "status": attempt.status_code,
         "score": None if attempt.score is None else str(attempt.score),
         "total": None if attempt.total is None else str(attempt.total),
         "waiting": result.get("waiting", 0),

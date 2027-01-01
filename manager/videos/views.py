@@ -67,6 +67,10 @@ def video_add(request):
     return redirect("videos")
 
 
+VIDEO_EXTENSIONS = (".mp4", ".m4v", ".webm", ".mkv", ".mov", ".3gp", ".avi")
+VIDEO_MAX_BYTES = 512 * 1024 * 1024
+
+
 @require_POST
 @guarded
 def video_upload(request):
@@ -77,6 +81,17 @@ def video_upload(request):
     group = _group_from(request)
     if not title or upload is None:
         messages.error(request, "اكتب العنوان واختار ملف الفيديو.")
+        return redirect("videos")
+    # The picker in the browser says "video/*", and a picker is a hint. A file
+    # that is not a video would be handed back later from /media/videos/ with
+    # whatever type its name claims, and a page can run as the app that opened
+    # it; a file of any size can fill the disk the center runs on.
+    name = str(getattr(upload, "name", "") or "").lower()
+    if not name.endswith(VIDEO_EXTENSIONS):
+        messages.error(request, "الملف لازم يكون فيديو (mp4 أو webm أو mkv أو mov).")
+        return redirect("videos")
+    if upload.size and upload.size > VIDEO_MAX_BYTES:
+        messages.error(request, "الملف أكبر من ٥١٢ ميجا. اضغطه أو ارفعه على يوتيوب.")
         return redirect("videos")
     video = Video.objects.create(
         title=title[:160], note=note, group=group, source=SOURCE_FILE, file=upload, created_by=request.user

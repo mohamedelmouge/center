@@ -25,18 +25,27 @@ def record_attendance(student, group, day=None, slot=1, status=Attendance.STATUS
     that both think they are first still produce a single row.
     """
     day = today() if day is None else day
-    session = session_for(group, day, slot)
-    record, created = Attendance.objects.get_or_create(
-        student=student,
-        session=session,
-        defaults={
-            "group": group,
-            "date": day,
-            "time": now_time(),
-            "status": status,
-        },
-    )
-    return record, created
+    values = {
+        "group": group,
+        "date": day,
+        "time": now_time(),
+        "status": status,
+    }
+    try:
+        with transaction.atomic():
+            session = session_for(group, day, slot)
+            return Attendance.objects.get_or_create(
+                student=student, session=session, defaults=values
+            )
+    except IntegrityError:
+        # Another phone wrote this lesson or this student's row first. The row
+        # that exists is the record; the loser is answered "already", not "an
+        # error", which is what a counter saw when two phones scanned at once.
+        session = session_for(group, day, slot)
+        record = Attendance.objects.filter(student=student, session=session).first()
+        if record is None:
+            raise
+        return record, False
 
 
 def scan_student(raw_code, day=None, slot=1):

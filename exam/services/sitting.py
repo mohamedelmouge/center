@@ -6,6 +6,7 @@ answers stop being accepted the moment that deadline passes. A sitting that is
 left open is handed in by the next call that touches it, so a phone that died
 still gets its saved answers counted.
 """
+from django.db import IntegrityError
 from django.db import transaction
 from django.utils import timezone
 
@@ -45,13 +46,24 @@ def start_attempt(exam, student, now=None):
             import random
 
             random.shuffle(questions)
-        return Attempt.objects.create(
-            exam=exam,
-            student=student,
-            started_at=now,
-            deadline_at=exam.deadline_from(now),
-            order=questions,
-        )
+        try:
+            with transaction.atomic():
+                return Attempt.objects.create(
+                    exam=exam,
+                    student=student,
+                    started_at=now,
+                    deadline_at=exam.deadline_from(now),
+                    order=questions,
+                )
+        except IntegrityError:
+            # the same student's phone asked twice at once: the row that exists
+            # is his sitting, and it is handed back instead of an error page
+            attempt = Attempt.objects.filter(exam=exam, student=student).first()
+            if attempt is None:
+                raise
+            if attempt.status != OPEN:
+                raise SittingError("already_done", "الطالب سلّم الامتحان ده قبل كده.")
+            return attempt
 
 
 def save_answer(attempt, question, given, now=None):
@@ -62,6 +74,11 @@ def save_answer(attempt, question, given, now=None):
     if attempt.seconds_left(now) <= 0:
         submit_attempt(attempt, now=now)
         raise SittingError("time_up", "انتهى وقت الامتحان، والإجابات اللي محفوظة اتسلّمت.")
+    if attempt.exam.closes_at and not attempt.exam.open_now(now):
+        # the manager closed the exam while this sitting was open: closing it is
+        # what he meant, so the answers stop here instead of running on
+        submit_attempt(attempt, now=now)
+        raise SittingError("closed", "الامتحان اتقفل، والإجابات اللي محفوظة اتسلّمت.")
     # The attempt froze its question ids when it started, so this is a list
     # lookup instead of a query on every keystroke the phone saves.
     if attempt.order:

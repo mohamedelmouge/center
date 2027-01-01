@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 
 from django.utils import timezone
 
@@ -36,7 +37,7 @@ def print_document(document, title, document_type="", printer=None):
 
     # keep the page with the job: if the printer is not reachable from here, a
     # device on the center's network can still send it
-    job.document.save("%s/%s.pdf" % (_folder(), title[:40] or "print"), ContentFile(document), save=False)
+    job.document.save("%s/%s.pdf" % (_folder(), _safe_name(title)), ContentFile(document), save=False)
     try:
         ipp.send(target, title, document)
     except ipp.PrintError as problem:
@@ -63,6 +64,19 @@ def print_document(document, title, document_type="", printer=None):
 def test_print(printer):
     """The settings screen's test button: a real page through the real path."""
     return print_document(pdf.test_page(), "ورقة تجربة", document_type="", printer=printer)
+
+
+def _safe_name(title):
+    """A file name made from a title: letters, digits and dashes only.
+
+    A student's name is typed by the manager and can hold a slash or a dot-dot,
+    and a path built from it either lands in a folder nobody meant or is refused
+    outright by the storage layer - a page that cannot be printed for a reason
+    that has nothing to do with the printer.
+    """
+    cleaned = re.sub(r"[^\w\- ]+", "_", str(title or "").strip(), flags=re.UNICODE)
+    cleaned = " ".join(cleaned.split())[:40].strip("_ ")
+    return cleaned or "print"
 
 
 def _folder():
@@ -92,7 +106,7 @@ def queue_document(document, title, document_type="", requested_by=""):
         status=PrintJob.QUEUED,
         requested_by=requested_by,
     )
-    job.document.save("%s/%s.pdf" % (_folder(), title[:40] or "print"), ContentFile(document), save=False)
+    job.document.save("%s/%s.pdf" % (_folder(), _safe_name(title)), ContentFile(document), save=False)
     job.save()
     return job
 

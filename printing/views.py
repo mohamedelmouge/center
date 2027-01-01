@@ -5,6 +5,7 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
+from center.access.guards import back_to
 from center.access.guards import management_required
 from printing import services
 from printing.forms import PrinterForm
@@ -82,10 +83,10 @@ def print_card(request, pk):
         document = documents.card(student)
     except pdf.PdfUnavailable as problem:
         messages.error(request, str(problem))
-        return redirect(request.META.get("HTTP_REFERER") or "printers")
+        return redirect(back_to(request))
     job = services.print_document(document, "كارت %s" % student.name, document_type="card")
     _report(request, job)
-    return redirect(request.META.get("HTTP_REFERER") or "printers")
+    return redirect(back_to(request))
 
 
 @management_required
@@ -104,14 +105,14 @@ def print_statement(request, pk):
         document = documents.statement(student, center_services.month_key())
     except pdf.PdfUnavailable as problem:
         messages.error(request, str(problem))
-        return redirect(request.META.get("HTTP_REFERER") or "printers")
+        return redirect(back_to(request))
     job = services.print_document(
         document,
         "كشف %s" % student.name,
         document_type="report",
     )
     _report(request, job)
-    return redirect(request.META.get("HTTP_REFERER") or "printers")
+    return redirect(back_to(request))
 
 
 def _report(request, job):

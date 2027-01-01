@@ -59,11 +59,6 @@ class Attendance(models.Model):
         return f"{self.student} - {self.date}"
 
     @property
-    def status_code(self):
-        """The word the app uses for the stored number."""
-        return self.STATUS_CODES.get(self.status, "")
-
-    @property
     def status_label(self):
         """The word for the stored number, read from the one dictionary."""
         return labels.label(self.STATUS_KIND, self.status)

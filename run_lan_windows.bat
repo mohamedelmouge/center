@@ -31,6 +31,8 @@ if errorlevel 1 goto :pipfail
 
 ".venv\Scripts\python.exe" manage.py migrate --noinput
 if errorlevel 1 goto :migratefail
+".venv\Scripts\python.exe" manage.py migrate --database=control --noinput
+if errorlevel 1 goto :migratefail
 
 rem عنوان الجهاز على الواي فاي: بيتقري من الجهاز نفسه، مش مكتوب في الملف.
 rem الأفضلية لـ 192.168.x ثم 10.x ثم 172.16-31، لأن عناوين WSL وHyper-V بتطلع

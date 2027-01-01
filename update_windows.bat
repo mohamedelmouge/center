@@ -45,6 +45,8 @@ echo [2/4] مفيش قاعدة بيانات قديمة، هيتعمل واحدة
 echo [3/4] تحديث قاعدة البيانات: المواد والاشتراكات...
 ".venv\Scripts\python.exe" manage.py migrate --noinput
 if errorlevel 1 goto :migratefail
+".venv\Scripts\python.exe" manage.py migrate --database=control --noinput
+if errorlevel 1 goto :migratefail
 
 echo [4/4] تشغيل البرنامج...
 echo.

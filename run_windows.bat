@@ -51,6 +51,8 @@ if defined NEEDPIP (
 echo بجهّز قاعدة البيانات...
 ".venv\Scripts\python.exe" manage.py migrate --noinput
 if errorlevel 1 goto :migratefail
+".venv\Scripts\python.exe" manage.py migrate --database=control --noinput
+if errorlevel 1 goto :migratefail
 
 rem أول تشغيل: مفيش حساب إدارة لسه، فالصفحة اللي هتفتح هي صفحة أول تشغيل
 set "FIRST=0"

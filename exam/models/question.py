@@ -65,10 +65,18 @@ class Question(models.Model):
     def clean(self):
         from django.core.exceptions import ValidationError
 
-        if self.kind == MCQ and len([c for c in (self.choices or []) if str(c).strip()]) < 2:
+        choices = [str(c).strip() for c in (self.choices or []) if str(c).strip()]
+        if self.kind == MCQ and len(choices) < 2:
             raise ValidationError({"choices": "سؤال الاختيار محتاج اختيارين على الأقل."})
         if self.kind in AUTO_KINDS and not str(self.answer or "").strip():
             raise ValidationError({"answer": "السؤال ده بيتصحح لوحده، فلازم تكون الإجابة مكتوبة."})
+        if self.kind == MCQ and choices:
+            # An answer key that is not one of the choices marks every student
+            # wrong, silently, on every exam the question is put on.
+            if _tidy(self.answer) not in [_tidy(choice) for choice in choices]:
+                raise ValidationError(
+                    {"answer": "الإجابة الصحيحة لازم تكون واحدة من الاختيارات، زي ما هي مكتوبة."}
+                )
 
     def correct(self, given):
         """True when the student's answer is the right one."""
@@ -82,8 +90,16 @@ class Question(models.Model):
             # all, and must never score against a key that says false.
             return given_value is not None and given_value == _as_bool(right)
         if self.kind == MCQ:
-            return mine == right
-        return mine.casefold() == right.casefold()
+            # the phone sends the choice's own text and the manager typed the key
+            # the same way, so a doubled space or a capital letter must not cost
+            # the student the mark
+            return _tidy(mine) == _tidy(right)
+        return _tidy(mine) == _tidy(right)
+
+
+def _tidy(value):
+    """One reading of a typed answer: no edge spaces, no doubled spaces, no case."""
+    return " ".join(str(value or "").split()).casefold()
 
 
 def _as_bool(value):

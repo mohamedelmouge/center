@@ -33,9 +33,18 @@ def grade_attempt(attempt, final=False):
 
 
 def mark_question(attempt, question, awarded, by=None):
-    """A teacher's mark for one answer, which is what closes a short answer."""
+    """A teacher's mark for one answer, which is what closes a short answer.
+
+    The mark is checked here as well as on the screen: a mark outside the
+    question's own points would make the attempt's total wrong - a score above
+    the paper, or a negative one - whichever screen sent it.
+    """
+    value = Decimal(str(awarded))
+    limit = attempt.paper_points(question.pk)
+    if value < 0 or value > limit:
+        raise ValueError(f"الدرجة لازم تكون بين 0 و {limit}")
     answer, _created = Answer.objects.get_or_create(attempt=attempt, question=question)
-    answer.awarded = Decimal(str(awarded))
+    answer.awarded = value
     answer.auto = False
     answer.save(update_fields=["awarded", "auto", "saved_at"])
     return grade_attempt(attempt, final=True)

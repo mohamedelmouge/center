@@ -12,6 +12,7 @@ fi
 python -m pip install --quiet --upgrade pip
 python -m pip install --quiet -r requirements.txt
 python manage.py migrate
+python manage.py migrate --database=control
 
 IP=$(hostname -I 2>/dev/null | awk '{print $1}')
 if [ -z "$IP" ]; then
