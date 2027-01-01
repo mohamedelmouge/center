@@ -207,7 +207,7 @@ def students(request):
             "total": Student.objects.count(),
             "shown": len(students_list),
             "rows": [
-                _student_row(s, key, attended.get(s.pk, 0), paid=paid)
+                _student_row(s, key, attended.get((s.pk, s.group_id), 0), paid=paid)
                 for s in students_list
             ],
         }

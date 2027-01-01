@@ -1,3 +1,5 @@
+from django.db import IntegrityError
+from django.db import transaction
 from django.db.models import Count
 from django.db.models import Exists
 from django.db.models import OuterRef
@@ -14,6 +16,8 @@ from center.services.dates import month_key
 from center.services.dates import month_label
 from center.services.dates import today
 from center.services.format import ZERO
+from center.services.format import format_money
+from center.services.money import amount_from
 
 def attended_this_month(student, key=None, group=None):
     first, last = month_bounds(key)
@@ -86,6 +90,25 @@ def month_paid(student, key=None, group=None):
     return paid_in(paid_pairs([student], key), student, group)
 
 
+def paid_summary(student, key=None):
+    """The month for the student as a whole: every subject paid, or not.
+
+    A student in two subjects can have paid one of them. The overall answer is
+    "paid" only when every subject is paid, so his own screen cannot show
+    «مدفوع» while a subject of his is still owed; the counts come with it so the
+    screen can say how far he is.
+    """
+    key = month_key(key)
+    paid = paid_pairs([student], key)
+    groups = student.groups_list()
+    values = [paid_in(paid, student, group) for group in groups]
+    return {
+        "paid": all(values) if values else True,
+        "paid_count": sum(1 for value in values if value),
+        "total": len(values),
+    }
+
+
 def attended_counts(students, key=None, group=None):
     """Attendance this month for a list of students, in one query."""
     first, last = month_bounds(key)
@@ -96,6 +119,23 @@ def attended_counts(students, key=None, group=None):
         rows = rows.filter(group=group)
     rows = rows.values("student_id").annotate(total=Count("id"))
     return {row["student_id"]: row["total"] for row in rows}
+
+
+def attended_counts_by_group(students, key=None):
+    """Attendance this month per student per subject, in one query.
+
+    The allowance belongs to a subject, so the count that is taken off it has to
+    be the same subject's lessons. Counting a student's whole month and taking
+    it off one subject's allowance is what made a two-subject student look short
+    of lessons in both.
+    """
+    first, last = month_bounds(key)
+    rows = (
+        Attendance.objects.filter(student__in=students, date__gte=first, date__lte=last)
+        .values("student_id", "group_id")
+        .annotate(total=Count("id"))
+    )
+    return {(row["student_id"], row["group_id"]): row["total"] for row in rows}
 
 
 def monthly_fee(student, group=None):
@@ -167,39 +207,72 @@ def owed_month(student, key=None):
     return key
 
 
-def collect_month(student, key=None, amount=None, when=None, group=None):
+def collect_month(student, key=None, amount=None, when=None, group=None, allow_less=False):
     """Record one month of one subject: a Subscription row plus the payment.
 
     Each subject is paid on its own, so the row is (student, subject, month); a
     month collected twice is the same row, not two months of credit. The amount
     actually collected is what the row carries, which is what the reports read.
+
+    Collecting is the screen saying "this month is settled", so the figure has to
+    be the subject's price: a smaller one used to leave a row that reads as fully
+    paid while part of the money is missing, and there is no part-paid state to
+    show it. A smaller sum that was really taken is recorded as an «أخرى» payment
+    instead. ``allow_less`` is for the screen that records money already in the
+    drawer, where the figure is what the manager actually took.
     """
     key = month_key(key)
     when = when or today()
     group = group if group is not None else student.group
-    if amount in (None, ""):
-        # the subject's price in its settings is the only price; what was
-        # actually collected is what the row carries
-        amount = fee_for(student, group)
-    subscription, created = Subscription.objects.get_or_create(
-        student=student,
-        group=group,
-        month=key,
-        defaults={
-            "amount": amount or ZERO,
-            "paid_on": when,
-            "sessions_allowed": sessions_per_month(student, group) or 8,
-        },
-    )
-    if not created:
-        subscription.amount = amount or ZERO
-        subscription.paid_on = when
-        subscription.save(update_fields=["amount", "paid_on"])
-    subject = f" — {group.name}" if group is not None else ""
+    price = fee_for(student, group)
+    amount = amount_from(amount, default=price)
+    if not allow_less and amount < price:
+        where = f" {group.name}" if group is not None else ""
+        raise ValueError(
+            f"اشتراك{where} {format_money(price)} — المبلغ أقل من الاشتراك."
+            " لو خدت أقل، سجّله كدفعة «أخرى» والشهر يفضل غير مدفوع."
+        )
+    # Two counters collecting the same month at the same moment must not leave
+    # two payments behind: the row is read and written inside one transaction,
+    # and the unique constraints on both tables are what decides the race.
+    with transaction.atomic():
+        subscription = _subscription_row(student, group, key, amount, when)
+        payment = _payment_row(subscription, student, key, amount, when)
+        if not student.paid_through or student.paid_through < key:
+            student.paid_through = key
+            student.save(update_fields=["paid_through"])
+    return subscription, payment
+
+
+def _subscription_row(student, group, key, amount, when):
+    """The (student, subject, month) row, written once even under a race."""
+    try:
+        with transaction.atomic():
+            subscription, _created = Subscription.objects.get_or_create(
+                student=student,
+                group=group,
+                month=key,
+                defaults={
+                    "amount": amount or ZERO,
+                    "paid_on": when,
+                    "sessions_allowed": sessions_per_month(student, group) or 8,
+                },
+            )
+    except IntegrityError:
+        # the other collection wrote it between our read and our write
+        subscription = Subscription.objects.filter(student=student, group=group, month=key).first()
+        if subscription is None:
+            raise
+    subscription.amount = amount or ZERO
+    subscription.paid_on = when
+    subscription.save(update_fields=["amount", "paid_on"])
+    return subscription
+
+
+def _payment_row(subscription, student, key, amount, when):
+    """The payment for that month: one row, corrected instead of doubled."""
+    subject = f" — {subscription.group.name}" if subscription.group_id else ""
     note = f"اشتراك شهر {month_label(key)}{subject}"
-    # One payment per collected month: collecting the same month again corrects
-    # the row (a mistyped amount, a second tap, a retry from the phone) instead
-    # of adding a second payment that would double the day's revenue.
     payment = Payment.objects.filter(subscription=subscription).first()
     if payment is None:
         # a month collected before payments were linked to their subscription
@@ -210,25 +283,28 @@ def collect_month(student, key=None, amount=None, when=None, group=None):
             note=note,
         ).first()
     if payment is None:
-        payment = Payment.objects.create(
-            student=student,
-            date=when,
-            amount=amount or ZERO,
-            kind=Payment.KIND_MONTH,
-            note=note,
-            subscription=subscription,
-        )
-    else:
-        payment.student = student
-        payment.date = when
-        payment.amount = amount or ZERO
-        payment.note = note
-        payment.subscription = subscription
-        payment.save(update_fields=["student", "date", "amount", "note", "subscription"])
-    if not student.paid_through or student.paid_through < key:
-        student.paid_through = key
-        student.save(update_fields=["paid_through"])
-    return subscription, payment
+        try:
+            with transaction.atomic():
+                return Payment.objects.create(
+                    student=student,
+                    date=when,
+                    amount=amount or ZERO,
+                    kind=Payment.KIND_MONTH,
+                    note=note,
+                    subscription=subscription,
+                )
+        except IntegrityError:
+            # the other collection wrote the payment first; its row is the row
+            payment = Payment.objects.filter(subscription=subscription).first()
+            if payment is None:
+                raise
+    payment.student = student
+    payment.date = when
+    payment.amount = amount or ZERO
+    payment.note = note
+    payment.subscription = subscription
+    payment.save(update_fields=["student", "date", "amount", "note", "subscription"])
+    return payment
 
 
 def recompute_paid_through(student):

@@ -1,10 +1,11 @@
 from django import forms
 
+from center.forms import MoneyAmountMixin
 from payment.models.payment import Payment
 from student.models.student import Student
 from exam.forms import _TodayForm
 
-class PaymentForm(_TodayForm):
+class PaymentForm(MoneyAmountMixin, _TodayForm):
     class Meta:
         model = Payment
         fields = ["student", "kind", "amount", "note"]

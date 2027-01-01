@@ -61,15 +61,18 @@ def _month_summary(student, key=None):
                 "per": enrollment.group.sessions_per_month,
             }
         )
+    summary = services.paid_summary(student, key)
     return {
         "key": key,
         "label": services.month_label(key),
         "per_month": services.sessions_per_month(student),
-        "attended": services.attended_this_month(student, key),
+        "attended": services.attended_this_month(student, key, student.group),
         "remaining": services.remaining_sessions(student, key),
         "subjects": subjects,
         "unpaid_count": sum(1 for row in subjects if row["paid"] is False),
-        "paid": services.month_paid(student, key),
+        "paid": summary["paid"],
+        "paid_subjects": summary["paid_count"],
+        "subjects_total": summary["total"],
         "paid_through": student.paid_through or "",
         "paid_through_label": services.month_label(student.paid_through) if student.paid_through else "",
         "month_total": _money(month_total),

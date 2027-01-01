@@ -38,6 +38,16 @@ class Payment(models.Model):
         ordering = ("-date", "-id")
         verbose_name = "دفعة"
         verbose_name_plural = "الدفعات"
+        constraints = [
+            # One month is one payment. Two counters collecting the same month at
+            # the same moment both read "no payment yet" and both wrote one; this
+            # is what decides that race, not the read before it.
+            models.UniqueConstraint(
+                fields=["subscription"],
+                condition=models.Q(subscription__isnull=False),
+                name="uniq_payment_subscription",
+            ),
+        ]
 
     def __init__(self, *args, **kwargs):
         # A caller that still says kind="month" gets the number for it.

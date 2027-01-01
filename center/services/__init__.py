@@ -46,6 +46,8 @@ from center.services.format import _num
 from center.services.format import _round1
 from center.services.format import currency
 from center.services.format import format_money
+from center.services.money import MAX_AMOUNT
+from center.services.money import amount_from
 from center.services.school import SchoolMismatch
 from center.services.school import clean_school
 from center.services.school import clean_school
@@ -72,6 +74,7 @@ from money.services import expenses_of
 from money.services import net_of
 from money.services import revenue_of
 from payment.services import attended_counts
+from payment.services import attended_counts_by_group
 from payment.services import attended_this_month
 from payment.services import collect_month
 from payment.services import fee_for
@@ -79,6 +82,7 @@ from payment.services import month_paid
 from payment.services import monthly_fee
 from payment.services import paid_in
 from payment.services import paid_pairs
+from payment.services import paid_summary
 from payment.services import owed_month
 from payment.services import remaining_sessions
 from payment.services import sessions_per_month

@@ -548,14 +548,29 @@ class PaymentTests(ManagerApiBase):
         self.assertEqual(response.json()["student"]["paid"], True)
 
     def test_collecting_can_take_a_chosen_amount(self):
+        # above the subject's price is allowed: the row carries what was taken
         token = self.token()
+        response = self.post(
+            "/api/manage/payments/collect/",
+            {"student_id": self.student_month.pk, "amount": "500"},
+            token=token,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["payment"]["amount"]["value"], "500.00")
+
+    def test_collecting_below_the_subjects_price_is_refused(self):
+        # a row that reads "paid" with part of the money missing is worse than
+        # a refusal: the screen says so and the month stays owed
+        token = self.token()
+        before = Payment.objects.filter(student=self.student_month).count()
         response = self.post(
             "/api/manage/payments/collect/",
             {"student_id": self.student_month.pk, "amount": "250"},
             token=token,
         )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["payment"]["amount"]["value"], "250.00")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("أقل من الاشتراك", response.json()["error"])
+        self.assertEqual(Payment.objects.filter(student=self.student_month).count(), before)
 
     def test_a_bad_month_is_refused(self):
         token = self.token()

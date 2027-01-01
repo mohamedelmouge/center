@@ -27,8 +27,8 @@ def _manager_payload(user):
 
 
 def _attended_counts(students, key=None):
-    """Attendance this month for a list of students, in one query."""
-    return services.attended_counts(students, key)
+    """Attendance this month per student per subject, in one query."""
+    return services.attended_counts_by_group(students, key)
 
 
 def _subject_rows(student, key=None, paid=None):
@@ -174,7 +174,7 @@ def _roster_rows(group, day):
     rows = []
     for student in students:
         record = amap.get(student.pk)
-        row = _student_row(student, attended=attended.get(student.pk, 0), group=group)
+        row = _student_row(student, attended=attended.get((student.pk, group.pk), 0), group=group)
         row.update(
             {
                 "status": record.status_code if record else "",

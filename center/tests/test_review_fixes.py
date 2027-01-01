@@ -84,7 +84,7 @@ class OnePaymentPerMonthTests(TwoGroupsBase):
     def test_a_second_collection_corrects_the_amount_instead_of_adding_one(self):
         from payment import services as payment_services
 
-        payment_services.collect_month(self.payer, amount=Decimal("100"))
+        payment_services.collect_month(self.payer, amount=Decimal("500"))
         payment_services.collect_month(self.payer, amount=Decimal("480"))
         rows = Payment.objects.filter(student=self.payer)
         self.assertEqual(rows.count(), 1)
@@ -130,6 +130,21 @@ class AssistantCollectionTests(TwoGroupsBase):
         self.assertNotIn("480", response.json()["message"])
 
     def test_a_manager_may_still_set_the_amount(self):
+        # the figure is his to type - but a monthly collection is the month
+        # settled, so it cannot be less than the subject's price
+        from api.models import ApiToken
+
+        row, _ = ApiToken.objects.get_or_create(key="manager-token", defaults={"user": self.manager})
+        response = self.client.post(
+            "/api/manage/payments/collect/",
+            data=json.dumps({"student_id": self.payer.pk, "amount": "500"}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION="Bearer %s" % row.key,
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(Payment.objects.get(student=self.payer).amount, Decimal("500.00"))
+
+    def test_a_manager_cannot_mark_a_month_paid_for_less_than_its_price(self):
         from api.models import ApiToken
 
         row, _ = ApiToken.objects.get_or_create(key="manager-token", defaults={"user": self.manager})
@@ -139,8 +154,8 @@ class AssistantCollectionTests(TwoGroupsBase):
             content_type="application/json",
             HTTP_AUTHORIZATION="Bearer %s" % row.key,
         )
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(Payment.objects.get(student=self.payer).amount, Decimal("300.00"))
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertFalse(Payment.objects.filter(student=self.payer).exists())
 
 
 class TrueFalseGradingTests(TestCase):

@@ -14,7 +14,7 @@
       <div class="value" style="font-size:17px">
         {% if paid %}<span class="badge ok">مدفوع</span>{% else %}<span class="badge bad">غير مدفوع</span>{% endif %}
       </div>
-      <div class="hint">{% if paid_through %}مدفوع حتى {{ paid_through|mlabel }}{% else %}مفيش اشتراك مسجل{% endif %}</div>
+      <div class="hint">{% if paid_total %}{{ paid_count }} من {{ paid_total }} مواد مدفوعة{% elif paid_through %}مدفوع حتى {{ paid_through|mlabel }}{% else %}مفيش اشتراك مسجل{% endif %}</div>
     </div>
     <div class="stat">
       <div class="label">متوسط درجاتي</div>

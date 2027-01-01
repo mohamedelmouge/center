@@ -27,7 +27,10 @@ def home(request):
     student = _me(request)
     group = student.group
     key = services.month_key()
-    paid = services.month_paid(student, key)
+    # every subject, not any of them: «مدفوع» on his own screen has to mean the
+    # month is settled, and a student in two subjects can have paid one
+    summary = services.paid_summary(student, key)
+    paid = summary["paid"]
     grades = services.student_grade_rows(student)[:4]
     attendance = Attendance.objects.filter(student=student).select_related("group").order_by(
         "-date", "-time", "-id"
@@ -43,6 +46,8 @@ def home(request):
         "attended": services.attended_this_month(student, key),
         "remaining": services.remaining_sessions(student, key),
         "paid": paid,
+        "paid_count": summary["paid_count"],
+        "paid_total": summary["total"],
         "paid_through": student.paid_through,
         "month_key": key,
         "month_label": services.month_label(key),

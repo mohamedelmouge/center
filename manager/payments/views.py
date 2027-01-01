@@ -31,6 +31,31 @@ def payments_page(request):
 def payment_add(request):
     form = PaymentForm(request.POST)
     if form.is_valid():
+        data = form.cleaned_data
+        if data["kind"] == Payment.KIND_MONTH:
+            # A monthly payment is a month settled, so it has to leave the
+            # subscription behind it: saving only the payment recorded money
+            # while the student stayed on the unpaid list for the same month.
+            # The figure is what was actually taken - this screen records money
+            # already in the drawer, it does not claim the subject's price.
+            key = services.month_key()
+            try:
+                _subscription, payment = services.collect_month(
+                    data["student"],
+                    key=key,
+                    amount=data["amount"],
+                    group=data["student"].group,
+                    allow_less=True,
+                )
+            except ValueError as exc:
+                messages.error(request, str(exc))
+                return redirect("payments")
+            messages.success(
+                request,
+                f"تم تسجيل اشتراك {services.month_label(key)}"
+                f" للطالب {payment.student.name}: {services.format_money(payment.amount)}",
+            )
+            return redirect("payments")
         payment = form.save()
         messages.success(
             request,
@@ -51,7 +76,12 @@ def payment_collect(request):
         group = get_object_or_404(Group, pk=group_id)
     key = services.month_key(request.POST.get("month") or None)
     amount = request.POST.get("amount") or None
-    _subscription, payment = services.collect_month(student, key=key, amount=amount, group=group)
+    try:
+        _subscription, payment = services.collect_month(student, key=key, amount=amount, group=group)
+    except ValueError as exc:
+        # the figure was not the subject's price, or not a figure at all
+        messages.error(request, str(exc))
+        return redirect(request.POST.get("next") or "payments")
     subject = f" ({group.name})" if group else ""
     messages.success(
         request,

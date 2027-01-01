@@ -42,7 +42,16 @@ class Subscription(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["student", "group", "month"], name="uniq_subscription_student_group_month"
-            )
+            ),
+            # The same month with no subject at all - a student who has no group,
+            # or a row written before subjects were split. A unique constraint
+            # over a nullable column does not stop repeats (two NULLs are two
+            # different rows to the database), so this one names that case.
+            models.UniqueConstraint(
+                fields=["student", "month"],
+                condition=models.Q(group__isnull=True),
+                name="uniq_subscription_student_month_nogroup",
+            ),
         ]
 
     def __str__(self):

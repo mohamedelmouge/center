@@ -45,7 +45,10 @@ def students_page(request):
     page_students = list(students[start:start + PER_PAGE])
     # One query for what is paid this month, one for the attendance of the page.
     paid = services.paid_pairs(page_students, key)
-    attended = services.attended_counts(page_students, key)
+    # Per subject, because the allowance it is taken off belongs to one subject:
+    # a two-subject student's lessons in the other subject used to eat into this
+    # one's month and make him look short.
+    attended = services.attended_counts_by_group(page_students, key)
     rows = []
     for student in page_students:
         groups = student.groups_list()
@@ -58,7 +61,7 @@ def students_page(request):
                 "paid": all(values) if values else None,
                 "paid_count": sum(1 for value in values if value),
                 "paid_total": len(values),
-                "remaining": max(0, per - attended.get(student.pk, 0)),
+                "remaining": max(0, per - attended.get((student.pk, student.group_id), 0)),
                 "per": per,
             }
         )

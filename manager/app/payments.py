@@ -57,7 +57,7 @@ def payments(request):
             "net": _money(collected - expenses),
             "unpaid_count": len(unpaid_rows),
             "unpaid": [
-                _unpaid_row(row, key, attended.get(row["student"].pk, 0))
+                _unpaid_row(row, key, attended.get((row["student"].pk, row["group"].pk), 0))
                 for row in unpaid_rows[:MAX_LIST]
             ],
             "rows": [_payment_row(payment) for payment in month_rows],
@@ -115,7 +115,11 @@ def payment_collect(request):
         except ValueError as exc:
             return _invalid(str(exc))
 
-    _subscription, payment = services.collect_month(student, key=key, amount=amount, group=group)
+    try:
+        _subscription, payment = services.collect_month(student, key=key, amount=amount, group=group)
+    except ValueError as exc:
+        # the figure was not the subject's price, or not a figure at all
+        return _invalid(str(exc))
     return _json(
         {
             "ok": True,
@@ -155,6 +159,33 @@ def payment_add(request):
     if amount <= 0:
         return _invalid("اكتب مبلغ أكبر من صفر")
 
+    if kind == Payment.KIND_MONTH:
+        # A monthly payment is a month settled: it leaves the subscription
+        # behind it, or the student stays on the unpaid list for a month the
+        # center has the money for. The figure is what was actually taken.
+        try:
+            _subscription, payment = services.collect_month(
+                student,
+                key=services.month_key(when.strftime("%Y-%m")),
+                amount=amount,
+                group=student.group,
+                allow_less=True,
+            )
+        except ValueError as exc:
+            return _invalid(str(exc))
+        return _json(
+            {
+                "ok": True,
+                "message": (
+                    f"تم تسجيل اشتراك {services.month_label(services.month_key(when.strftime('%Y-%m')))}"
+                    f" للطالب {student.name}: {services.format_money(payment.amount)}"
+                ),
+                "payment": _payment_row(payment),
+                "student": _student_row(student),
+                "today": _day_payload(),
+            },
+            status=201,
+        )
     payment = Payment.objects.create(
         student=student,
         date=when,

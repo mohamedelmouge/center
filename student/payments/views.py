@@ -17,7 +17,7 @@ def payments_page(request):
         "payments": Payment.objects.filter(student=student).order_by("-date", "-id")[:200],
         "months": services.student_payments_by_month(student),
         "paid_total": services.student_paid_total(student),
-        "paid": services.month_paid(student, key),
+        "paid": services.paid_summary(student, key)["paid"],
         "paid_through": student.paid_through,
         "month_key": key,
         "month_label": services.month_label(key),

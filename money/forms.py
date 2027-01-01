@@ -1,5 +1,6 @@
 from django import forms
 
+from center.forms import MoneyAmountMixin
 from money.models.category import Category
 from money.models.expense import Expense
 from money.models.revenue import Revenue
@@ -43,7 +44,7 @@ class _CategorizedForm(_TodayForm):
         self.fields["category"] = field
 
 
-class ExpenseForm(_CategorizedForm):
+class ExpenseForm(MoneyAmountMixin, _CategorizedForm):
     kind = Category.KIND_EXPENSE
 
     class Meta:
@@ -54,7 +55,7 @@ class ExpenseForm(_CategorizedForm):
         }
 
 
-class RevenueForm(_CategorizedForm):
+class RevenueForm(MoneyAmountMixin, _CategorizedForm):
     kind = Category.KIND_REVENUE
 
     class Meta:
