@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ObjectDoesNotExist
 
 ROLE_MANAGER = "manager"
 
@@ -24,7 +25,7 @@ def student_profile(user):
         return None
     try:
         return user.student_profile
-    except Exception:  # no linked row (RelatedObjectDoesNotExist)
+    except ObjectDoesNotExist:  # no linked row - and nothing else
         return None
 
 
@@ -34,7 +35,7 @@ def assistant_profile(user):
         return None
     try:
         return user.assistant_profile
-    except Exception:  # no linked row (RelatedObjectDoesNotExist)
+    except ObjectDoesNotExist:  # no linked row - and nothing else
         return None
 
 
@@ -44,7 +45,7 @@ def teacher_profile(user):
         return None
     try:
         return user.teacher_profile
-    except Exception:  # no linked row (RelatedObjectDoesNotExist)
+    except ObjectDoesNotExist:  # no linked row - and nothing else
         return None
 
 
@@ -54,7 +55,7 @@ def parent_profile(user):
         return None
     try:
         return user.parent_profile
-    except Exception:
+    except ObjectDoesNotExist:  # no linked row - and nothing else
         return None
 
 
