@@ -20,26 +20,39 @@ from django.contrib.auth.hashers import make_password
 from django.db import transaction
 from django.shortcuts import redirect
 from django.shortcuts import render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.models import AccountRequest
 from accounts.models import AccountSecurity
 from center.access.roles import ROLE_ASSISTANT
 from center.access.roles import ROLE_MANAGER
+from center.access.roles import ROLE_PARENT
 from center.access.roles import ROLE_STUDENT
 from center.access.roles import ROLE_TEACHER
 from center.access.roles import role_of
 from center.models.center import Center
 
 
+# Where each role goes after signing in. An assistant has no web screen of his
+# own (he works from the manager app), so he gets the account page that says so.
+ROLE_HOME = {
+    ROLE_MANAGER: "dashboard",
+    ROLE_TEACHER: "teacher_home",
+    ROLE_STUDENT: "student_home",
+    ROLE_PARENT: "parent_home",
+}
+ROLE_LABEL = {
+    ROLE_MANAGER: "مدير السنتر",
+    ROLE_TEACHER: "مدرس",
+    ROLE_STUDENT: "طالب",
+    ROLE_PARENT: "ولي أمر",
+    ROLE_ASSISTANT: "مساعد على الاستقبال",
+}
+
+
 def _landing_for(role):
-    if role == ROLE_MANAGER:
-        return "dashboard"
-    if role == ROLE_TEACHER:
-        return "teacher_home"
-    if role == ROLE_STUDENT:
-        return "student_home"
-    return "self_account"
+    return ROLE_HOME.get(role, "self_account")
 
 
 def _validate_password(value, user=None):
@@ -136,11 +149,20 @@ class LinkForm(forms.Form):
     note = forms.CharField(label="ملاحظة (اختياري)", max_length=200, required=False)
 
 
+def _normalise_code(value):
+    """The code as it is compared: no dash, no spaces, upper case.
+
+    The dash is only there to make the code easy to read and to type; a person
+    may type it with the dash, without it, or with a space in its place.
+    """
+    return "".join(ch for ch in str(value or "") if ch not in "- ").upper()
+
+
 def _store_recovery(user):
     """Give the account a fresh recovery code and return it in clear, once."""
     code = secrets.token_hex(4).upper()
     row, _created = AccountSecurity.objects.get_or_create(user=user)
-    row.recovery_hash = make_password(code)
+    row.recovery_hash = make_password(_normalise_code(code))
     row.save(update_fields=["recovery_hash"])
     return f"{code[:4]}-{code[4:]}"
 
@@ -149,7 +171,7 @@ def _recovery_matches(user, code):
     row = AccountSecurity.objects.filter(user=user).first()
     if row is None or not row.recovery_hash:
         return False
-    return check_password((code or "").strip().upper(), row.recovery_hash)
+    return check_password(_normalise_code(code), row.recovery_hash)
 
 
 def signup_view(request):
@@ -175,8 +197,7 @@ def account_home(request):
     if not request.user.is_authenticated:
         return redirect("login")
     role = role_of(request.user)
-    if role is not None:
-        return redirect(_landing_for(role))
+    home = ROLE_HOME.get(role)
     pending = (
         AccountRequest.objects.filter(user=request.user, status=AccountRequest.STATUS_PENDING)
         .first()
@@ -193,6 +214,9 @@ def account_home(request):
             "pending": pending,
             "decided": decided,
             "form": LinkForm(),
+            "role": role,
+            "role_label": ROLE_LABEL.get(role, ""),
+            "home_url": reverse(home) if home else "",
             "center": Center.get(),
         },
     )

@@ -27,7 +27,12 @@
       {% endfor %}
     {% endif %}
 
-    {% if pending %}
+    {% if role and role_label %}
+      <div class="alert ok">
+        حسابك مربوط بالسنتر ك{{ role_label }}.
+        {% if home_url %}<a href="{{ home_url }}">افتح شاشتك</a>{% else %}شغلك من تطبيق إدارة السنتر على الموبايل.{% endif %}
+      </div>
+    {% elif pending %}
       <div class="alert ok">
         طلبك وصل ({{ pending.get_role_display }}). مستني موافقة الإدارة. أول ما توافق هتشوف شاشتك على طول.
       </div>

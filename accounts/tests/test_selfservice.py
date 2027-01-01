@@ -152,7 +152,7 @@ class PasswordTests(SelfServiceBase):
         from django.contrib.auth.hashers import make_password
 
         row = AccountSecurity.objects.get(user=self.account)
-        row.recovery_hash = make_password("AAAA-BBBB")
+        row.recovery_hash = make_password("AAAABBBB")  # stored without the dash
         row.save(update_fields=["recovery_hash"])
         self.client.logout()
         response = self.client.post(
@@ -172,3 +172,106 @@ class PasswordTests(SelfServiceBase):
         before = AccountSecurity.objects.get(user=self.account).recovery_hash
         self.client.post("/account/new-code/", {"current": "nope"})
         self.assertEqual(AccountSecurity.objects.get(user=self.account).recovery_hash, before)
+
+
+class RealRecoveryFlowTests(SelfServiceBase):
+    """The code a person is actually shown must work, dash and all."""
+
+    def test_the_shown_code_resets_the_password(self):
+        import re
+
+        response = self.signup()
+        page = response.content.decode()
+        match = re.search(r"([0-9A-F]{4}-[0-9A-F]{4})", page)
+        self.assertIsNotNone(match, page[:400])
+        shown = match.group(1)
+        self.assertIn("-", shown)
+        self.client.logout()
+        self.client.post(
+            "/account/reset/",
+            {"username": "sara", "code": shown, "password1": "Reset!2026", "password2": "Reset!2026"},
+        )
+        account = User.objects.get(username="sara")
+        self.assertTrue(account.check_password("Reset!2026"))
+
+    def test_the_code_is_accepted_typed_without_the_dash_or_with_a_space(self):
+        from django.contrib.auth.hashers import make_password
+
+        self.signup()
+        for typed in ("AB12-CD34", "AB12CD34", "AB12 CD34", "ab12cd34"):
+            row = AccountSecurity.objects.get(user__username="sara")
+            row.recovery_hash = make_password("AB12CD34")  # the code as stored
+            row.save(update_fields=["recovery_hash"])
+            self.client.logout()
+            self.client.post(
+                "/account/reset/",
+                {"username": "sara", "code": typed, "password1": "Reset!2026", "password2": "Reset!2026"},
+            )
+            account = User.objects.get(username="sara")
+            self.assertTrue(account.check_password("Reset!2026"), typed)
+            account.set_password("Strong!2026")
+            account.save(update_fields=["password"])
+
+
+class LinkedAccountPageTests(SelfServiceBase):
+    def setUp(self):
+        super().setUp()
+        self.signup()
+        self.account = User.objects.get(username="sara")
+
+    def link_as_student(self):
+        self.client.post("/account/link/", {"role": "student", "target": "1001"})
+        row = AccountRequest.objects.get(user=self.account)
+        self.manager_client().post("/manage/requests/%d/approve/" % row.pk)
+
+    def test_a_linked_account_can_still_open_its_account_page(self):
+        self.link_as_student()
+        response = self.client.get("/account/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "حسابك مربوط بالسنتر")
+        self.assertContains(response, "كود استرجاع جديد")
+
+    def test_a_linked_account_can_make_a_new_recovery_code(self):
+        self.link_as_student()
+        response = self.client.post("/account/new-code/", {"current": "Strong!2026"})
+        self.assertEqual(response.status_code, 200)
+
+    def test_an_assistant_lands_on_his_account_page_not_a_loop(self):
+        self.client.post("/account/link/", {"role": "assistant"})
+        row = AccountRequest.objects.get(user=self.account)
+        self.manager_client().post("/manage/requests/%d/approve/" % row.pk)
+        response = self.client.get("/account/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "تطبيق إدارة السنتر")
+        # and the login page sends him there rather than round in circles
+        from accounts.selfservice import _landing_for
+        from center.access.roles import ROLE_ASSISTANT, ROLE_PARENT
+
+        self.assertEqual(_landing_for(ROLE_ASSISTANT), "self_account")
+        self.assertEqual(_landing_for(ROLE_PARENT), "parent_home")
+
+
+class DecisionTests(SelfServiceBase):
+    def setUp(self):
+        super().setUp()
+        self.signup()
+        self.account = User.objects.get(username="sara")
+
+    def test_an_approved_request_cannot_be_rejected_later(self):
+        self.client.post("/account/link/", {"role": "student", "target": "1001"})
+        row = AccountRequest.objects.get(user=self.account)
+        panel = self.manager_client()
+        panel.post("/manage/requests/%d/approve/" % row.pk)
+        panel.post("/manage/requests/%d/reject/" % row.pk)  # a stale page
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccountRequest.STATUS_APPROVED)
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.user_id, self.account.pk)
+
+    def test_a_teacher_name_that_is_not_registered_is_not_approved(self):
+        self.client.post("/account/link/", {"role": "teacher", "target": "أ. مش موجود"})
+        row = AccountRequest.objects.get(user=self.account)
+        self.manager_client().post("/manage/requests/%d/approve/" % row.pk)
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccountRequest.STATUS_PENDING)
+        self.assertFalse(Teacher.objects.filter(name="أ. مش موجود").exists())

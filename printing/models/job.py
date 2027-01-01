@@ -43,7 +43,7 @@ class PrintJob(models.Model):
     def __init__(self, *args, **kwargs):
         status = kwargs.get("status")
         if isinstance(status, str):
-            kwargs["status"] = STATUS_NUMBERS.get(status, FAILED)
+            kwargs["status"] = PrintJob.STATUS_NUMBERS.get(status, PrintJob.FAILED)
         document = kwargs.get("document_type")
         if isinstance(document, str):
             kwargs["document_type"] = DOCUMENT_NUMBERS.get(document.strip())
@@ -52,7 +52,7 @@ class PrintJob(models.Model):
     @property
     def status_code(self):
         """The word the app and the old code use for the stored number."""
-        return STATUS_CODES.get(self.status, "")
+        return PrintJob.STATUS_CODES.get(self.status, "")
 
     @property
     def document_code(self):

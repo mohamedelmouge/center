@@ -9,8 +9,8 @@ from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
 from accounts import services as account_services
-from center.access.roles import NO_ROLE_MESSAGE
 from center.access.roles import ROLE_MANAGER
+from center.access.roles import ROLE_PARENT
 from center.access.roles import ROLE_STUDENT
 from center.access.roles import ROLE_TEACHER
 from center.access.roles import role_of
@@ -48,7 +48,10 @@ def _landing_for(role):
         return "teacher_home"
     if role == ROLE_STUDENT:
         return "student_home"
-    # signed in but not linked to this center yet: its own page, and nothing else
+    if role == ROLE_PARENT:
+        return "parent_home"
+    # an assistant works from the manager app, and an account that is not linked
+    # yet has only its own page: both land there
     return "self_account"
 
 

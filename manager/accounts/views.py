@@ -41,7 +41,9 @@ def _link_teacher(account_request):
         return "الطلب مش فيه اسم المدرس."
     teacher = Teacher.objects.filter(name__iexact=name).first()
     if teacher is None:
-        teacher = Teacher.objects.create(name=name)
+        # The center keeps its own teacher rows: a request does not invent one,
+        # or a typo would leave a half-made teacher behind.
+        return "مفيش مدرس بالاسم ده في السنتر. ضيفه من شاشة المدرسين الأول، وبعدها وافق على الطلب."
     if teacher.user_id and teacher.user_id != account_request.user_id:
         return "المدرس ده مربوط بحساب تاني بالفعل."
     teacher.user = account_request.user
@@ -92,6 +94,9 @@ def request_reject(request, pk):
     from django.utils import timezone
 
     row = get_object_or_404(AccountRequest, pk=pk)
+    if row.status != AccountRequest.STATUS_PENDING:
+        messages.info(request, "الطلب ده اتقرر فيه خلاص.")
+        return redirect("accounts")
     row.status = AccountRequest.STATUS_REJECTED
     row.decided_at = timezone.now()
     row.decided_by = request.user

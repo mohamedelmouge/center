@@ -264,10 +264,15 @@ class AttendanceScanTests(WorkflowBase):
         self.assertEqual(record.status, Attendance.STATUS_MAKEUP)
 
     def test_sessions_left_counts_only_this_month(self):
+        from center.services import month_bounds
+
         group = self.make_group()
         student = self.make_student(group, code="1010")
-        Attendance.objects.create(student=student, group=group, date=self.today)
-        Attendance.objects.create(student=student, group=group, date=self.today - timedelta(days=1))
+        # two days inside this month, whatever today's date is - "yesterday" is
+        # in the previous month on the first of the month
+        first, last = month_bounds(self.month)
+        Attendance.objects.create(student=student, group=group, date=first)
+        Attendance.objects.create(student=student, group=group, date=last)
         Attendance.objects.create(
             student=student, group=group, date=self.today - timedelta(days=90)
         )
@@ -340,12 +345,16 @@ class MoneyTests(WorkflowBase):
         self.assertContains(response, "300")
 
     def test_teacher_due_counts_distinct_attendance_days(self):
+        from center.services import month_bounds
+
         group = self.make_group()
         first = self.make_student(group, name="الأول", code="1015")
         second = self.make_student(group, name="التاني", code="1016")
-        Attendance.objects.create(student=first, group=group, date=self.today)
-        Attendance.objects.create(student=second, group=group, date=self.today)
-        Attendance.objects.create(student=first, group=group, date=self.today - timedelta(days=2))
+        # two different days of this month, not "today" and "two days ago"
+        day_one, day_two = month_bounds(self.month)
+        Attendance.objects.create(student=first, group=group, date=day_one)
+        Attendance.objects.create(student=second, group=group, date=day_one)
+        Attendance.objects.create(student=first, group=group, date=day_two)
         self.assertEqual(services.teacher_sessions(self.teacher, self.month), 2)
         self.assertEqual(services.teacher_due(self.teacher, self.month), Decimal("240.00"))
         response = self.client.get(reverse("teachers"))

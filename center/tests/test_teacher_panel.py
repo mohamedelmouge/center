@@ -189,10 +189,12 @@ class TeacherApiTests(PanelBase):
         self.assertEqual(response.json()["code"], "not_teacher")
 
     def test_his_page_shows_his_classes_and_the_month(self):
-        from datetime import date
+        from center import services
 
         student = Student.objects.create(code="1001", name="طالب", phone="0100")
-        Attendance.objects.create(student=student, group=self.group, date=date(2026, 12, 1))
+        # today's own month: a fixed date here made this test fail from the next
+        # month onwards
+        Attendance.objects.create(student=student, group=self.group, date=services.today())
         account_services.set_password(self.user, "Teacher!2026x")
         token = issue_token(self.user)
         response = self.get("/api/teacher/", token=token)
